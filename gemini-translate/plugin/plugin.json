@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "name": "Gemini Translate",
-    "author": "vBook",
+    "name": "Gemini SuperMod",
+    "author": "tuthanika",
     "version": 17,
     "source": "https://ai.google.dev",
     "description": "Dịch nội dung bằng Google Gemini API",

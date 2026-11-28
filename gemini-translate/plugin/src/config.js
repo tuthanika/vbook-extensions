@@ -76,6 +76,32 @@ function execute() {
             subtitle: "Dùng chung cho mọi truyện; khi thêm prompt mới hãy để trống bookId, nhập key là ID style và value là nội dung prompt",
             mode: "database"
         };
+    config.bypass_prompts = {
+            title: "Thư viện prompt lách bộ lọc",
+            subtitle: "Danh sách preset; key là ID, value là nội dung prompt dạng văn bản thuần; có thể thêm mới, sửa hoặc xoá",
+            mode: "database"
+        };
+    // --- Prompt lách mặc định cho mọi truyện ---
+    var defaultBypassValues = ["none"];
+    var defaultBypassTitles = ["Tắt (không dùng prompt lách mặc định)"];
+    try {
+        var defBypassTotal = localDatabase.count(BYPASS_PROMPT_SCOPE, BYPASS_PROMPT_TABLE);
+        var defBypassRows = localDatabase.list(BYPASS_PROMPT_SCOPE, BYPASS_PROMPT_TABLE, 0, Math.min(defBypassTotal, 100));
+        for (var dbi = 0; defBypassRows && dbi < defBypassRows.length; dbi++) {
+            var dbKey = String(defBypassRows[dbi].key || "").trim();
+            if (!dbKey) continue;
+            defaultBypassValues.push(dbKey);
+            defaultBypassTitles.push(dbKey);
+        }
+    } catch (defBypassErr) {}
+    config[translationConfigKey("default_bypass_prompt")] = {
+            title: "Prompt lách mặc định cho mọi truyện",
+            subtitle: "Áp dụng khi truyện chưa chọn prompt lách riêng; 'none' để tắt",
+            default: "none",
+            values: defaultBypassValues,
+            titles: defaultBypassTitles,
+            mode: "select"
+        };
     config[translationConfigKey("use_translation_memory")] = {
             title: "Sử dụng bộ nhớ dịch",
             subtitle: "Áp dụng tên riêng, địa danh, thuật ngữ và quan hệ đã lưu cho truyện hiện tại; dùng cho mọi cặp ngôn ngữ",
@@ -97,6 +123,7 @@ function execute() {
         };
 
     initializeTranslationPrompts();
+    initializeBypassPrompts();
 
     var bookInfo = null;
     try {
@@ -104,7 +131,8 @@ function execute() {
     } catch (e) {}
 
     if (bookInfo && bookInfo.id) {
-        var bookPromptKey = translationConfigKey(translationBookPromptConfigKey(String(bookInfo.id)));
+        var bookId = String(bookInfo.id);
+        var bookPromptKey = translationConfigKey(translationBookPromptConfigKey(bookId));
         config[bookPromptKey] = {
             title: "Yêu cầu dịch riêng cho truyện",
             subtitle: "Chỉ áp dụng cho truyện hiện tại, ví dụ: giữ cách xưng hô theo phong cách kiếm hiệp",
@@ -112,6 +140,31 @@ function execute() {
             mode: "input",
             format: "text"
         };
+
+        // --- Prompt lách: chọn preset hoặc tắt ---
+        var bypassValues = ["none", "default"];
+        var bypassTitles = ["Tắt (không dùng prompt lách)", "Dùng mặc định toàn cục"];
+        try {
+            var bypassTotal = localDatabase.count(BYPASS_PROMPT_SCOPE, BYPASS_PROMPT_TABLE);
+            var bypassRows = localDatabase.list(BYPASS_PROMPT_SCOPE, BYPASS_PROMPT_TABLE, 0, Math.min(bypassTotal, 100));
+            for (var bi = 0; bypassRows && bi < bypassRows.length; bi++) {
+                var bKey = String(bypassRows[bi].key || "").trim();
+                if (!bKey) continue;
+                bypassValues.push(bKey);
+                bypassTitles.push(bKey);
+            }
+        } catch (bypassErr) {}
+
+        var bypassSelectKey = translationConfigKey(translationBypassPromptConfigKey(bookId));
+        config[bypassSelectKey] = {
+            title: "Prompt lách bộ lọc (riêng truyện này)",
+            subtitle: "Chọn preset cho truyện này; 'Dùng mặc định toàn cục' để theo cài đặt chung; quản lý preset trong 'Thư viện prompt lách bộ lọc'",
+            default: "default",
+            values: bypassValues,
+            titles: bypassTitles,
+            mode: "select"
+        };
+
         config.translation_memory = {
             title: "Bộ nhớ dịch theo truyện",
             subtitle: "Tên riêng, địa danh, thuật ngữ và quan hệ do Gemini ghi nhớ; có thể thêm, sửa hoặc xóa thủ công",
