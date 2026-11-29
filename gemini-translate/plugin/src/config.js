@@ -40,6 +40,12 @@ function execute() {
             default: "true",
             mode: "toggle"
         };
+    config[translationConfigKey("enable_debug_log")] = {
+            title: "Bật nhật ký dịch (Debug log)",
+            subtitle: "Mặc định tắt; khi bật sẽ lưu tối đa 20 dòng log gần nhất để kiểm tra bằng action Xem nhật ký dịch",
+            default: "false",
+            mode: "toggle"
+        };
     config[translationConfigKey("translate_table_of_content")] = {
             title: "Dùng Gemini dịch mục lục",
             subtitle: "Tắt: dùng QT (Trung → Việt), sau đó Baidu; ngôn ngữ Baidu không hỗ trợ sẽ dùng Gemini",
@@ -125,6 +131,12 @@ function execute() {
     initializeTranslationPrompts();
     initializeBypassPrompts();
 
+    try {
+        if (localConfig.getItem(translationConfigKey("enable_debug_log")) !== "true") {
+            localStorage.removeItem("dbg_log");
+        }
+    } catch (e) {}
+
     var bookInfo = null;
     try {
         bookInfo = localBook.getInfo();
@@ -132,6 +144,7 @@ function execute() {
 
     if (bookInfo && bookInfo.id) {
         var bookId = String(bookInfo.id);
+        migrateBookTranslationMemory(bookId);
         var bookPromptKey = translationConfigKey(translationBookPromptConfigKey(bookId));
         config[bookPromptKey] = {
             title: "Yêu cầu dịch riêng cho truyện",
@@ -165,14 +178,47 @@ function execute() {
             mode: "select"
         };
 
-        config.translation_memory = {
+        config[bookId] = {
             title: "Bộ nhớ dịch theo truyện",
-            subtitle: "Tên riêng, địa danh, thuật ngữ và quan hệ do Gemini ghi nhớ; có thể thêm, sửa hoặc xóa thủ công",
+            subtitle: "Tên riêng, địa danh, thuật ngữ và quan hệ do Gemini ghi nhớ riêng cho truyện này; có thể thêm, sửa hoặc xóa thủ công",
             mode: "database"
         };
     }
 
     return Response.success(config);
+}
+
+// Chuyển dữ liệu bộ nhớ dịch cũ từ (bookId, "translation_memory") sang ("", bookId)
+// để UI config mode:"database" hiển thị đúng riêng cho từng truyện.
+function migrateBookTranslationMemory(bookId) {
+    if (!bookId) return;
+    try {
+        var oldTotal = localDatabase.count(bookId, TRANSLATION_MEMORY_TABLE);
+        if (!oldTotal || oldTotal <= 0) return;
+
+        var oldRows = localDatabase.list(bookId, TRANSLATION_MEMORY_TABLE, 0, Math.min(oldTotal, 2000));
+        if (!oldRows || oldRows.length === 0) return;
+
+        var existingKeys = {};
+        var newTotal = localDatabase.count("", bookId);
+        if (newTotal > 0) {
+            var newRows = localDatabase.list("", bookId, 0, Math.min(newTotal, 2000));
+            for (var ni = 0; newRows && ni < newRows.length; ni++) {
+                existingKeys[String(newRows[ni].key || "")] = true;
+            }
+        }
+
+        var toInsert = [];
+        for (var oi = 0; oi < oldRows.length; oi++) {
+            var k = String(oldRows[oi].key || "");
+            if (!k || existingKeys[k]) continue;
+            toInsert.push({ key: k, value: String(oldRows[oi].value || "") });
+        }
+        if (toInsert.length > 0) {
+            localDatabase.upsertAll("", bookId, toInsert);
+        }
+        localDatabase.clear(bookId, TRANSLATION_MEMORY_TABLE);
+    } catch (e) {}
 }
 
 function initializeTranslationPrompts() {

@@ -4,6 +4,7 @@ load('safety.js');
 var ANALYSIS_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
 var ANALYSIS_MODEL = "gemini-3.5-flash-lite";
 var ANALYSIS_TABLE = "translation_memory";
+var ANALYSIS_SCOPE = "";   // empty scope; table = bookId so config.js can display per-book
 var ANALYSIS_MAX_CHAPTERS = 30;
 var ANALYSIS_BLOCK_LENGTH = 24000;
 var ANALYSIS_MAX_MEMORY_ROWS = 2000;
@@ -294,8 +295,8 @@ function analysisParseEntities(value) {
 function analysisLoadMemory(bookId) {
     var memory = {};
     try {
-        var total = localDatabase.count(bookId, ANALYSIS_TABLE);
-        var rows = localDatabase.list(bookId, ANALYSIS_TABLE, 0, Math.min(total, ANALYSIS_MAX_MEMORY_ROWS));
+        var total = localDatabase.count(ANALYSIS_SCOPE, bookId);
+        var rows = localDatabase.list(ANALYSIS_SCOPE, bookId, 0, Math.min(total, ANALYSIS_MAX_MEMORY_ROWS));
         for (var index = 0; rows && index < rows.length; index++) {
             var key = analysisOneLine(rows[index].key);
             if (!key) continue;
@@ -390,7 +391,7 @@ function analysisMergeEntities(bookId, memory, entities, text, position, chinese
 
     if (records.length === 0) return 0;
     try {
-        return Number(localDatabase.upsertAll(bookId, ANALYSIS_TABLE, records)) || 0;
+        return Number(localDatabase.upsertAll(ANALYSIS_SCOPE, bookId, records)) || 0;
     } catch (e) {
         return 0;
     }

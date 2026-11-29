@@ -4,6 +4,7 @@ load('safety.js');
 
 var GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
 var TRANSLATION_MEMORY_TABLE = "translation_memory";
+var TRANSLATION_MEMORY_SCOPE = "";   // empty = per-book rows keyed by bookId as table
 var MAX_MEMORY_ROWS = 2000;
 var MAX_MEMORY_MATCHES = 80;
 var MAX_LEARNED_ITEMS = 20;
@@ -250,14 +251,14 @@ function loadTranslationMemory(text, from, to, source) {
     translationRememberLanguages(context.bookId, from, to);
 
     try {
-        var totalRows = localDatabase.count(context.bookId, TRANSLATION_MEMORY_TABLE);
+        var totalRows = localDatabase.count(TRANSLATION_MEMORY_SCOPE, context.bookId);
         var rows;
         if (totalRows > MAX_MEMORY_ROWS) {
             var half = Math.floor(MAX_MEMORY_ROWS / 2);
-            rows = localDatabase.list(context.bookId, TRANSLATION_MEMORY_TABLE, 0, half);
+            rows = localDatabase.list(TRANSLATION_MEMORY_SCOPE, context.bookId, 0, half);
             var recentRows = localDatabase.list(
+                TRANSLATION_MEMORY_SCOPE,
                 context.bookId,
-                TRANSLATION_MEMORY_TABLE,
                 Math.max(0, totalRows - half),
                 half
             );
@@ -265,7 +266,7 @@ function loadTranslationMemory(text, from, to, source) {
                 rows.push(recentRows[recentIndex]);
             }
         } else {
-            rows = localDatabase.list(context.bookId, TRANSLATION_MEMORY_TABLE, 0, MAX_MEMORY_ROWS);
+            rows = localDatabase.list(TRANSLATION_MEMORY_SCOPE, context.bookId, 0, MAX_MEMORY_ROWS);
         }
 
         for (var i = 0; rows && i < rows.length; i++) {
@@ -472,7 +473,7 @@ function persistTranslationMemory(context, input, items) {
     if (records.length === 0) return;
 
     try {
-        localDatabase.upsertAll(context.bookId, TRANSLATION_MEMORY_TABLE, records);
+        localDatabase.upsertAll(TRANSLATION_MEMORY_SCOPE, context.bookId, records);
     } catch (e) {}
 }
 
@@ -911,9 +912,10 @@ function stripCodeFence(text) {
 
 function dbgLog(msg) {
     try {
+        if (readConfig("enable_debug_log", "false") !== "true") return;
         var arr = JSON.parse(localStorage.getItem("dbg_log") || "[]");
         arr.push(String(Date.now()) + " " + msg);
-        if (arr.length > 30) arr = arr.slice(arr.length - 30);
+        if (arr.length > 20) arr = arr.slice(arr.length - 20);
         localStorage.setItem("dbg_log", JSON.stringify(arr));
     } catch (e) {}
 }
