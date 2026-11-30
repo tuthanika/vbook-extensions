@@ -16,27 +16,26 @@ function execute() {
     };
     config[translationConfigKey("temperature")] = {
         title: "Temperature (gốc)",
-        subtitle: "0.0 - 2.0; dùng cố định cho mọi lần dịch trừ khi truyện bật Tự động temp theo thể loại",
+        subtitle: "0.0 - 2.0; mặc định mọi truyện dùng mức này, hoặc khi bật Tự động temp theo thể loại ở truyện mà thể loại đó chưa có temp đặt sẵn",
         default: "0.2",
         mode: "input",
         format: "number"
     };
 
     var styleOptions = translationAvailableStyleIds();
-    var defaultTargetStyle = styleOptions.indexOf("do-thi") >= 0 ? "do-thi" : (styleOptions[0] || "tu-nhien");
+    var defaultTargetStyle = styleOptions.indexOf("lich-su-quan-su") >= 0 ? "lich-su-quan-su" : (styleOptions[0] || "tu-nhien");
     var currentTargetStyle = String(localConfig.getItem(translationConfigKey(GENRE_TEMP_TARGET_STYLE_KEY)) || defaultTargetStyle).trim() || defaultTargetStyle;
-    var currentMap = {};
-    try {
-        var rawMap = String(localConfig.getItem(translationConfigKey(GENRE_TEMP_MAP_KEY)) || "").trim();
-        if (rawMap) currentMap = JSON.parse(rawMap) || {};
-    } catch (e) {}
-    var currentTargetTemp = currentMap.hasOwnProperty(currentTargetStyle)
-        ? String(currentMap[currentTargetStyle])
-        : String(translationCustomGenreTemperature(currentTargetStyle, "") || "0.3");
+    var rawMap = String(localConfig.getItem(translationConfigKey(GENRE_TEMP_MAP_KEY)) || "").trim();
+    var customTemp = translationCustomGenreTemperature(currentTargetStyle, rawMap);
+    var defaultTemp = translationDefaultGenreTemperature(currentTargetStyle);
+    var baseTempStr = String(localConfig.getItem(translationConfigKey("temperature")) || "0.2");
+    var currentTargetTemp = customTemp !== null
+        ? String(customTemp)
+        : (defaultTemp !== null ? String(defaultTemp) : baseTempStr);
 
     config[translationConfigKey(GENRE_TEMP_TARGET_STYLE_KEY)] = {
         title: "Chỉnh temp theo thể loại — Chọn thể loại",
-        subtitle: "Chọn từ danh sách thể loại hiện có (kể cả thể loại mới thêm trong translation_prompts)",
+        subtitle: "Chọn thể loại cần đổi temp rồi nhập số ở mục dưới và lưu cài đặt",
         default: defaultTargetStyle,
         values: styleOptions,
         titles: styleOptions,
@@ -44,14 +43,14 @@ function execute() {
     };
     config[translationConfigKey(GENRE_TEMP_TARGET_VALUE_KEY)] = {
         title: "Chỉnh temp theo thể loại — Mức temp (0.0 - 2.0)",
-        subtitle: "Nhập số rồi lưu cài đặt để cập nhật thẳng vào bảng temp của thể loại đã chọn ở trên",
+        subtitle: "Nhập mức temp mới cho thể loại đã chọn ở trên",
         default: currentTargetTemp,
         mode: "input",
         format: "number"
     };
     config[translationConfigKey(GENRE_TEMP_MAP_KEY)] = {
         title: "Bảng Temperature theo thể loại (JSON)",
-        subtitle: "Tự cập nhật khi chọn thể loại + nhập temp ở trên, hoặc sửa trực tiếp JSON; thể loại chưa khai báo sẽ tự dùng Temperature gốc",
+        subtitle: "Tự cập nhật khi chỉnh ở trên hoặc sửa trực tiếp JSON",
         default: JSON.stringify(translationDefaultGenreTemperatureMap()),
         mode: "input",
         format: "text"
@@ -125,7 +124,7 @@ function execute() {
     };
     config.address_prompts = {
         title: "Thư viện preset xưng hô / nối custom prompt",
-        subtitle: "Thêm, sửa hoặc xóa trực tiếp trong extension; key là ID preset (ví dụ: co-phong, hien-dai-kieu-trung), value là nội dung nối vào custom prompt của truyện",
+        subtitle: "Danh sách preset; key là ID (ví dụ: co-phong), value là vài dòng nối thêm vào custom prompt của truyện khi được chọn",
         mode: "database"
     };
     config.bypass_prompts = {
@@ -211,7 +210,7 @@ function execute() {
 
         config[translationConfigKey(translationBookAddressConfigKey(bookId))] = {
             title: "Preset xưng hô / nối custom prompt (riêng truyện này)",
-            subtitle: "Mặc định tắt; chọn preset (ví dụ: hien-dai-kieu-trung, co-phong) để nối thêm vào custom prompt của truyện này",
+            subtitle: "Mặc định tắt; chọn preset (ví dụ: co-phong) để nối thêm vào custom prompt của truyện này",
             default: "none",
             values: addressValues,
             titles: addressTitles,
@@ -220,7 +219,7 @@ function execute() {
 
         config[translationConfigKey(translationBookAutoTempConfigKey(bookId))] = {
             title: "Tự động temp theo thể loại (riêng truyện này)",
-            subtitle: "Tắt: dùng Temperature gốc; Bật: dùng temp theo thể loại (nếu có khai báo), chưa có thì dùng Temperature gốc",
+            subtitle: "Tắt: dùng Temperature gốc; Bật: dùng temp theo thể loại dịch đang chọn (nếu thể loại chưa có temp đặt sẵn thì dùng Temperature gốc)",
             default: "false",
             mode: "toggle"
         };

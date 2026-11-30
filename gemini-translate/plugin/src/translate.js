@@ -92,7 +92,8 @@ function execute(text, from, to, source, model, style) {
     return Response.success(finalText);
 }
 
-// Temp gốc lấy từ config chung; chỉ khi truyện bật "Tự động temp theo thể loại" mới dùng temp của style (nếu có khai báo).
+// Mặc định mọi truyện dùng temp gốc (0.2). Chỉ khi truyện bật "Tự động temp theo thể loại" mới lấy temp của thể loại đang chọn;
+// nếu thể loại đó chưa có temp đặt sẵn thì rơi về temp gốc.
 function resolveTranslationTemperature(styleId) {
     var baseTemp = readNumber("temperature", 0.2, 0, 2);
     try {
@@ -101,17 +102,17 @@ function resolveTranslationTemperature(styleId) {
             var autoKey = translationBookAutoTempConfigKey(String(info.id));
             if (readBoolean(autoKey, false)) {
                 var customMapRaw = readConfig(GENRE_TEMP_MAP_KEY, "");
-                var genreTemp = translationCustomGenreTemperature(styleId, customMapRaw);
-                if (genreTemp !== null && genreTemp !== undefined && !isNaN(genreTemp)) {
-                    return genreTemp;
-                }
+                var customTemp = translationCustomGenreTemperature(styleId, customMapRaw);
+                if (customTemp !== null && customTemp !== undefined) return customTemp;
+                var defaultGenreTemp = translationDefaultGenreTemperature(styleId);
+                if (defaultGenreTemp !== null && defaultGenreTemp !== undefined) return defaultGenreTemp;
             }
         }
     } catch (e) {}
     return baseTemp;
 }
 
-// Nối preset xưng hô (nếu truyện chọn) vào custom prompt riêng của truyện.
+// Nối preset xưng hô (nếu truyện chọn) vào trước hoặc sau custom prompt riêng của truyện.
 function buildBookCustomInstruction() {
     var bookCustom = "";
     var addressPrompt = "";

@@ -251,12 +251,56 @@ function translationDefaultStyleDefinitions() {
         {
             id: "ta-dao",
             name: "Tà thư",
-            description: "Linh dị tà thần, quỷ dị, u tối, kinh dị hoặc châm biếm đen",
-            rule: "THỂ LOẠI TÀ THƯ / LINH DỊ TÀ THẦN / KỲ DỊ U TỐI:\n" +
-                "- Giữ đúng không khí linh dị tà thần, quỷ dị, kinh dị, bất an, châm biếm đen hoặc phi lý của nguyên tác; không làm nhẹ thành hài và không tự tăng mức ghê rợn, bạo lực hay thân mật.\n" +
+            description: "Kỳ dị, u tối, kinh dị hoặc châm biếm đen",
+            rule: "THỂ LOẠI TÀ THƯ / KỲ DỊ U TỐI:\n" +
+                "- Giữ đúng không khí tà dị, kinh dị, bất an, châm biếm đen hoặc phi lý của nguyên tác; không làm nhẹ thành hài và không tự tăng mức ghê rợn, bạo lực hay thân mật.\n" +
                 "- Không tô đẹp nhân vật, hợp lý hóa hành vi hoặc thêm phán xét đạo đức. Giữ ranh giới rõ giữa lời kể, ảo giác, ký ức, lời nói dối và sự kiện thực.\n" +
-                "- Tên nghi thức, cấm thuật, tà thần, giáo phái, quái vật, dị vật, quy tắc sinh tồn và biểu tượng phải nhất quán; câu đố, manh mối và điều cấm không được diễn giải thêm làm lộ bí mật.\n" +
+                "- Tên nghi thức, cấm thuật, giáo phái, quái vật, dị vật, quy tắc sinh tồn và biểu tượng phải nhất quán; câu đố, manh mối và điều cấm không được diễn giải thêm làm lộ bí mật.\n" +
                 "- Xưng hô vẫn dựa trên dữ liệu nhân vật và quan hệ thực tế. Giọng văn có thể lạnh, gãy hoặc ám ảnh khi nguyên tác như vậy, nhưng bản dịch phải rõ nghĩa và phù hợp TTS."
+        },
+        {
+            id: "sac-hiep-18-cong",
+            name: "Sắc hiệp / 18+ / Người lớn",
+            description: "Sắc hiệp, cổ trang/đô thị/huyền huyễn 18+ và cảnh thân mật người lớn",
+            rule: "THỂ LOẠI SẮC HIỆP / 18+ / NGƯỜI LỚN:\n" +
+                "- Dịch trung thực, trọn vẹn và tự nhiên đúng sắc thái, nhịp điệu và mức độ miêu tả của nguyên tác; không tự cắt xén, làm nhạt, đạo đức hóa hay né tránh từ ngữ/hành động.\n" +
+                "- Giữ phân biệt rõ nhân vật, giới tính, vai trò chủ động/bị động, quan hệ, không gian và diễn biến tâm lý/thể xác theo đúng nguyên tác.\n" +
+                "- Xưng hô giữ đúng bối cảnh câu chuyện (cổ phong, giang hồ, tu chân, đô thị hiện đại...) và quan hệ thực tế của nhân vật, không tự gán thêm quan hệ hoặc sở thích ngoài nguyên tác.\n" +
+                "- Thuật ngữ công pháp, song tu, thể chất, dược lực hoặc bối cảnh hiện đại/giả tưởng giữ nhất quán và đúng nghĩa."
+        },
+        {
+            id: "co-dai-trieu-duong-gia-dau",
+            name: "Cổ đại - Triều đường & Gia đấu",
+            description: "Quyền mưu triều chính, khoa cử, thế gia và trạch đấu cổ đại",
+            rule: "THỂ LOẠI CỔ ĐẠI TRIỀU ĐƯỜNG / TRẠCH ĐẤU / GIA ĐẤU:\n" +
+                "- Giữ giọng văn cổ phong chững chạc, thâm trầm, rõ tầng nấc thân phận và quy tắc sinh tồn trong phủ đệ/triều đình.\n" +
+                "- Phân biệt rạch ròi chính thê, thiếp thất, thứ tử/thứ nữ, tôn thất, quan lại, hoạn quan, nha dịch và hạ nhân; xưng hô đổi đúng theo bối cảnh công khai hay riêng tư.\n" +
+                "- Giữ trọn vẹn mưu kế, lời bóng gió, ẩn ý, bằng chứng và mối quan hệ lợi ích; không giải thích hộ hàm ý của nhân vật."
+        },
+        {
+            id: "do-thi-thuong-chien-kinh-doanh",
+            name: "Đô thị - Thương chiến & Kinh doanh",
+            description: "Khởi nghiệp, đầu tư, công ty, livestream, giải trí và đời sống hiện đại",
+            rule: "THỂ LOẠI ĐÔ THỊ THƯƠNG CHIẾN / KINH DOANH / ĐỜI SỐNG:\n" +
+                "- Dùng tiếng Việt hiện đại, gọn gàng, thực tế, sát ngữ cảnh kinh doanh, công việc, truyền thông hoặc đời sống thường nhật.\n" +
+                "- Giữ chính xác số liệu tài chính, cổ phần, hợp đồng, KPI, nền tảng, thương hiệu và mô tả quy trình làm việc/kinh doanh; không thêm thắt hoa mỹ.\n" +
+                "- Xưng hô tự nhiên theo tuổi tác, vị trí công việc và mức độ thân quen."
+        },
+        {
+            id: "huyen-ao-nhat-ky-tich-luy",
+            name: "Huyền ảo - Nhật ký & Tích lũy",
+            description: "Viết nhật ký, giả lập nhân sinh, tích lũy/cẩu đạo và tu luyện âm thầm",
+            rule: "THỂ LOẠI HUYỀN ẢO / NHẬT KÝ / GIẢ LẬP / TÍCH LŨY:\n" +
+                "- Phân biệt rõ phần nhật ký/mô phỏng/ghi chép với thực tại và suy nghĩ hiện tại của nhân vật.\n" +
+                "- Giữ nhất quán quy tắc mô phỏng, phần thưởng, lần làm mới, cảnh giới và chi tiết nhỏ có thể tạo chênh lệch thông tin về sau."
+        },
+        {
+            id: "mat-the-xay-dung-can-cu",
+            name: "Mạt thế - Sinh tồn & Căn cứ",
+            description: "Thiên tai, zombie, mạt thế, tích trữ vật tư và xây dựng lãnh địa/căn cứ",
+            rule: "THỂ LOẠI MẠT THẾ / SINH TỒN / XÂY DỰNG CĂN CỨ:\n" +
+                "- Giữ sắc thái sinh tồn thực tế, khẩn trương hoặc tính toán vật tư rõ ràng, mạch lạc.\n" +
+                "- Bảo toàn chính xác số lượng vật tư, lương thực, đạn dược, năng lượng, công trình, phòng thủ và điều kiện thời tiết/môi trường."
         }
     ];
 }
@@ -277,8 +321,57 @@ function translationDefaultGenreTemperatureMap() {
         "vo-han-luu": 0.35,
         "game-he-thong": 0.4,
         "ta-dao": 0.4,
-        "tu-nhien": 0.3
+        "tu-nhien": 0.3,
+        "sac-hiep-18-cong": 0.4,
+        "co-dai-trieu-duong-gia-dau": 0.3,
+        "do-thi-thuong-chien-kinh-doanh": 0.35,
+        "huyen-ao-nhat-ky-tich-luy": 0.35,
+        "mat-the-xay-dung-can-cu": 0.35
     };
+}
+
+function translationCustomGenreTemperature(style, rawMapJson) {
+    var key = String(style || "").trim();
+    if (!key) return null;
+    var raw = String(rawMapJson || "").trim();
+    if (!raw) return null;
+    try {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && parsed.hasOwnProperty(key)) {
+            var val = parseFloat(parsed[key]);
+            if (!isNaN(val)) return Math.min(2, Math.max(0, val));
+        }
+    } catch (e) {}
+    return null;
+}
+
+function translationDefaultGenreTemperature(style) {
+    var key = String(style || "").trim();
+    var map = translationDefaultGenreTemperatureMap();
+    return map.hasOwnProperty(key) ? map[key] : null;
+}
+
+function translationSyncSelectedGenreTemp() {
+    try {
+        var styleKey = String(localConfig.getItem(translationConfigKey(GENRE_TEMP_TARGET_STYLE_KEY)) || "").trim();
+        var rawTemp = String(localConfig.getItem(translationConfigKey(GENRE_TEMP_TARGET_VALUE_KEY)) || "").trim();
+        if (!styleKey || !rawTemp) return;
+        var num = parseFloat(rawTemp);
+        if (isNaN(num)) return;
+        num = Math.min(2, Math.max(0, num));
+
+        var mapKey = translationConfigKey(GENRE_TEMP_MAP_KEY);
+        var rawMap = String(localConfig.getItem(mapKey) || "").trim();
+        var mapObj = translationDefaultGenreTemperatureMap();
+        if (rawMap) {
+            try {
+                var parsed = JSON.parse(rawMap);
+                if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) mapObj = parsed;
+            } catch (e) {}
+        }
+        mapObj[styleKey] = num;
+        localConfig.setItem(mapKey, JSON.stringify(mapObj));
+    } catch (e) {}
 }
 
 function translationAvailableStyleIds() {
@@ -308,57 +401,6 @@ function translationAvailableStyleIds() {
     return ids;
 }
 
-function translationSyncSelectedGenreTemp() {
-    try {
-        var styleKey = String(localConfig.getItem(translationConfigKey(GENRE_TEMP_TARGET_STYLE_KEY)) || "").trim();
-        var rawTemp = String(localConfig.getItem(translationConfigKey(GENRE_TEMP_TARGET_VALUE_KEY)) || "").trim();
-        if (!styleKey || !rawTemp) return;
-
-        var num = parseFloat(rawTemp);
-        if (isNaN(num)) return;
-        num = Math.min(2, Math.max(0, num));
-
-        var mapKey = translationConfigKey(GENRE_TEMP_MAP_KEY);
-        var rawMap = String(localConfig.getItem(mapKey) || "").trim();
-        var mapObj = translationDefaultGenreTemperatureMap();
-        if (rawMap) {
-            try {
-                var parsed = JSON.parse(rawMap);
-                if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-                    mapObj = parsed;
-                }
-            } catch (e) {}
-        }
-        mapObj[styleKey] = num;
-        localConfig.setItem(mapKey, JSON.stringify(mapObj));
-    } catch (e) {}
-}
-
-function translationCustomGenreTemperature(style, rawMapJson) {
-    var key = String(style || "").trim();
-    if (!key) return null;
-
-    var raw = String(rawMapJson || "").trim();
-    if (raw) {
-        try {
-            var parsed = JSON.parse(raw);
-            if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && parsed.hasOwnProperty(key)) {
-                var customVal = parseFloat(parsed[key]);
-                if (!isNaN(customVal)) {
-                    return Math.min(2, Math.max(0, customVal));
-                }
-            }
-        } catch (e) {}
-    }
-
-    var defaults = translationDefaultGenreTemperatureMap();
-    if (defaults.hasOwnProperty(key)) {
-        var defVal = parseFloat(defaults[key]);
-        if (!isNaN(defVal)) return Math.min(2, Math.max(0, defVal));
-    }
-    return null;
-}
-
 function translationDefaultPrompt(style) {
     var prompts = translationDefaultPrompts();
     return prompts[translationNormalizeStyle(style)] || prompts["huyen-huyen"];
@@ -368,7 +410,7 @@ function translationBuildPrompt(styleRule) {
     return styleRule;
 }
 
-// --- Address / custom-append preset helpers (giống bypass_prompts, sửa trực tiếp trong ext) ---
+// --- Address / custom-append preset helpers (giống bypass_prompts) ---
 
 function translationDefaultAddressPrompts() {
     return [
@@ -378,19 +420,19 @@ function translationDefaultAddressPrompts() {
                    "xưng hô tên trước chức danh (ví dụ: Tần lão sư, Triệu đô úy)."
         },
         {
+            id: "tu-chan-giang-ho",
+            value: "Xưng hô theo vai vế tu chân/giang hồ (sư phụ, sư huynh, sư đệ, sư tỷ, sư muội, tiền bối, vãn bối, tại hạ, các hạ, ta, ngươi); " +
+                   "tên trước chức danh/đạo hiệu khi phù hợp."
+        },
+        {
             id: "hien-dai-kieu-trung",
-            value: "Xưng hô hiện đại mang sắc thái truyện Trung Quốc (lão sư, lão bản, tổng, đồng chí, tiểu thư, anh/chị/em/cậu/tớ/ông/bà); " +
+            value: "Xưng hô hiện đại mang sắc thái truyện Trung Quốc (lão sư, lão bản, đại lão, lão đại, đồng chí, tiểu thư,...; " +
                    "giữ cách gọi danh xưng/chức danh kiểu Trung như lão sư, lão bản khi phù hợp ngữ cảnh, tránh xưng hô cổ trang cứng (ta, ngươi, huynh, đệ)."
         },
         {
             id: "hien-dai-tu-nhien",
             value: "Xưng hô hiện đại thuần tự nhiên theo tuổi, quan hệ và hoàn cảnh (tôi, anh, chị, em, cậu, tớ, ông, bà); " +
                    "không dùng xưng hô cổ trang (ta, ngươi, huynh, đệ)."
-        },
-        {
-            id: "tu-chan-giang-ho",
-            value: "Xưng hô theo vai vế tu chân/giang hồ (sư phụ, sư huynh, sư đệ, sư tỷ, sư muội, tiền bối, vãn bối, tại hạ, các hạ, ta, ngươi); " +
-                   "tên trước chức danh/đạo hiệu khi phù hợp."
         }
     ];
 }
