@@ -5,12 +5,12 @@
   },
   "data": [ 
     {
-      "name": "Gemini SuperMod",
+      "name": "Gemini Dev-Mod",
       "author": "tuthanika",
       "version": 17,
       "source": "https://ai.google.dev",
-      "path": "https://raw.githubusercontent.com/tuthanika/vbook-extensions/gemini-supermod/gemini-translate/plugin/plugin.zip",
-      "icon": "https://raw.githubusercontent.com/tuthanika/vbook-extensions/gemini-supermod/gemini-translate/icon.png",
+      "path": "https://raw.githubusercontent.com/tuthanika/vbook-extensions/dev-supermod/gemini-translate/plugin/plugin.zip",
+      "icon": "https://raw.githubusercontent.com/tuthanika/vbook-extensions/dev-supermod/gemini-translate/icon.png",
       "description": "Dịch nội dung bằng Google Gemini API",
       "type": "translate"
     }

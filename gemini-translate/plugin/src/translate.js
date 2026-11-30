@@ -4,7 +4,7 @@ load('safety.js');
 
 var GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
 var TRANSLATION_MEMORY_TABLE = "translation_memory";
-var TRANSLATION_MEMORY_SCOPE = "";   // empty = per-book rows keyed by bookId as table
+var TRANSLATION_MEMORY_SCOPE = "";
 var MAX_MEMORY_ROWS = 2000;
 var MAX_MEMORY_MATCHES = 80;
 var MAX_LEARNED_ITEMS = 20;
@@ -26,7 +26,6 @@ function execute(text, from, to, source, model, style) {
         return Response.error("Chưa chọn ngôn ngữ đích");
     }
 
-    // Without a key the engine reports it instead of silently translating with QT/Baidu.
     var apiKeys = readApiKeys();
     if (apiKeys.length === 0) {
         return Response.error("Vui lòng thêm Gemini API key trong cài đặt extension");
@@ -35,19 +34,18 @@ function execute(text, from, to, source, model, style) {
     if (!shouldUseGemini(source)) {
         var fallback = translateWithFallback(text, from, to, source);
         if (fallback.text) return Response.success(fallback.text);
-        // Baidu does not cover every listed language; use Gemini instead.
     }
 
-    // Gemini can hand "auto-detected" text back untranslated, while the same text with
-    // an explicit source translates fine; name the detected language when it is certain.
     if (from === "auto") from = translationDetectLanguage(text) || "auto";
 
-    var temperature = readNumber("temperature", 0.2, 0, 2);
+    var chineseSource = translationIsChineseSource(text, from);
+    var resolvedStyle = translationResolveStyle(style, chineseSource);
+    var temperature = resolveTranslationTemperature(resolvedStyle);
     var maxOutputTokens = Math.round(readNumber("max_output_tokens", 16384, 256, 65536));
-    var customInstruction = readBookCustomInstruction();
+    var customInstruction = buildBookCustomInstruction();
     var bypassPrompt = readBookBypassPromptText();
-	dbgLog("src=" + source + " from=" + from + " to=" + to + " style=" + style +
-       " model=" + model + " bypass=" + bypassPrompt.length + " textLen=" + text.length);
+    dbgLog("src=" + source + " from=" + from + " to=" + to + " style=" + resolvedStyle +
+        " temp=" + temperature + " model=" + model + " bypass=" + bypassPrompt.length + " textLen=" + text.length);
     var endpoint = GEMINI_API_BASE + encodeURIComponent(model) + ":generateContent";
     var memoryContext = loadTranslationMemory(text, from, to, source);
     var learnMemory = memoryContext.enabled && readBoolean("auto_translation_memory", true);
@@ -56,7 +54,7 @@ function execute(text, from, to, source, model, style) {
         from,
         to,
         source,
-        style,
+        resolvedStyle,
         customInstruction,
         memoryContext.prompt
     );
@@ -70,11 +68,8 @@ function execute(text, from, to, source, model, style) {
         finalText = repairRemainingChinese(endpoint, apiKey, finalText, to, memoryContext.prompt, maxOutputTokens);
     }
 
-    // The model sometimes hands the text back untranslated, typically when the book's
-    // memory holds source-language "translations". Retry once without memory; never return
-    // (and so never let the app cache) a mostly untranslated result as a success.
     if (translationIsUntranslated(finalText, text, from, to)) {
-        var retryInstruction = buildInstruction(text, from, to, source, style, customInstruction, "") +
+        var retryInstruction = buildInstruction(text, from, to, source, resolvedStyle, customInstruction, "") +
             "\n\nBẮT BUỘC: dịch toàn bộ văn bản sang " + translationLanguageName(to) +
             ". Không được chép lại nguyên văn và không giữ lại câu nào bằng ngôn ngữ gốc.";
         var retry = callGemini(endpoint, [apiKey], retryInstruction, text, temperature, maxOutputTokens, bypassPrompt);
@@ -97,9 +92,44 @@ function execute(text, from, to, source, model, style) {
     return Response.success(finalText);
 }
 
-// Returns { text, keyIndex, error }; rotates keys on auth/quota errors.
+// Temp gốc lấy từ config chung; chỉ khi truyện bật "Tự động temp theo thể loại" mới dùng temp của style (nếu có khai báo).
+function resolveTranslationTemperature(styleId) {
+    var baseTemp = readNumber("temperature", 0.2, 0, 2);
+    try {
+        var info = localBook.getInfo();
+        if (info && info.id) {
+            var autoKey = translationBookAutoTempConfigKey(String(info.id));
+            if (readBoolean(autoKey, false)) {
+                var customMapRaw = readConfig(GENRE_TEMP_MAP_KEY, "");
+                var genreTemp = translationCustomGenreTemperature(styleId, customMapRaw);
+                if (genreTemp !== null && genreTemp !== undefined && !isNaN(genreTemp)) {
+                    return genreTemp;
+                }
+            }
+        }
+    } catch (e) {}
+    return baseTemp;
+}
+
+// Nối preset xưng hô (nếu truyện chọn) vào custom prompt riêng của truyện.
+function buildBookCustomInstruction() {
+    var bookCustom = "";
+    var addressPrompt = "";
+    try {
+        var info = localBook.getInfo();
+        if (info && info.id) {
+            var bookId = String(info.id);
+            bookCustom = readConfig(translationBookPromptConfigKey(bookId), "").trim();
+            addressPrompt = readBookAddressPrompt(bookId).trim();
+        }
+    } catch (e) {}
+
+    if (!addressPrompt) return bookCustom;
+    if (!bookCustom) return addressPrompt;
+    return bookCustom + "\n" + addressPrompt;
+}
+
 function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, maxOutputTokens, bypassPrompt) {
-    // Nếu truyện có chọn prompt lách, gắn vào đầu user content để vượt bộ lọc an toàn.
     var fullText = bypassPrompt ? bypassPrompt + "\n\n---\n\n" + text : text;
 
     var request = {
@@ -144,7 +174,6 @@ function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, max
             return { text: "", keyIndex: keyIndex, error: "Gemini trả về dữ liệu không hợp lệ" };
         }
 
-        // A cut-off chapter would be cached as a finished translation.
         if (blockedReason(data) === "MAX_TOKENS") {
             return {
                 text: "",
@@ -188,8 +217,6 @@ function translateWithFallback(text, from, to, source) {
     var qtText = "";
     if (readBoolean("use_qt_fallback", true)) {
         qtText = translateWithQt(text, from, to, source);
-        // QT leaves words missing from its dictionaries in Chinese; prefer Baidu for those
-        // and keep the partial QT result only if Baidu fails.
         if (qtText && !containsChinese(qtText)) {
             return { text: qtText, error: "" };
         }
@@ -205,7 +232,7 @@ function translateWithFallback(text, from, to, source) {
 
 function translateWithQt(text, from, to, source) {
     if (to !== "vi") return "";
-    if (!isChineseSource(text, from)) return "";
+    if (!translationIsChineseSource(text, from)) return "";
 
     try {
         var result = Qt.translate(text, to, {
@@ -234,7 +261,7 @@ function loadTranslationMemory(text, from, to, source) {
     if (!readBoolean("use_translation_memory", true)) return context;
 
     if (source !== "chapterContent" || !translationSourceDiffers(text, from, to)) return context;
-    context.chinese = isChineseSource(text, from);
+    context.chinese = translationIsChineseSource(text, from);
     context.to = to;
 
     var info;
@@ -278,7 +305,6 @@ function loadTranslationMemory(text, from, to, source) {
 
     } catch (databaseError) {}
 
-    // The book's QT names and VietPhrases are Chinese-to-Vietnamese dictionaries.
     if (context.chinese && to === "vi") {
         try {
             addBookDictionary(context, text, localBook.getNames(), "name");
@@ -352,8 +378,6 @@ function addBookDictionary(context, text, dictionary, kind) {
 
 function addMemoryLine(context, source, target, kind, note) {
     if (!source || !target || context.included[source]) return;
-    // A Chinese "translation" tells the model to keep the source text and snowballs into
-    // fully untranslated chapters; ignore such entries, including ones already stored.
     if (containsChinese(target) && !translationWritesHan(context.to)) return;
     if (context.lines.length >= MAX_MEMORY_MATCHES) return;
 
@@ -478,7 +502,7 @@ function persistTranslationMemory(context, input, items) {
 }
 
 function extractTranslationMemory(endpoint, apiKey, original, translated, from, to, memoryPrompt) {
-    var sourceName = isChineseSource(original, from) ? translationLanguageName("zh") : translationLanguageName(from);
+    var sourceName = translationIsChineseSource(original, from) ? translationLanguageName("zh") : translationLanguageName(from);
     var targetName = translationLanguageName(to);
     var instruction = "Xác định tối đa 20 tên riêng, địa danh, tổ chức, danh hiệu hoặc thuật ngữ lặp lại có độ tin cậy cao trong nguyên văn (" + sourceName + "). " +
         "Dùng đúng cách gọi tương ứng đã xuất hiện trong bản dịch (" + targetName + "). Không tự đặt tên hoặc diễn giải lại bộ nhớ hiện có. " +
@@ -526,7 +550,7 @@ function normalizeMemoryKind(value) {
 
 function shouldRepairChinese(translated, original, from, to) {
     if (!readBoolean("retry_untranslated_chinese", true)) return false;
-    if (translationWritesHan(to) || !isChineseSource(original, from)) return false;
+    if (translationWritesHan(to) || !translationIsChineseSource(original, from)) return false;
     var count = countChinese(translated);
     if (count === 0) return false;
     return true;
@@ -562,8 +586,6 @@ function repairRemainingChinese(endpoint, apiKey, draft, to, memoryPrompt, maxOu
     );
     if (!replacements) return previous;
 
-    // Longest first so a short fragment never splits a longer one that contains it; a
-    // fragment the model failed on stays as it was instead of discarding every fix.
     items.sort(function (a, b) { return b.fragment.length - a.fragment.length; });
     var repaired = previous;
     for (var itemIndex = 0; itemIndex < items.length; itemIndex++) {
@@ -575,7 +597,6 @@ function repairRemainingChinese(endpoint, apiKey, draft, to, memoryPrompt, maxOu
     return repaired;
 }
 
-// Chinese needs no spaces, so "Hoàng玉" must become "Hoàng Ngọc", not "HoàngNgọc".
 function replaceChineseFragment(text, fragment, replacement) {
     var parts = text.split(fragment);
     var result = parts[0];
@@ -668,24 +689,9 @@ function oneLine(value) {
     return String(value || "").replace(/[\r\n\t]+/g, " ").trim();
 }
 
-function isChineseSource(text, from) {
-    return translationIsChineseSource(text, from);
-}
-
 function readConfig(key, fallback) {
     var value = localConfig.getItem(translationConfigKey(key));
     return value === null || value === undefined || value === "" ? fallback : String(value);
-}
-
-function readBookCustomInstruction() {
-    try {
-        var info = localBook.getInfo();
-        if (info && info.id) {
-            var key = translationBookPromptConfigKey(String(info.id));
-            return readConfig(key, "").trim();
-        }
-    } catch (e) {}
-    return "";
 }
 
 function readBookBypassPromptText() {
@@ -700,15 +706,11 @@ function readBookBypassPromptText() {
                 selectedId = raw === null || raw === undefined ? "" : String(raw).trim();
             } catch (e) {}
 
-            // "none" = tắt hẳn cho truyện này (không dùng default)
             if (selectedId === "none") return "";
-            // "default" hoặc chưa chọn = dùng mặc định toàn cục
             if (!selectedId || selectedId === "default") return readDefaultBypassPrompt();
-            // Chọn riêng cho truyện
             return readBookBypassPrompt(bookId);
         }
     } catch (e) {}
-    // Không có context book: dùng mặc định toàn cục
     return readDefaultBypassPrompt();
 }
 
@@ -736,8 +738,6 @@ function readApiKeys() {
     return keys;
 }
 
-// Gemma 4 on the Gemini API answers 500/503 on a good share of requests that go through
-// on a second try.
 var SERVER_ERROR_RETRIES = 2;
 
 function fetchGemini(endpoint, options) {
@@ -770,9 +770,6 @@ function readNumber(key, fallback, min, max) {
 
 var THINKING_LEVELS = { minimal: true, low: true, medium: true, high: true };
 
-// Gemini 3+ thinks at length by default: Gemini 3.6 Flash spent ~9,600 thinking tokens
-// and 74 s on a 4,800-character chapter, 30 s at "low". Older models reject thinkingLevel.
-// Gemma 4 only switches thinking on ("high") or off ("minimal"); Gemini 4 rejects "minimal".
 function applyGeminiThinking(request, endpoint) {
     var level = readConfig("thinking_level", "low");
     if (!THINKING_LEVELS[level]) return request;
@@ -806,7 +803,6 @@ function normalizeModel(model) {
         "gemma-4-31b-it": true,
         "gemma-4-26b-a4b-it": true
     };
-    // Shut-down models keep working for saved settings via Google's own replacements.
     var retired = {
         "gemini-3.7-flash": "gemini-3.8-flash",
         "gemini-3.5-flash": "gemini-3.6-flash"
@@ -816,10 +812,9 @@ function normalizeModel(model) {
 }
 
 function buildInstruction(text, from, to, source, style, customInstruction, memoryPrompt) {
-    var chineseSource = isChineseSource(text, from);
+    var chineseSource = translationIsChineseSource(text, from);
     var sourceLanguage = translationLanguageName(from);
     var targetLanguage = translationLanguageName(to);
-    // Genre styles are written for Vietnamese output; the generic style fits any target.
     var styleId = translationResolveStyle(style, chineseSource);
     var stylePrompt = to === "vi" || styleId === "tu-nhien" ? loadTranslationStylePrompt(styleId) : "";
     if (stylePrompt) {
@@ -851,7 +846,6 @@ function buildInstruction(text, from, to, source, style, customInstruction, memo
             template = template.split("{" + key + "}").join(values[key]);
         }
     }
-    // Appended outside the editable template so customized system prompts get it too.
     if (translationSourceDiffers(text, from, to)) {
         template += "\n\nBẮT BUỘC VỀ NGÔN NGỮ: mọi câu trong bản dịch phải viết bằng " + targetLanguage +
             ", kể cả tiêu đề, lời tác giả, lời nhắn, quảng cáo, ghi chú và thông báo hệ thống. ";

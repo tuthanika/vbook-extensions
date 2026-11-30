@@ -5,6 +5,13 @@ var TRANSLATION_CONFIG_GENERATION_KEY = "translation_config_generation";
 var BYPASS_PROMPT_TABLE = "bypass_prompts";
 var BYPASS_PROMPT_SCOPE = "";
 
+var ADDRESS_PROMPT_TABLE = "address_prompts";
+var ADDRESS_PROMPT_SCOPE = "";
+
+var GENRE_TEMP_TARGET_STYLE_KEY = "genre_temp_target_style";
+var GENRE_TEMP_TARGET_VALUE_KEY = "genre_temp_target_value";
+var GENRE_TEMP_MAP_KEY = "genre_temperature_map";
+
 function translationConfigGeneration() {
     var value = 0;
     try {
@@ -29,17 +36,31 @@ function translationNormalizeStyle(style) {
     return selected || "huyen-huyen";
 }
 
-function translationBookPromptConfigKey(bookId) {
+function translationBookHexSuffix(bookId) {
     var value = String(bookId || "");
     if (!value) return "";
-
     var suffix = "";
     for (var i = 0; i < value.length; i++) {
         var hex = value.charCodeAt(i).toString(16);
         while (hex.length < 4) hex = "0" + hex;
         suffix += hex;
     }
-    return "custom_instruction_book_" + suffix;
+    return suffix;
+}
+
+function translationBookPromptConfigKey(bookId) {
+    var suffix = translationBookHexSuffix(bookId);
+    return suffix ? "custom_instruction_book_" + suffix : "";
+}
+
+function translationBookAddressConfigKey(bookId) {
+    var suffix = translationBookHexSuffix(bookId);
+    return suffix ? "address_prompt_book_" + suffix : "";
+}
+
+function translationBookAutoTempConfigKey(bookId) {
+    var suffix = translationBookHexSuffix(bookId);
+    return suffix ? "auto_temp_book_" + suffix : "";
 }
 
 function translationDefaultPrompts() {
@@ -230,14 +251,112 @@ function translationDefaultStyleDefinitions() {
         {
             id: "ta-dao",
             name: "Tà thư",
-            description: "Kỳ dị, u tối, kinh dị hoặc châm biếm đen",
-            rule: "THỂ LOẠI TÀ THƯ / KỲ DỊ U TỐI:\n" +
-                "- Giữ đúng không khí tà dị, kinh dị, bất an, châm biếm đen hoặc phi lý của nguyên tác; không làm nhẹ thành hài và không tự tăng mức ghê rợn, bạo lực hay thân mật.\n" +
+            description: "Linh dị tà thần, quỷ dị, u tối, kinh dị hoặc châm biếm đen",
+            rule: "THỂ LOẠI TÀ THƯ / LINH DỊ TÀ THẦN / KỲ DỊ U TỐI:\n" +
+                "- Giữ đúng không khí linh dị tà thần, quỷ dị, kinh dị, bất an, châm biếm đen hoặc phi lý của nguyên tác; không làm nhẹ thành hài và không tự tăng mức ghê rợn, bạo lực hay thân mật.\n" +
                 "- Không tô đẹp nhân vật, hợp lý hóa hành vi hoặc thêm phán xét đạo đức. Giữ ranh giới rõ giữa lời kể, ảo giác, ký ức, lời nói dối và sự kiện thực.\n" +
-                "- Tên nghi thức, cấm thuật, giáo phái, quái vật, dị vật, quy tắc sinh tồn và biểu tượng phải nhất quán; câu đố, manh mối và điều cấm không được diễn giải thêm làm lộ bí mật.\n" +
+                "- Tên nghi thức, cấm thuật, tà thần, giáo phái, quái vật, dị vật, quy tắc sinh tồn và biểu tượng phải nhất quán; câu đố, manh mối và điều cấm không được diễn giải thêm làm lộ bí mật.\n" +
                 "- Xưng hô vẫn dựa trên dữ liệu nhân vật và quan hệ thực tế. Giọng văn có thể lạnh, gãy hoặc ám ảnh khi nguyên tác như vậy, nhưng bản dịch phải rõ nghĩa và phù hợp TTS."
         }
     ];
+}
+
+function translationDefaultGenreTemperatureMap() {
+    return {
+        "lich-su-quan-su": 0.25,
+        "huyen-huyen": 0.3,
+        "kiem-hiep": 0.3,
+        "ngon-tinh-co-dai": 0.35,
+        "do-thi": 0.4,
+        "ngon-tinh-hien-dai": 0.4,
+        "dien-van-chua-lanh": 0.45,
+        "light-novel": 0.45,
+        "fantasy": 0.35,
+        "khoa-huyen": 0.3,
+        "trinh-tham-kinh-di": 0.3,
+        "vo-han-luu": 0.35,
+        "game-he-thong": 0.4,
+        "ta-dao": 0.4,
+        "tu-nhien": 0.3
+    };
+}
+
+function translationAvailableStyleIds() {
+    var ids = [];
+    var seen = {};
+    var defs = translationDefaultStyleDefinitions();
+    for (var i = 0; i < defs.length; i++) {
+        var id = String(defs[i].id || "").trim();
+        if (id && !seen[id]) {
+            seen[id] = true;
+            ids.push(id);
+        }
+    }
+    try {
+        var total = localDatabase.count(TRANSLATION_PROMPT_SCOPE, TRANSLATION_PROMPT_TABLE);
+        if (total > 0) {
+            var rows = localDatabase.list(TRANSLATION_PROMPT_SCOPE, TRANSLATION_PROMPT_TABLE, 0, Math.min(total, 200));
+            for (var r = 0; rows && r < rows.length; r++) {
+                var k = String(rows[r].key || "").trim();
+                if (k && !seen[k]) {
+                    seen[k] = true;
+                    ids.push(k);
+                }
+            }
+        }
+    } catch (e) {}
+    return ids;
+}
+
+function translationSyncSelectedGenreTemp() {
+    try {
+        var styleKey = String(localConfig.getItem(translationConfigKey(GENRE_TEMP_TARGET_STYLE_KEY)) || "").trim();
+        var rawTemp = String(localConfig.getItem(translationConfigKey(GENRE_TEMP_TARGET_VALUE_KEY)) || "").trim();
+        if (!styleKey || !rawTemp) return;
+
+        var num = parseFloat(rawTemp);
+        if (isNaN(num)) return;
+        num = Math.min(2, Math.max(0, num));
+
+        var mapKey = translationConfigKey(GENRE_TEMP_MAP_KEY);
+        var rawMap = String(localConfig.getItem(mapKey) || "").trim();
+        var mapObj = translationDefaultGenreTemperatureMap();
+        if (rawMap) {
+            try {
+                var parsed = JSON.parse(rawMap);
+                if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+                    mapObj = parsed;
+                }
+            } catch (e) {}
+        }
+        mapObj[styleKey] = num;
+        localConfig.setItem(mapKey, JSON.stringify(mapObj));
+    } catch (e) {}
+}
+
+function translationCustomGenreTemperature(style, rawMapJson) {
+    var key = String(style || "").trim();
+    if (!key) return null;
+
+    var raw = String(rawMapJson || "").trim();
+    if (raw) {
+        try {
+            var parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && parsed.hasOwnProperty(key)) {
+                var customVal = parseFloat(parsed[key]);
+                if (!isNaN(customVal)) {
+                    return Math.min(2, Math.max(0, customVal));
+                }
+            }
+        } catch (e) {}
+    }
+
+    var defaults = translationDefaultGenreTemperatureMap();
+    if (defaults.hasOwnProperty(key)) {
+        var defVal = parseFloat(defaults[key]);
+        if (!isNaN(defVal)) return Math.min(2, Math.max(0, defVal));
+    }
+    return null;
 }
 
 function translationDefaultPrompt(style) {
@@ -249,19 +368,90 @@ function translationBuildPrompt(styleRule) {
     return styleRule;
 }
 
+// --- Address / custom-append preset helpers (giống bypass_prompts, sửa trực tiếp trong ext) ---
+
+function translationDefaultAddressPrompts() {
+    return [
+        {
+            id: "co-phong",
+            value: "Xưng hô theo kiểu cổ phong thay vì hiện đại (huynh, tỷ, muội, đệ, đại bá, lão gia, công tử, cô nương, ta, ngươi); " +
+                   "xưng hô tên trước chức danh (ví dụ: Tần lão sư, Triệu đô úy)."
+        },
+        {
+            id: "hien-dai-kieu-trung",
+            value: "Xưng hô hiện đại mang sắc thái truyện Trung Quốc (lão sư, lão bản, tổng, đồng chí, tiểu thư, anh/chị/em/cậu/tớ/ông/bà); " +
+                   "giữ cách gọi danh xưng/chức danh kiểu Trung như lão sư, lão bản khi phù hợp ngữ cảnh, tránh xưng hô cổ trang cứng (ta, ngươi, huynh, đệ)."
+        },
+        {
+            id: "hien-dai-tu-nhien",
+            value: "Xưng hô hiện đại thuần tự nhiên theo tuổi, quan hệ và hoàn cảnh (tôi, anh, chị, em, cậu, tớ, ông, bà); " +
+                   "không dùng xưng hô cổ trang (ta, ngươi, huynh, đệ)."
+        },
+        {
+            id: "tu-chan-giang-ho",
+            value: "Xưng hô theo vai vế tu chân/giang hồ (sư phụ, sư huynh, sư đệ, sư tỷ, sư muội, tiền bối, vãn bối, tại hạ, các hạ, ta, ngươi); " +
+                   "tên trước chức danh/đạo hiệu khi phù hợp."
+        }
+    ];
+}
+
+function initializeAddressPrompts() {
+    try {
+        var defaults = translationDefaultAddressPrompts();
+        var total = localDatabase.count(ADDRESS_PROMPT_SCOPE, ADDRESS_PROMPT_TABLE);
+        var rows = [];
+        if (total === 0) {
+            for (var i = 0; i < defaults.length; i++) {
+                rows.push({ key: defaults[i].id, value: defaults[i].value });
+            }
+        } else {
+            var existingKeys = {};
+            var stored = localDatabase.list(ADDRESS_PROMPT_SCOPE, ADDRESS_PROMPT_TABLE, 0, Math.min(total, 200));
+            for (var si = 0; stored && si < stored.length; si++) {
+                existingKeys[String(stored[si].key || "")] = true;
+            }
+            for (var di = 0; di < defaults.length; di++) {
+                if (!existingKeys[defaults[di].id]) {
+                    rows.push({ key: defaults[di].id, value: defaults[di].value });
+                }
+            }
+        }
+        if (rows.length > 0) localDatabase.upsertAll(ADDRESS_PROMPT_SCOPE, ADDRESS_PROMPT_TABLE, rows);
+    } catch (e) {}
+}
+
+function readAddressPromptById(selectedId) {
+    if (!selectedId || selectedId === "none") return "";
+    try {
+        var stored = localDatabase.get(ADDRESS_PROMPT_SCOPE, ADDRESS_PROMPT_TABLE, selectedId);
+        if (stored === null || stored === undefined) return "";
+        var text = String(stored).trim();
+        try {
+            var data = JSON.parse(text);
+            if (data && typeof data.value === "string") return data.value.trim();
+        } catch (parseErr) {}
+        return text;
+    } catch (e) {}
+    return "";
+}
+
+function readBookAddressPrompt(bookId) {
+    if (!bookId) return "";
+    var key = translationConfigKey(translationBookAddressConfigKey(bookId));
+    var selectedId = "";
+    try {
+        var raw = localConfig.getItem(key);
+        selectedId = raw === null || raw === undefined ? "" : String(raw).trim();
+    } catch (e) {}
+    if (!selectedId || selectedId === "none") return "";
+    return readAddressPromptById(selectedId);
+}
+
 // --- Bypass prompt helpers ---
 
-// Key lưu ID bypass prompt được chọn cho từng truyện (vào localConfig).
 function translationBypassPromptConfigKey(bookId) {
-    var value = String(bookId || "");
-    if (!value) return "";
-    var suffix = "";
-    for (var i = 0; i < value.length; i++) {
-        var hex = value.charCodeAt(i).toString(16);
-        while (hex.length < 4) hex = "0" + hex;
-        suffix += hex;
-    }
-    return "bypass_prompt_book_" + suffix;
+    var suffix = translationBookHexSuffix(bookId);
+    return suffix ? "bypass_prompt_book_" + suffix : "";
 }
 
 function translationDefaultBypassPrompts() {
@@ -317,20 +507,16 @@ function translationDefaultBypassPrompts() {
     ];
 }
 
-// Khởi tạo bảng bypass prompts nếu chưa có (gọi từ config.js).
-// Giá trị lưu là plain text (nội dung prompt thẳng, không bọc JSON).
 function initializeBypassPrompts() {
     try {
         var defaults = translationDefaultBypassPrompts();
         var total = localDatabase.count(BYPASS_PROMPT_SCOPE, BYPASS_PROMPT_TABLE);
         var rows = [];
         if (total === 0) {
-            // First run: seed all defaults as plain text.
             for (var i = 0; i < defaults.length; i++) {
                 rows.push({ key: defaults[i].id, value: defaults[i].value });
             }
         } else {
-            // Subsequent runs: only insert presets that don't exist yet (never overwrite user edits).
             var existingKeys = {};
             var stored = localDatabase.list(BYPASS_PROMPT_SCOPE, BYPASS_PROMPT_TABLE, 0, Math.min(total, 200));
             for (var si = 0; stored && si < stored.length; si++) {
@@ -346,27 +532,21 @@ function initializeBypassPrompts() {
     } catch (e) {}
 }
 
-// Đọc nội dung bypass prompt từ database theo ID.
-// Hỗ trợ cả plain text lẫn JSON legacy {"name":...,"value":...}.
 function readBypassPromptById(selectedId) {
     if (!selectedId || selectedId === "none") return "";
     try {
         var stored = localDatabase.get(BYPASS_PROMPT_SCOPE, BYPASS_PROMPT_TABLE, selectedId);
         if (stored === null || stored === undefined) return "";
         var text = String(stored).trim();
-        // Legacy format: {"name":..., "value":"..."}
         try {
             var data = JSON.parse(text);
             if (data && typeof data.value === "string") return data.value.trim();
         } catch (parseErr) {}
-        // Plain text format (current)
         return text;
     } catch (e) {}
     return "";
 }
 
-// Đọc nội dung bypass prompt đang chọn cho truyện hiện tại.
-// Trả về chuỗi prefix hoặc "" nếu không chọn.
 function readBookBypassPrompt(bookId) {
     if (!bookId) return "";
     var key = translationConfigKey(translationBypassPromptConfigKey(bookId));
@@ -379,7 +559,6 @@ function readBookBypassPrompt(bookId) {
     return readBypassPromptById(selectedId);
 }
 
-// Đọc bypass prompt mặc định toàn cục (áp dụng khi truyện không chọn riêng).
 function readDefaultBypassPrompt() {
     var selectedId = "";
     try {
@@ -404,9 +583,8 @@ function translationLegacyPrompt(styleRule) {
         "Một tên hoặc thuật ngữ đã có cách dịch phải giữ nguyên ở mọi lần xuất hiện. " +
         "Dịch đầy đủ mọi đoạn, kể cả câu ngắn, tên gọi và chữ Hán xen giữa; giữ nguyên số liệu, URL, placeholder và cấu trúc HTML/Markdown.\n" +
         "Phong cách: " + styleRule + "\n" +
-        "Trước khi hoàn tất, tự kiểm tra im lặng: có dịch sót không; có còn chữ Hán không; tên, giới tính, quan hệ, xưng hô và thuật ngữ có nhất quán với bộ nhớ không; có vô tình thêm hoặc bỏ thông tin không."
+        "Trước khi hoàn tất, tự kiểm tra im lặng: có dịch sót không; có còn chữ Hán không; tên, giới tính, quan hệ, xưng hô và thuật ngữ có nhất quán với bộ nhớ không; có vô tình thêm hoặc bỏ thông tin không.";
 }
-
 
 // --- Language helpers shared by translate.js, analyze-memory.js and config.js ---
 
@@ -437,8 +615,6 @@ function translationLanguageName(code) {
     return name ? name + " (" + value + ")" : value;
 }
 
-// Script ranges used to tell what a text is written in. Han is listed after kana so
-// Japanese (kana mixed with kanji) is recognised as kana.
 var TRANSLATION_SCRIPTS = {
     kana: /[\u3040-\u30ff\u31f0-\u31ff]/g,
     hangul: /[\uac00-\ud7af\u1100-\u11ff\u3130-\u318f]/g,
@@ -501,15 +677,12 @@ function translationLooksVietnamese(text) {
 
 var TRANSLATION_SCRIPT_LANGUAGES = { han: "zh", kana: "ja", hangul: "ko", thai: "th" };
 
-// Language code for an auto-detected source when its script names one language
-// unambiguously; "" otherwise (e.g. Latin or Cyrillic text).
 function translationDetectLanguage(text) {
     var script = translationDominantScript(text);
     if (script === "latin") return translationLooksVietnamese(text) ? "vi" : "";
     return TRANSLATION_SCRIPT_LANGUAGES[script] || "";
 }
 
-// Chinese and Japanese output legitimately contains Han characters (kanji).
 function translationWritesHan(code) {
     var script = translationLanguageScript(code);
     return script === "han" || script === "kana";
@@ -526,9 +699,6 @@ function translationIsChineseSource(text, from) {
     return translationDominantScript(text) === "han";
 }
 
-// True only when the text is known to be in a different language than `to`, so checks
-// that compare source and output (untranslated detection, memory) cannot misfire on a
-// book that is already written in the target language.
 function translationSourceDiffers(text, from, to) {
     var source = String(from || "auto");
     var target = String(to || "");
@@ -551,8 +721,6 @@ function translationCompareWords(text) {
     return words || [];
 }
 
-// Detects a result that is still mostly the source text. Non-Latin sources compare how
-// much of the source script survives; Latin-to-Latin pairs compare shared words.
 function translationIsUntranslated(translated, original, from, to) {
     var output = String(translated || "");
     var input = String(original || "");
@@ -565,7 +733,6 @@ function translationIsUntranslated(translated, original, from, to) {
     if (script && script !== "latin" && script !== translationLanguageScript(to)) {
         var originalCount = translationCountScript(input, script);
         if (originalCount < 10) return false;
-        // Japanese keeps kanji, so a Chinese source counts as untranslated only without kana.
         if (script === "han" && translationLanguageScript(to) === "kana") {
             return translationCountScript(output, "kana") < Math.max(5, originalCount * 0.05);
         }
@@ -593,8 +760,6 @@ function translationIsBoundaryChar(value) {
     return !value || !/[0-9A-Za-z\u00c0-\u024f\u1e00-\u1eff\u0370-\u03ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff]/.test(value);
 }
 
-// Memory terms match as substrings in scripts without spaces, and on word boundaries
-// elsewhere so a name like "Ann" does not match inside "Annual".
 function translationTermInText(text, term) {
     var value = String(text || "");
     var needle = String(term || "");
@@ -613,9 +778,6 @@ function translationTermInText(text, term) {
     return false;
 }
 
-// A learned memory source must come from the original: Chinese terms when the source is
-// Chinese; otherwise a name-like term (capitalised, or in a caseless script) that appears
-// in the text and differs from its translation.
 function translationIsMemoryTerm(term, target, text, chineseSource) {
     var source = String(term || "").trim();
     if (!source || source === String(target || "").trim()) return false;
@@ -656,4 +818,3 @@ function translationNonChineseNote(chineseSource) {
         "(Hán Việt, xưng hô cổ phong, địa danh hay văn hóa Trung Quốc). Tên riêng giữ nguyên hoặc phiên âm " +
         "theo ngôn ngữ gốc của truyện, xưng hô dựa trên quan hệ và văn hóa của nguyên tác.";
 }
-
