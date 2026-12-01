@@ -82,6 +82,19 @@ function translationDefaultStyleDefinitions() {
                 "- Thành ngữ, chơi chữ và tiếng lóng dịch theo ý tương đương; không dịch từng chữ khi làm câu tối nghĩa và không thêm giải thích."
         },
         {
+            id: "bien-tap",
+            name: "Biên tập convert",
+            description: "Sửa bản convert/QT (Hán Việt, dịch máy) thành tiếng Việt mượt; chọn khi truyện đã là bản convert",
+            rule: "BIÊN TẬP BẢN CONVERT:\n" +
+                "- Văn bản đầu vào là bản convert/QT: tiếng Việt dịch máy từ tiếng Trung, câu còn trật tự Hán, nhiều từ Hán Việt thô, từ lặp và hư từ thừa. Nhiệm vụ là biên tập lại thành tiếng Việt tự nhiên như sách xuất bản, không dịch sang ngôn ngữ khác.\n" +
+                "- Sắp lại câu theo ngữ pháp tiếng Việt (định ngữ sau danh từ, trạng ngữ đúng chỗ), bỏ từ thừa, gộp hoặc tách câu khi cần cho dễ đọc; giữ nguyên ý, diễn biến và mọi chi tiết, không thêm bớt hay tóm tắt.\n" +
+                "- Từ Hán Việt thô đổi sang từ Việt thông dụng khi nghĩa đã rõ; giữ Hán Việt cho tên riêng, địa danh, danh hiệu, cảnh giới, công pháp, chiêu thức, pháp bảo và thành ngữ quen thuộc.\n" +
+                "- Tên riêng giữ đúng cách viết của bản convert và viết hoa nhất quán; không dịch nghĩa hay tự đổi tên. Chỉ thống nhất khi rõ ràng cùng một tên bị convert thành nhiều cách viết.\n" +
+                "- Từ bị convert sai hoặc đa nghĩa thì chọn nghĩa đúng theo ngữ cảnh; câu tối nghĩa thì chọn cách hiểu hợp mạch truyện nhất, không bỏ câu.\n" +
+                "- Xưng hô sửa theo giới tính, quan hệ, vai vế và bối cảnh (cổ phong hay hiện đại) của truyện, nhất quán suốt chương; không đoán khi chưa rõ.\n" +
+                "- Còn sót chữ Hán thì dịch sang tiếng Việt theo cùng chuẩn trên."
+        },
+        {
             id: "huyen-huyen",
             name: "Huyền huyễn",
             description: "Tiên hiệp, tu chân, huyền huyễn và cổ phong Trung Quốc",
