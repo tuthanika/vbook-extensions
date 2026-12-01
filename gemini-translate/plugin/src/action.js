@@ -2,9 +2,14 @@ load('prompts.js');
 
 function execute() {
     var actions = {
+        reload_prompts: {
+            name: "Nạp lại prompt mặc định",
+            description: "Cập nhật lại prompt thể loại, preset xưng hô và prompt lách theo bản extension mới; giữ nguyên API key, cấu hình và bộ nhớ dịch theo truyện.",
+            script: "reload-prompts.js"
+        },
         restore_defaults: {
             name: "Khôi phục cài đặt gốc",
-            description: "Đặt lại toàn bộ cấu hình Gemini Translate và các prompt đã sửa về mặc định. Bộ nhớ dịch theo truyện không bị xóa.",
+            description: "Đặt lại toàn bộ cấu hình Gemini Translate về mặc định (gồm cả API key). Bộ nhớ dịch theo truyện không bị xóa.",
             script: "reset-defaults.js"
         }
     };
