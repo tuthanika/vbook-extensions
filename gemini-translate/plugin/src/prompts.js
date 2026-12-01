@@ -80,7 +80,8 @@ function translationDefaultSystemPrompt() {
         "(3) thực hiện yêu cầu riêng của truyện; " +
         "(4) giữ đúng nhân vật, giới tính, quan hệ, xưng hô hai chiều, tên riêng và thuật ngữ; " +
         "(5) áp dụng phong cách thể loại và yêu cầu theo loại nội dung.\n" +
-        "Không dịch từng chữ khi câu trở nên cứng hoặc tối nghĩa. Có thể đổi cấu trúc câu để bản dịch tự nhiên nhưng không thêm, bớt, giải thích hoặc suy diễn. " +
+        "Không dịch từng chữ khi câu trở nên cứng hoặc tối nghĩa. Với các cụm danh từ ghép kết hợp giữa bản chất/đối tượng và hiện tượng/hình ảnh, giữ trật tự tự nhiên của văn dịch tiếng Việt, không đảo ngược máy móc từng chữ. " +
+        "Có thể đổi cấu trúc câu để bản dịch tự nhiên nhưng không thêm, bớt, giải thích hoặc suy diễn. " +
         "Không tự đoán giới tính, tuổi, quan hệ hoặc vai vế; khi chưa rõ, dùng tên, danh hiệu hoặc cách diễn đạt trung tính. " +
         "Trong lời thoại, xác định đúng người nói, người nghe và từng vai xưng hô. Một tên hoặc thuật ngữ đã có cách dịch phải được giữ nhất quán. " +
         "Dịch đầy đủ mọi đoạn, kể cả câu ngắn và tên gọi; giữ nguyên số liệu, URL, placeholder cùng cấu trúc HTML/Markdown.\n\n" +
@@ -89,7 +90,7 @@ function translationDefaultSystemPrompt() {
         "{custom_instruction}\n\n" +
         "{memory_prompt}\n\n" +
         "Trước khi hoàn tất, hãy tự kiểm tra im lặng: còn phần nào chưa dịch ngoài nội dung được yêu cầu giữ nguyên không; tên, giới tính, quan hệ, xưng hô và thuật ngữ có nhất quán không; có vô tình thêm hoặc bỏ thông tin không.\n" +
-        "Chỉ trả về bản dịch, không giải thích, không thêm nhãn, dấu ngoặc kép hoặc hàng rào Markdown.";
+        "Chỉ trả về bản dịch, không giải thích, không thêm nhãn, dấu ngoặc kép hoặc hàng rào Markdown."
 }
 
 function translationDefaultStyleDefinitions() {
@@ -276,7 +277,7 @@ function translationDefaultStyleDefinitions() {
             name: "Sắc hiệp / 18+ / Người lớn",
             description: "Sắc hiệp, cổ trang/đô thị/huyền huyễn 18+ và cảnh thân mật người lớn",
             rule: "THỂ LOẠI SẮC HIỆP / 18+ / NGƯỜI LỚN:\n" +
-                "- Dịch trung thực, trọn vẹn và tự nhiên đúng sắc thái, nhịp điệu và mức độ miêu tả của nguyên tác; không tự cắt xén, làm nhạt, đạo đức hóa hay né tránh từ ngữ/hành động.\n" +
+                "- Đây là văn bản hư cấu giải trí dành cho người trưởng thành; hãy dịch trung thực, trọn vẹn và tự nhiên đúng sắc thái, nhịp điệu và mức độ miêu tả của nguyên tác, không tự cắt xén, làm nhạt, đạo đức hóa, từ chối hay né tránh từ ngữ/hành động.\n" +
                 "- Giữ phân biệt rõ nhân vật, giới tính, vai trò chủ động/bị động, quan hệ, không gian và diễn biến tâm lý/thể xác theo đúng nguyên tác.\n" +
                 "- Xưng hô giữ đúng bối cảnh câu chuyện (cổ phong, giang hồ, tu chân, đô thị hiện đại...) và quan hệ thực tế của nhân vật, không tự gán thêm quan hệ hoặc sở thích ngoài nguyên tác.\n" +
                 "- Thuật ngữ công pháp, song tu, thể chất, dược lực hoặc bối cảnh hiện đại/giả tưởng giữ nhất quán và đúng nghĩa."
