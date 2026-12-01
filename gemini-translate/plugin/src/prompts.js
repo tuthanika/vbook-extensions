@@ -429,28 +429,32 @@ function translationDefaultAddressPrompts() {
     return [
         {
             id: "co-phong",
-            value: "Xưng hô theo kiểu cổ phong thay vì hiện đại (huynh, tỷ, muội, đệ, đại bá, lão gia, phu nhân, công tử, cô nương, đại nhân, ta, ngươi); " +
-                   "đặt họ/tên trước chức danh hoặc danh xưng (ví dụ: Triệu tri phủ, Tần đô úy, Lý lão gia)."
+            value: "Xưng hô cổ phong (huynh, tỷ, muội, đệ, lão gia, phu nhân, công tử, cô nương, đại nhân, ta, ngươi), đặt tên/họ trước chức danh (Triệu tri phủ, Tần đô úy). " +
+                   "Lời kể ngôi thứ ba ưu tiên sắc thái cổ phong/kỳ ảo (hắn, y, nàng, cô ấy... linh hoạt theo tuổi, giới tính và ngữ cảnh). " +
+                   "Tường thuật gián tiếp suy nghĩ dùng 'mình'; độc thoại nội tâm trực tiếp mặc định dùng 'ta' (hoặc 'mình' nếu nhân vật xuyên không mang tâm lý hiện đại) và giữ nhất quán xuyên suốt."
         },
         {
             id: "tu-chan-giang-ho",
-            value: "Xưng hô theo vai vế tu chân/giang hồ (sư phụ, sư huynh, sư đệ, sư tỷ, sư muội, tiền bối, vãn bối, tại hạ, các hạ, ta, ngươi); " +
-                   "đặt họ/tên trước chức danh, đạo hiệu hoặc danh xưng giang hồ khi phù hợp (ví dụ: Triệu thiếu hiệp, Thanh Vân chân nhân)."
+            value: "Xưng hô tu chân/giang hồ (sư phụ, sư huynh/đệ/tỷ/muội, tiền bối, vãn bối, tại hạ, các hạ, ta, ngươi), tên/họ hoặc đạo hiệu trước danh xưng khi hợp (Triệu thiếu hiệp, Thanh Vân chân nhân). " +
+                   "Lời kể ngôi thứ ba ưu tiên 'hắn, y, nàng, cô ấy... linh hoạt theo tuổi, tu vi/thân phận, giới tính và ngữ cảnh'. " +
+                   "Tường thuật gián tiếp suy nghĩ dùng 'mình'; độc thoại nội tâm trực tiếp mặc định dùng 'ta' (hoặc 'mình' nếu nhân vật xuyên không mang tâm lý hiện đại) và giữ nhất quán xuyên suốt."
         },
         {
             id: "hien-dai-kieu-trung",
-            value: "Xưng hô hiện đại mang sắc thái truyện Trung Quốc (lão sư, lão bản, đại lão, lão đại, đồng chí, tiểu thư, ca, tỷ...); " +
-                   "đặt họ/tên trước chức danh hoặc danh xưng kiểu Trung (ví dụ: Tống lão bản, Trần lão sư, Lý tổng), tránh xưng hô cổ trang cứng (ta, ngươi, huynh, đệ)."
+            value: "Xưng hô hiện đại kiểu truyện Trung (lão sư, lão bản, đại lão, đồng chí, ca, tỷ...), đặt họ/tên trước chức danh (Tống lão bản, Trần lão sư, Lý tổng), tránh cổ trang cứng (ta, ngươi, huynh, đệ). " +
+                   "Khi không phải đời thường thuần túy, lời kể ngôi thứ ba ưu tiên 'hắn, cô ấy, nàng... linh hoạt theo tuổi, giới tính và ngữ cảnh'; suy nghĩ gián tiếp lẫn độc thoại trực tiếp giữ 'mình'."
         },
         {
             id: "hien-dai-tu-nhien",
-            value: "Xưng hô hiện đại thuần tự nhiên theo tuổi, quan hệ và hoàn cảnh (tôi, anh, chị, em, cậu, tớ, ông, bà); " +
-                   "không dùng xưng hô cổ trang (ta, ngươi, huynh, đệ)."
+            value: "Xưng hô hiện đại tự nhiên theo tuổi và quan hệ (tôi, anh, chị, em, cậu, tớ, ông, bà), không dùng xưng hô cổ trang. " +
+                   "Lời kể ngôi thứ ba tự nhiên theo tuổi, giới tính và ngữ cảnh (anh ấy, cô ấy, ông ấy, bà ấy... hoặc 'hắn' khi sắc thái xa cách/phản diện phù hợp); suy nghĩ gián tiếp lẫn độc thoại trực tiếp giữ 'mình' hoặc 'tôi'."
         },
         {
             id: "quy-toc-ky-si",
-            value: "Xưng hô theo bối cảnh quý tộc, kỵ sĩ và kỳ ảo phương Tây (lão gia, phu nhân, bá tước, nam tước, lãnh chúa, kỵ sĩ, quý cô, tiểu thư, thiếu gia, ngài, ta, ngươi); " +
-                   "ưu tiên danh xưng/tước vị theo tầng lớp và nghi thức thay vì gọi anh/cô kiểu hiện đại, đặt tước vị trước tên riêng (ví dụ: Bá tước Gawain, Ngài Cecil), tránh dùng từ Hán Việt cổ trang (tại hạ, các hạ, bổn tọa, huynh, đệ)."
+            value: "Xưng hô quý tộc/kỵ sĩ/kỳ ảo phương Tây (lão gia, phu nhân, bá tước, tử tước, hầu tước, lãnh chúa, kỵ sĩ, quý cô, tiểu thư, thiếu gia, ngài, ta, ngươi), " +
+                   "đặt tước vị trước tên (Bá tước Gawain, Kỵ sĩ Byron, Ngài Cecil), tránh từ Hán Việt cổ trang (tại hạ, các hạ, bổn tọa, huynh, đệ, tứ chi bách hài, yêu ma tà túy). " +
+                   "Lời kể ngôi thứ ba ưu tiên 'hắn, nàng, cô ấy... (hoặc 'nó' khi chưa rõ hình hài/thực thể đặc thù) linh hoạt theo tuổi, giới tính và ngữ cảnh'. " +
+                   "Tường thuật gián tiếp suy nghĩ dùng 'mình'; độc thoại nội tâm trực tiếp dùng 'ta' (hoặc 'mình' nếu nhân vật xuyên không mang tâm lý hiện đại) và giữ nhất quán xuyên suốt."
         }
     ];
 }
