@@ -416,23 +416,28 @@ function translationDefaultAddressPrompts() {
     return [
         {
             id: "co-phong",
-            value: "Xưng hô theo kiểu cổ phong thay vì hiện đại (huynh, tỷ, muội, đệ, đại bá, lão gia, công tử, cô nương, ta, ngươi); " +
-                   "xưng hô tên trước chức danh (ví dụ: Tần lão sư, Triệu đô úy)."
+            value: "Xưng hô theo kiểu cổ phong thay vì hiện đại (huynh, tỷ, muội, đệ, đại bá, lão gia, phu nhân, công tử, cô nương, đại nhân, ta, ngươi); " +
+                   "đặt họ/tên trước chức danh hoặc danh xưng (ví dụ: Triệu tri phủ, Tần đô úy, Lý lão gia)."
         },
         {
             id: "tu-chan-giang-ho",
             value: "Xưng hô theo vai vế tu chân/giang hồ (sư phụ, sư huynh, sư đệ, sư tỷ, sư muội, tiền bối, vãn bối, tại hạ, các hạ, ta, ngươi); " +
-                   "tên trước chức danh/đạo hiệu khi phù hợp."
+                   "đặt họ/tên trước chức danh, đạo hiệu hoặc danh xưng giang hồ khi phù hợp (ví dụ: Triệu thiếu hiệp, Thanh Vân chân nhân)."
         },
         {
             id: "hien-dai-kieu-trung",
-            value: "Xưng hô hiện đại mang sắc thái truyện Trung Quốc (lão sư, lão bản, đại lão, lão đại, đồng chí, tiểu thư,...; " +
-                   "giữ cách gọi danh xưng/chức danh kiểu Trung như lão sư, lão bản khi phù hợp ngữ cảnh, tránh xưng hô cổ trang cứng (ta, ngươi, huynh, đệ)."
+            value: "Xưng hô hiện đại mang sắc thái truyện Trung Quốc (lão sư, lão bản, đại lão, lão đại, đồng chí, tiểu thư, ca, tỷ...); " +
+                   "đặt họ/tên trước chức danh hoặc danh xưng kiểu Trung (ví dụ: Tống lão bản, Trần lão sư, Lý tổng), tránh xưng hô cổ trang cứng (ta, ngươi, huynh, đệ)."
         },
         {
             id: "hien-dai-tu-nhien",
             value: "Xưng hô hiện đại thuần tự nhiên theo tuổi, quan hệ và hoàn cảnh (tôi, anh, chị, em, cậu, tớ, ông, bà); " +
                    "không dùng xưng hô cổ trang (ta, ngươi, huynh, đệ)."
+        },
+        {
+            id: "quy-toc-ky-si",
+            value: "Xưng hô theo bối cảnh quý tộc, kỵ sĩ và kỳ ảo phương Tây (lão gia, phu nhân, bá tước, nam tước, lãnh chúa, kỵ sĩ, quý cô, tiểu thư, thiếu gia, ngài, ta, ngươi); " +
+                   "ưu tiên danh xưng/tước vị theo tầng lớp và nghi thức thay vì gọi anh/cô kiểu hiện đại, đặt tước vị trước tên riêng (ví dụ: Bá tước Gawain, Ngài Cecil), tránh dùng từ Hán Việt cổ trang (tại hạ, các hạ, bổn tọa, huynh, đệ)."
         }
     ];
 }
