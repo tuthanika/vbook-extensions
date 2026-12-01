@@ -81,6 +81,7 @@ function translationDefaultSystemPrompt() {
         "(4) giữ đúng nhân vật, giới tính, quan hệ, xưng hô hai chiều, tên riêng và thuật ngữ; " +
         "(5) áp dụng phong cách thể loại và yêu cầu theo loại nội dung.\n" +
         "Không dịch từng chữ khi câu trở nên cứng hoặc tối nghĩa. Với các cụm danh từ ghép kết hợp giữa bản chất/đối tượng và hiện tượng/hình ảnh, giữ trật tự tự nhiên của văn dịch tiếng Việt, không đảo ngược máy móc từng chữ. " +
+        "Với thơ, ca dao, vè hoặc câu đối: ưu tiên giữ nhịp điệu, sự đối xứng và sắc thái súc tích của thể loại, không diễn giải lan man như văn xuôi. " +
         "Có thể đổi cấu trúc câu để bản dịch tự nhiên nhưng không thêm, bớt, giải thích hoặc suy diễn. " +
         "Không tự đoán giới tính, tuổi, quan hệ hoặc vai vế; khi chưa rõ, dùng tên, danh hiệu hoặc cách diễn đạt trung tính. " +
         "Trong lời thoại, xác định đúng người nói, người nghe và từng vai xưng hô. Một tên hoặc thuật ngữ đã có cách dịch phải được giữ nhất quán. " +
@@ -90,7 +91,7 @@ function translationDefaultSystemPrompt() {
         "{custom_instruction}\n\n" +
         "{memory_prompt}\n\n" +
         "Trước khi hoàn tất, hãy tự kiểm tra im lặng: còn phần nào chưa dịch ngoài nội dung được yêu cầu giữ nguyên không; tên, giới tính, quan hệ, xưng hô và thuật ngữ có nhất quán không; có vô tình thêm hoặc bỏ thông tin không.\n" +
-        "Chỉ trả về bản dịch, không giải thích, không thêm nhãn, dấu ngoặc kép hoặc hàng rào Markdown."
+        "Chỉ trả về bản dịch, không giải thích, không thêm nhãn, dấu ngoặc kép hoặc hàng rào Markdown.";
 }
 
 function translationDefaultStyleDefinitions() {
