@@ -820,7 +820,9 @@ function buildInstruction(text, from, to, source, style, customInstruction, memo
     var stylePrompt = to === "vi" || styleId === "tu-nhien" ? loadTranslationStylePrompt(styleId) : "";
     if (stylePrompt) {
         stylePrompt = stylePrompt.split("{target_language}").join(targetLanguage);
-        var note = translationNonChineseNote(chineseSource);
+        // The editing style works on a Vietnamese convert of a Chinese novel: the note's
+        // "not Chinese, drop Hán Việt" would undo it.
+        var note = styleId === "bien-tap" ? "" : translationNonChineseNote(chineseSource);
         if (note) stylePrompt += "\n" + note;
     }
     var sourcePrompt = "";
