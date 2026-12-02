@@ -12,6 +12,19 @@ var GENRE_TEMP_TARGET_STYLE_KEY = "genre_temp_target_style";
 var GENRE_TEMP_TARGET_VALUE_KEY = "genre_temp_target_value";
 var GENRE_TEMP_MAP_KEY = "genre_temperature_map";
 
+var GROUP_GENRE_TEMP_KEY = "group_genre_temp";
+var GROUP_CUSTOM_BYPASS_KEY = "group_custom_bypass";
+var GROUP_GEMINI_ADVANCED_KEY = "group_gemini_advanced";
+
+var ADVANCED_MEMORY_ANALYSIS_KEY = "advanced_memory_analysis";
+var MEMORY_ANALYSIS_MODEL_KEY = "memory_analysis_model";
+var MEMORY_ANALYSIS_TEMP_KEY = "memory_analysis_temperature";
+var MEMORY_ANALYSIS_PROMPT_KEY = "memory_analysis_prompt";
+var AUTO_MEMORY_USE_TRANSLATION_MODEL_KEY = "auto_memory_use_translation_model";
+
+var ANALYSIS_DEFAULT_MODEL = "gemini-3.5-flash-lite";
+var ANALYSIS_MAX_ENTITIES = 60;
+
 function translationConfigGeneration() {
     var value = 0;
     try {
@@ -94,6 +107,54 @@ function translationDefaultSystemPrompt() {
         "Chỉ trả về bản dịch, không giải thích, không thêm nhãn, dấu ngoặc kép hoặc hàng rào Markdown.";
 }
 
+function translationDefaultAnalysisPromptTemplate() {
+    return "Bạn là biên tập viên phân tích truyện để xây dựng bộ nhớ dịch bền vững từ {source_language} sang {target_language}. " +
+        "Chỉ trích xuất thông tin có độ tin cậy cao từ đoạn được cung cấp; không dịch toàn chương và không suy đoán khi thiếu bằng chứng. " +
+        "Tên/cách dịch đã có trong BỘ NHỚ HIỆN TẠI là chuẩn bắt buộc, không tự đổi. " +
+        "Phân biệt nhân vật trùng họ, gộp biệt danh vào đúng nhân vật, và ghi quan hệ theo góc nhìn của nhân vật đang xét. " +
+        "Xưng hô chỉ ghi khi lời thoại hoặc vai vế cho thấy rõ. " +
+        "Trả về duy nhất một JSON hợp lệ, không Markdown, dạng: " +
+        '{"entities":[{"source":"tên/thuật ngữ đúng như nguyên văn","target":"cách dịch ổn định sang ngôn ngữ đích",' +
+        '"kind":"character|place|organization|term","aliases":["biệt danh đúng như nguyên văn"],' +
+        '"gender":"male|female|unknown","role":"vai trò ngắn gọn",' +
+        '"relationships":[{"with":"tên nguyên văn của người kia","type":"quan hệ",' +
+        '"addressTo":"nhân vật này gọi người kia","addressFrom":"người kia gọi nhân vật này"}],' +
+        '"note":"tóm tắt ngắn quan hệ, vai vế hoặc đặc điểm quan trọng cần nhớ cho các chương sau"}]}. ' +
+        "source và aliases phải là chuỗi xuất hiện nguyên văn trong đoạn hoặc đã có trong bộ nhớ; target viết bằng {target_language}. " +
+        "Với nhân vật có quan hệ hoặc vai trò rõ ràng, hãy luôn điền ngắn gọn vào trường note (không để trống nếu suy ra được từ ngữ cảnh). " +
+        "Không lấy đại từ, từ thông thường, câu dài, dữ liệu mơ hồ; tối đa {max_entities} mục.";
+}
+
+function translationRenderAnalysisPrompt(template, sourceName, targetName, maxEntities) {
+    var base = String(template || "").trim() || translationDefaultAnalysisPromptTemplate();
+    var limit = maxEntities || ANALYSIS_MAX_ENTITIES;
+    return base
+        .split("{source_language}").join(String(sourceName || "ngôn ngữ nguồn"))
+        .split("{target_language}").join(String(targetName || "tiếng Việt"))
+        .split("{max_entities}").join(String(limit));
+}
+
+function translationResolveMemoryAnalysisModel(translationModel) {
+    var useTranslationModel = false;
+    try {
+        useTranslationModel = String(localConfig.getItem(translationConfigKey(AUTO_MEMORY_USE_TRANSLATION_MODEL_KEY)) || "false") === "true";
+    } catch (e) {}
+
+    if (useTranslationModel && translationModel && String(translationModel).trim() !== "") {
+        return String(translationModel).trim();
+    }
+
+    var available = translationAvailableModelOptions().ids;
+    var selectedModel = ANALYSIS_DEFAULT_MODEL;
+    try {
+        var raw = localConfig.getItem(translationConfigKey(MEMORY_ANALYSIS_MODEL_KEY));
+        if (raw && String(raw).trim() !== "") selectedModel = String(raw).trim();
+    } catch (e2) {}
+
+    if (available.length === 0) return selectedModel || ANALYSIS_DEFAULT_MODEL;
+    return available.indexOf(selectedModel) >= 0 ? selectedModel : (available.indexOf(ANALYSIS_DEFAULT_MODEL) >= 0 ? ANALYSIS_DEFAULT_MODEL : available[0]);
+}
+
 function translationDefaultStyleDefinitions() {
     return [
         {
@@ -107,7 +168,7 @@ function translationDefaultStyleDefinitions() {
                 "- Xưng hô, kính ngữ và mức độ trang trọng phải phản ánh đúng quan hệ, tuổi và địa vị trong nguyên tác, dùng phương tiện tương đương của ngôn ngữ đích.\n" +
                 "- Thành ngữ, chơi chữ và tiếng lóng dịch theo ý tương đương; không dịch từng chữ khi làm câu tối nghĩa và không thêm giải thích."
         },
-		{
+        {
             id: "bien-tap",
             name: "Biên tập convert",
             description: "Sửa bản convert/QT (Hán Việt, dịch máy) thành tiếng Việt mượt; chọn khi truyện đã là bản convert",
@@ -416,6 +477,34 @@ function translationAvailableStyleIds() {
     return ids;
 }
 
+function translationAvailableModelOptions() {
+    var ids = [];
+    var titles = [];
+    var seen = {};
+    try {
+        var res = typeof translationReadModelCatalog === "function" ? translationReadModelCatalog() : null;
+        if (res && typeof res !== "object") {
+            res = JSON.parse(String(res));
+        } else if (res && !res.data && !Array.isArray(res)) {
+            try {
+                var parsed = JSON.parse(String(res));
+                if (parsed && typeof parsed === "object") res = parsed;
+            } catch (eParse) {}
+        }
+        var list = res && res.data ? res.data : (Array.isArray(res) ? res : []);
+        for (var i = 0; i < list.length; i++) {
+            var item = list[i];
+            if (!item || !item.id) continue;
+            var id = String(item.id).trim();
+            if (!id || seen[id]) continue;
+            seen[id] = true;
+            ids.push(id);
+            titles.push(item.name ? (String(item.name) + " (" + id + ")") : id);
+        }
+    } catch (e) {}
+    return { ids: ids, titles: titles };
+}
+
 function translationDefaultPrompt(style) {
     var prompts = translationDefaultPrompts();
     return prompts[translationNormalizeStyle(style)] || prompts["huyen-huyen"];
@@ -424,8 +513,6 @@ function translationDefaultPrompt(style) {
 function translationBuildPrompt(styleRule) {
     return styleRule;
 }
-
-// --- Address / custom-append preset helpers (giống bypass_prompts) ---
 
 function translationDefaultAddressPrompts() {
     return [
@@ -512,8 +599,6 @@ function readBookAddressPrompt(bookId) {
     if (!selectedId || selectedId === "none") return "";
     return readAddressPromptById(selectedId);
 }
-
-// --- Bypass prompt helpers ---
 
 function translationBypassPromptConfigKey(bookId) {
     var suffix = translationBookHexSuffix(bookId);
@@ -651,8 +736,6 @@ function translationLegacyPrompt(styleRule) {
         "Phong cách: " + styleRule + "\n" +
         "Trước khi hoàn tất, tự kiểm tra im lặng: có dịch sót không; có còn chữ Hán không; tên, giới tính, quan hệ, xưng hô và thuật ngữ có nhất quán với bộ nhớ không; có vô tình thêm hoặc bỏ thông tin không.";
 }
-
-// --- Language helpers shared by translate.js, analyze-memory.js and config.js ---
 
 var TRANSLATION_LANGUAGE_NAMES = {
     "zh": "tiếng Trung", "zh-CN": "tiếng Trung giản thể", "zh-TW": "tiếng Trung phồn thể",
