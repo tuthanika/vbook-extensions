@@ -2,6 +2,11 @@ load('baidu.js');
 load('prompts.js');
 load('safety.js');
 
+function translationReadModelCatalog() {
+    load("model.js");
+    return typeof execute === "function" ? execute() : null;
+}
+
 var GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
 var TRANSLATION_MEMORY_TABLE = "translation_memory";
 var TRANSLATION_MEMORY_SCOPE = "";
@@ -85,7 +90,9 @@ function execute(text, from, to, source, model, style) {
     }
 
     if (learnMemory) {
-        var learnedItems = extractTranslationMemory(endpoint, apiKey, text, finalText, from, to, memoryContext.prompt);
+        var memoryModel = translationResolveMemoryAnalysisModel(model);
+        var memoryEndpoint = GEMINI_API_BASE + encodeURIComponent(memoryModel) + ":generateContent";
+        var learnedItems = extractTranslationMemory(memoryEndpoint, apiKey, text, finalText, from, to, memoryContext.prompt);
         persistTranslationMemory(memoryContext, text, learnedItems);
     }
 

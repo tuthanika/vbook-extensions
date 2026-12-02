@@ -1,15 +1,19 @@
 load('prompts.js');
 load('safety.js');
 
+function translationReadModelCatalog() {
+    load("model.js");
+    return typeof execute === "function" ? execute() : null;
+}
+
 var ANALYSIS_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
-var ANALYSIS_MODEL = "gemini-3.5-flash-lite";
+var ANALYSIS_MODEL = ANALYSIS_DEFAULT_MODEL;
 var ANALYSIS_TABLE = "translation_memory";
 var ANALYSIS_SCOPE = "";   // empty scope; table = bookId so config.js can display per-book
 var ANALYSIS_MAX_CHAPTERS = 30;
 var ANALYSIS_BLOCK_LENGTH = 24000;
 var ANALYSIS_MAX_MEMORY_ROWS = 2000;
 var ANALYSIS_MAX_CONTEXT_ROWS = 80;
-var ANALYSIS_MAX_ENTITIES = 60;
 
 function execute() {
     var info;
@@ -161,25 +165,52 @@ function analysisSplitContent(text, maxLength) {
     return blocks;
 }
 
+function analysisDefaultInstruction(sourceName, targetName) {
+    return translationRenderAnalysisPrompt(
+        translationDefaultAnalysisPromptTemplate(),
+        sourceName,
+        targetName,
+        ANALYSIS_MAX_ENTITIES
+    );
+}
+
+function analysisResolveSettings(sourceName, targetName) {
+    var defaultInstruction = analysisDefaultInstruction(sourceName, targetName);
+    var advanced = analysisReadConfig(ADVANCED_MEMORY_ANALYSIS_KEY, "false") === "true";
+    if (!advanced) {
+        return {
+            model: ANALYSIS_MODEL,
+            temperature: 0.1,
+            instruction: defaultInstruction
+        };
+    }
+
+    var available = translationAvailableModelOptions().ids;
+    var selectedModel = analysisReadConfig(MEMORY_ANALYSIS_MODEL_KEY, ANALYSIS_MODEL).trim();
+    var model = available.length === 0
+        ? (selectedModel || ANALYSIS_MODEL)
+        : (available.indexOf(selectedModel) >= 0 ? selectedModel : ANALYSIS_MODEL);
+
+    var rawTemp = parseFloat(analysisReadConfig(MEMORY_ANALYSIS_TEMP_KEY, "0.1"));
+    var temperature = isNaN(rawTemp) ? 0.1 : Math.min(2, Math.max(0, rawTemp));
+
+    var customPrompt = analysisReadConfig(MEMORY_ANALYSIS_PROMPT_KEY, "").trim();
+    var instruction = customPrompt
+        ? translationRenderAnalysisPrompt(customPrompt, sourceName, targetName, ANALYSIS_MAX_ENTITIES)
+        : defaultInstruction;
+
+    return {
+        model: model,
+        temperature: temperature,
+        instruction: instruction
+    };
+}
+
 function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryContext, languages) {
     var chinese = translationIsChineseSource(text, languages.from);
     var sourceName = chinese ? translationLanguageName("zh") : translationLanguageName(languages.from);
     var targetName = translationLanguageName(languages.to);
-    var instruction = "Bạn là biên tập viên phân tích truyện để xây dựng bộ nhớ dịch bền vững từ " + sourceName +
-        " sang " + targetName + ". " +
-        "Chỉ trích xuất thông tin có độ tin cậy cao từ đoạn được cung cấp; không dịch toàn chương và không suy đoán khi thiếu bằng chứng. " +
-        "Tên/cách dịch đã có trong BỘ NHỚ HIỆN TẠI là chuẩn bắt buộc, không tự đổi. " +
-        "Phân biệt nhân vật trùng họ, gộp biệt danh vào đúng nhân vật, và ghi quan hệ theo góc nhìn của nhân vật đang xét. " +
-        "Xưng hô chỉ ghi khi lời thoại hoặc vai vế cho thấy rõ. " +
-        "Trả về duy nhất một JSON hợp lệ, không Markdown, dạng: " +
-        '{"entities":[{"source":"tên/thuật ngữ đúng như nguyên văn","target":"cách dịch ổn định sang ngôn ngữ đích",' +
-        '"kind":"character|place|organization|term","aliases":["biệt danh đúng như nguyên văn"],' +
-        '"gender":"male|female|unknown","role":"vai trò ngắn gọn",' +
-        '"relationships":[{"with":"tên nguyên văn của người kia","type":"quan hệ",' +
-        '"addressTo":"nhân vật này gọi người kia","addressFrom":"người kia gọi nhân vật này"}],' +
-        '"note":"ghi chú ngắn cần cho các chương sau"}]}. ' +
-        "source và aliases phải là chuỗi xuất hiện nguyên văn trong đoạn hoặc đã có trong bộ nhớ; target viết bằng " + targetName + ". " +
-        "Không lấy đại từ, từ thông thường, câu dài, dữ liệu mơ hồ; tối đa " + ANALYSIS_MAX_ENTITIES + " mục.";
+    var settings = analysisResolveSettings(sourceName, targetName);
 
     var userText = "CHƯƠNG: " + chapter.title + " (vị trí " + chapter.position +
         ", phần " + (blockIndex + 1) + "/" + blockCount + ")";
@@ -187,17 +218,17 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
     userText += "\n\nNỘI DUNG CẦN PHÂN TÍCH:\n" + text;
 
     var request = {
-        systemInstruction: { parts: [{ text: instruction }] },
+        systemInstruction: { parts: [{ text: settings.instruction }] },
         contents: [{ role: "user", parts: [{ text: userText }] }],
         generationConfig: {
-            temperature: 0.1,
+            temperature: settings.temperature,
             maxOutputTokens: 8192,
             responseMimeType: "application/json"
         }
     };
     applyGeminiSafetySettings(request);
     var requestBody = JSON.stringify(request);
-    var endpoint = ANALYSIS_API_BASE + encodeURIComponent(ANALYSIS_MODEL) + ":generateContent";
+    var endpoint = ANALYSIS_API_BASE + encodeURIComponent(settings.model) + ":generateContent";
     var lastError = "";
 
     for (var keyIndex = 0; keyIndex < apiKeys.length; keyIndex++) {
@@ -352,6 +383,25 @@ function analysisBuildMemoryContext(memory, text) {
     return lines.join("\n");
 }
 
+function analysisBuildFallbackNote(entity) {
+    var rawNote = analysisOneLine(entity && (entity.note || entity.memo || entity.description || ""));
+    if (rawNote) return rawNote;
+    var parts = [];
+    var role = analysisOneLine(entity && entity.role);
+    if (role) parts.push(role);
+    if (entity && Array.isArray(entity.relationships)) {
+        for (var i = 0; i < entity.relationships.length; i++) {
+            var rel = entity.relationships[i];
+            if (!rel || !rel.with || !rel.type) continue;
+            var txt = rel.type + " với " + rel.with;
+            if (rel.addressTo) txt += " (gọi: " + rel.addressTo + ")";
+            parts.push(txt);
+            if (parts.length >= 3) break;
+        }
+    }
+    return parts.join("; ");
+}
+
 function analysisMergeEntities(bookId, memory, entities, text, position, chinese, chineseTarget) {
     if (!Array.isArray(entities) || entities.length === 0) return 0;
     var records = [];
@@ -372,15 +422,16 @@ function analysisMergeEntities(bookId, memory, entities, text, position, chinese
 
         var old = memory[canonical] || {};
         var merged = {};
+        var extractedNote = analysisBuildFallbackNote(entity);
         merged.target = analysisOneLine(old.target) || target;
         merged.kind = analysisNormalizeKind(old.kind || entity.kind);
-        merged.note = analysisOneLine(old.note || "");
+        merged.note = analysisOneLine(old.note || "") || extractedNote.substring(0, 500);
         merged.aliases = analysisMergeAliases(old.aliases, entity.aliases, canonical, text, chinese);
         if (source !== canonical && merged.aliases.indexOf(source) < 0) merged.aliases.push(source);
         merged.gender = analysisMergeSingle(old.gender, entity.gender, "unknown");
         merged.role = analysisMergeText(old.role, entity.role, 400);
         merged.relationships = analysisMergeRelationships(old.relationships, entity.relationships);
-        merged.autoNote = analysisMergeText(old.autoNote, entity.note, 500);
+        merged.autoNote = analysisMergeText(old.autoNote, extractedNote, 500);
         merged.chapters = analysisMergeChapters(old.chapters, position);
         merged.updatedAt = Date.now();
 
