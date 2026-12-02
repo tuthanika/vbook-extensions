@@ -492,7 +492,7 @@ function persistTranslationMemory(context, input, items) {
         if (containsChinese(target) && !translationWritesHan(context.to)) continue;
 
         var kind = normalizeMemoryKind(item.kind);
-        var note = oneLine(String(item.note || ""));
+        var note = oneLine(String(item.note || item.memo || item.description || item.role || ""));
         if (note.length > 300) note = note.substring(0, 300);
 
         records.push({
@@ -514,7 +514,9 @@ function extractTranslationMemory(endpoint, apiKey, original, translated, from, 
     var targetName = translationLanguageName(to);
     var instruction = "Xác định tối đa 20 tên riêng, địa danh, tổ chức, danh hiệu hoặc thuật ngữ lặp lại có độ tin cậy cao trong nguyên văn (" + sourceName + "). " +
         "Dùng đúng cách gọi tương ứng đã xuất hiện trong bản dịch (" + targetName + "). Không tự đặt tên hoặc diễn giải lại bộ nhớ hiện có. " +
-        "Chỉ trả về một đối tượng JSON có mảng memory; mỗi phần tử gồm source, target, kind và note. " +
+        "Chỉ trả về một đối tượng JSON có mảng memory dạng: " +
+        '{"memory":[{"source":"tên/thuật ngữ đúng như nguyên văn","target":"cách dịch trong bản dịch","kind":"character|place|organization|term","note":"chỉ ghi cực ngắn (tối đa ~12 từ) giới tính, vai vế/quan hệ và xưng hô phục vụ dịch thuật; bỏ qua tiểu sử, tính cách hay tình tiết truyện"}]}. ' +
+        "Với nhân vật hoặc thực thể có thông tin về giới tính, vai vế, quan hệ hoặc xưng hô, hãy điền ngắn gọn vào note (không để trống nếu rõ trong đoạn văn). " +
         "Mỗi source phải là chuỗi con chính xác trong NGUYÊN VĂN, viết đúng như nguyên văn. Không lấy từ thông thường. Nếu không chắc chắn thì bỏ qua mục đó.";
     if (memoryPrompt) instruction += "\n\n" + memoryPrompt;
     var request = {
