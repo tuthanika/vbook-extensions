@@ -3,8 +3,13 @@ load('prompts.js');
 load('safety.js');
 
 function translationReadModelCatalog() {
-    load("model.js");
-    return typeof execute === "function" ? execute() : null;
+    var prevExecute = typeof execute === "function" ? execute : null;
+    try {
+        load("model.js");
+        return typeof execute === "function" ? execute() : null;
+    } finally {
+        if (prevExecute) execute = prevExecute;
+    }
 }
 
 var GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
@@ -171,7 +176,7 @@ function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, max
 
         if (!response.ok) {
             lastError = readApiError(response);
-            if (response.status === 401 || response.status === 403 || response.status === 429) continue;
+            if (response.status === 401 || response.status === 403 || response.status === 429 || response.status === 500 || response.status === 503) continue;
             return { text: "", keyIndex: keyIndex, error: lastError };
         }
 
