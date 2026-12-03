@@ -118,9 +118,9 @@ function translationDefaultAnalysisPromptTemplate() {
         '"kind":"character|place|organization|term","aliases":["biệt danh đúng như nguyên văn"],' +
         '"gender":"male|female|unknown","role":"vai trò ngắn gọn",' +
         '"relationships":[{"with":"tên nguyên văn của người kia","type":"quan hệ",' +
-        '"addressTo":"nhân vật này gọi người kia","addressFrom":"người kia gọi nhân vật này"}],' +
+        '"addressTo":"từ xưng hô tiếng Việt khi gọi người kia (để trống nếu chưa rõ, không ghi tên nguyên văn)","addressFrom":"từ xưng hô tiếng Việt người kia gọi lại (để trống nếu chưa rõ, không ghi tên nguyên văn)"}],' +
         '"note":"ghi chú cực ngắn (tối đa ~12 từ) về xưng hô hoặc đặc điểm cần nhớ để dịch đúng; để trống nếu không cần và không lặp lại role hay tóm tắt cốt truyện"}]}. ' +
-        "source và aliases phải là chuỗi xuất hiện nguyên văn trong đoạn hoặc đã có trong bộ nhớ; target viết bằng {target_language}. " +
+        "source và aliases phải là chuỗi xuất hiện nguyên văn trong đoạn hoặc đã có trong bộ nhớ; target, role, type và note phải viết hoàn toàn bằng {target_language} (không chép nguyên văn tiếng gốc vào note hoặc role). " +
         "Tên thuần Trung Quốc dùng Hán Việt chuẩn; tên phiên âm nước ngoài viết dạng Latin phổ biến, không Hán Việt hóa. " +
         "Bỏ qua lời tác giả giao lưu với độc giả hoặc bình luận ngoài lề không thuộc mạch truyện; vẫn giữ điển cố/tên ví von xuất hiện trong văn bản. " +
         "Với place, organization, term đã tự rõ nghĩa thì để note là chuỗi rỗng \"\"; chỉ điền note thật ngắn gọn khi có thông tin quan trọng cho việc dịch và không lặp lại gender, role, relationships. " +

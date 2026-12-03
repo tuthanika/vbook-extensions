@@ -384,22 +384,12 @@ function analysisBuildMemoryContext(memory, text) {
 }
 
 function analysisBuildFallbackNote(entity) {
-    var rawNote = analysisOneLine(entity && (entity.note || entity.memo || entity.description || ""));
-    if (rawNote) return rawNote;
-    var parts = [];
-    var role = analysisOneLine(entity && entity.role);
-    if (role) parts.push(role);
-    if (entity && Array.isArray(entity.relationships)) {
-        for (var i = 0; i < entity.relationships.length; i++) {
-            var rel = entity.relationships[i];
-            if (!rel || !rel.with || !rel.type) continue;
-            var txt = rel.type + " với " + rel.with;
-            if (rel.addressTo) txt += " (gọi: " + rel.addressTo + ")";
-            parts.push(txt);
-            if (parts.length >= 3) break;
-        }
-    }
-    return parts.join("; ");
+    var note = analysisOneLine(entity && (entity.note || entity.memo || entity.description || ""));
+    if (!note) return "";
+    var source = analysisOneLine(entity && entity.source);
+    var target = analysisOneLine(entity && entity.target);
+    if (note === source || note === target) return "";
+    return note;
 }
 
 function analysisMergeEntities(bookId, memory, entities, text, position, chinese, chineseTarget) {
@@ -425,12 +415,12 @@ function analysisMergeEntities(bookId, memory, entities, text, position, chinese
         var extractedNote = analysisBuildFallbackNote(entity);
         merged.target = analysisOneLine(old.target) || target;
         merged.kind = analysisNormalizeKind(old.kind || entity.kind);
-        merged.note = analysisOneLine(old.note || "") || extractedNote.substring(0, 500);
+        merged.note = analysisOneLine(old.note || "");
         merged.aliases = analysisMergeAliases(old.aliases, entity.aliases, canonical, text, chinese);
         if (source !== canonical && merged.aliases.indexOf(source) < 0) merged.aliases.push(source);
         merged.gender = analysisMergeSingle(old.gender, entity.gender, "unknown");
         merged.role = analysisMergeText(old.role, entity.role, 400);
-        merged.relationships = analysisMergeRelationships(old.relationships, entity.relationships);
+        merged.relationships = analysisMergeRelationships(old.relationships, entity.relationships, canonical, chineseTarget);
         merged.autoNote = analysisMergeText(old.autoNote, extractedNote, 500);
         merged.chapters = analysisMergeChapters(old.chapters, position);
         merged.updatedAt = Date.now();
@@ -476,7 +466,15 @@ function analysisMergeAliases(oldAliases, newAliases, source, text, chinese) {
     return result;
 }
 
-function analysisMergeRelationships(oldRelationships, newRelationships) {
+function analysisSanitizeAddressTerm(value, selfName, otherName, chineseTarget) {
+    var text = analysisOneLine(value || "");
+    if (!text) return "";
+    if (text === selfName || text === otherName) return "";
+    if (!chineseTarget && analysisContainsChinese(text)) return "";
+    return text;
+}
+
+function analysisMergeRelationships(oldRelationships, newRelationships, selfName, chineseTarget) {
     var result = [];
     var seen = {};
     var lists = [
@@ -496,8 +494,8 @@ function analysisMergeRelationships(oldRelationships, newRelationships) {
             result.push({
                 with: withName,
                 type: type,
-                addressTo: analysisOneLine(item.addressTo || ""),
-                addressFrom: analysisOneLine(item.addressFrom || "")
+                addressTo: analysisSanitizeAddressTerm(item.addressTo, selfName, withName, chineseTarget),
+                addressFrom: analysisSanitizeAddressTerm(item.addressFrom, selfName, withName, chineseTarget)
             });
             if (result.length >= 20) return result;
         }
