@@ -175,7 +175,9 @@ function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, max
         });
 
         if (!response.ok) {
-            lastError = readApiError(response);
+            var keyTag = maskApiKey(apiKeys[keyIndex], keyIndex);
+            lastError = "[" + keyTag + "] " + readApiError(response);
+            dbgLog("keyFail=" + lastError);
             if (response.status === 401 || response.status === 403 || response.status === 429 || response.status === 500 || response.status === 503) continue;
             return { text: "", keyIndex: keyIndex, error: lastError };
         }
@@ -782,16 +784,60 @@ function fetchGemini(endpoint, options) {
     return response;
 }
 
+function maskApiKey(apiKey, keyIndex) {
+    var key = String(apiKey || "").trim();
+    var idx = (typeof keyIndex === "number" && keyIndex >= 0) ? ("Key #" + (keyIndex + 1)) : "Key";
+    if (!key) return idx;
+    if (key.length <= 10) return idx + " (" + key + ")";
+    return idx + " (" + key.substring(0, 6) + "..." + key.substring(key.length - 4) + ")";
+}
+
+function extractApiProjectInfo(errorData, rawText) {
+    var info = [];
+    try {
+        if (errorData && errorData.error && Array.isArray(errorData.error.details)) {
+            for (var i = 0; i < errorData.error.details.length; i++) {
+                var d = errorData.error.details[i];
+                if (!d) continue;
+                if (d.metadata) {
+                    if (d.metadata.consumer) info.push("project=" + d.metadata.consumer);
+                    if (d.metadata.quota_limit_value) info.push("limit=" + d.metadata.quota_limit_value);
+                }
+                if (d.reason) info.push("reason=" + d.reason);
+            }
+        }
+    } catch (e) {}
+    if (info.length === 0 && rawText) {
+        var m = String(rawText).match(/projects\/[0-9a-zA-Z_-]+/);
+        if (m) info.push(m[0]);
+    }
+    return info.join(", ");
+}
+
 function readApiError(response) {
-    var errorText = response.text();
+    var errorText = "";
+    try {
+        errorText = response.text();
+    } catch (eRead) {}
     var errorData;
     try {
         errorData = JSON.parse(errorText);
     } catch (e) {
         errorData = null;
     }
-    var message = errorData && errorData.error && errorData.error.message ? String(errorData.error.message) : "";
-    return "Gemini HTTP " + response.status + (message ? ": " + message : "");
+    var statusLabel = "Gemini HTTP " + response.status;
+    if (response.status === 503) statusLabel += " (Service Unavailable - quá tải)";
+    else if (response.status === 500) statusLabel += " (Internal Error)";
+    else if (response.status === 429) statusLabel += " (Hết quota / Rate limit)";
+    else if (response.status === 403) statusLabel += " (Bị từ chối / Project bị khóa)";
+    else if (response.status === 401) statusLabel += " (API key không hợp lệ)";
+
+    var message = errorData && errorData.error && errorData.error.message ? oneLine(errorData.error.message) : "";
+    var extra = extractApiProjectInfo(errorData, errorText);
+    var result = statusLabel;
+    if (extra) result += " [" + extra + "]";
+    if (message) result += ": " + message;
+    return result;
 }
 
 function readNumber(key, fallback, min, max) {

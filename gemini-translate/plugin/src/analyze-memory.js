@@ -46,6 +46,7 @@ function execute() {
     var languages = translationRecalledLanguages(String(info.id));
     var analyzedBlocks = 0;
     var changedRows = 0;
+    var traceLogs = [];
 
     for (var chapterIndex = 0; chapterIndex < chapters.length; chapterIndex++) {
         var chapter = chapters[chapterIndex];
@@ -60,12 +61,14 @@ function execute() {
                 blockIndex,
                 blocks.length,
                 analysisBuildMemoryContext(memory, block),
-                languages
+                languages,
+                traceLogs
             );
             if (result.error) {
+                var detailText = traceLogs.length > 0 ? "\n\nChi tiết quá trình gọi API:\n" + traceLogs.slice(-15).join("\n") : "";
                 return Response.error(
                     "Phân tích dừng ở chương " + chapter.position +
-                    " (phần " + (blockIndex + 1) + "/" + blocks.length + "): " + result.error
+                    " (phần " + (blockIndex + 1) + "/" + blocks.length + "): " + result.error + detailText
                 );
             }
 
@@ -84,6 +87,9 @@ function execute() {
 
     var message = "Đã phân tích " + chapters.length + " chương (" + analyzedBlocks +
         " phần), thực hiện " + changedRows + " lượt cập nhật bộ nhớ dịch";
+    if (traceLogs.length > 0) {
+        message += "\n\nNhật ký API:\n" + traceLogs.slice(-15).join("\n");
+    }
     return Response.success(message);
 }
 
@@ -211,7 +217,7 @@ function analysisResolveSettings(sourceName, targetName) {
     };
 }
 
-function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryContext, languages) {
+function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryContext, languages, traceLogs) {
     var chinese = translationIsChineseSource(text, languages.from);
     var sourceName = chinese ? translationLanguageName("zh") : translationLanguageName(languages.from);
     var targetName = translationLanguageName(languages.to);
@@ -240,6 +246,7 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
     var serverErrorRetries = 2;
 
     for (var keyIndex = 0; keyIndex < apiKeys.length; keyIndex++) {
+        var keyLabel = analysisMaskApiKey(apiKeys[keyIndex], keyIndex);
         var response = null;
         var fetchErr = "";
         for (var attempt = 0; attempt <= serverErrorRetries; attempt++) {
@@ -261,33 +268,29 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
 
             if (response && response.ok) break;
             if (response && (response.status === 500 || response.status === 503) && attempt < serverErrorRetries) {
-                analysisLog(
-                    "chapter=" + chapter.position +
-                    " part=" + (blockIndex + 1) + "/" + blockCount +
-                    " retry503 attempt=" + (attempt + 1) + "/" + serverErrorRetries +
-                    " keyIndex=" + keyIndex
-                );
+                var retryMsg = "Ch." + chapter.position + " (" + (blockIndex + 1) + "/" + blockCount + ") [" + keyLabel + "] HTTP " + response.status + " -> thử lại lần " + (attempt + 1) + "/" + serverErrorRetries;
+                analysisLog(retryMsg, traceLogs);
                 continue;
             }
             break;
         }
 
         if (!response) {
-            lastError = fetchErr || "Lỗi kết nối tới Gemini API";
+            lastError = "[" + keyLabel + "] " + (fetchErr || "Lỗi kết nối tới Gemini API");
             analysisLog(
-                "chapter=" + chapter.position +
-                " part=" + (blockIndex + 1) + "/" + blockCount +
-                " requestError=" + lastError
+                "Ch." + chapter.position + " (" + (blockIndex + 1) + "/" + blockCount + ") " + lastError + " -> chuyển key",
+                traceLogs
             );
             continue;
         }
 
         if (!response.ok) {
-            lastError = analysisApiError(response);
+            var rawErr = analysisApiError(response);
+            lastError = "[" + keyLabel + "] " + rawErr;
             analysisLog(
-                "chapter=" + chapter.position +
-                " part=" + (blockIndex + 1) + "/" + blockCount +
-                " httpError=" + lastError
+                "Ch." + chapter.position + " (" + (blockIndex + 1) + "/" + blockCount + ") " + lastError +
+                (retryableStatuses[response.status] ? " -> chuyển key" : ""),
+                traceLogs
             );
             if (retryableStatuses[response.status]) continue;
             return { entities: [], error: lastError };
@@ -298,14 +301,20 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
         try {
             data = JSON.parse(responseText);
         } catch (e2) {
-            analysisLog("chapter=" + chapter.position + " invalidResponseJson=" + String(e2));
-            return { entities: [], error: "Gemini trả về dữ liệu không hợp lệ" };
+            var jsonErr = "[" + keyLabel + "] Gemini trả về dữ liệu không hợp lệ";
+            analysisLog("Ch." + chapter.position + " " + jsonErr + ": " + String(e2), traceLogs);
+            return { entities: [], error: jsonErr };
         }
         var parsed = analysisParseEntities(analysisExtractText(data));
         if (parsed.error) {
-            analysisLog("chapter=" + chapter.position + " parseError=" + parsed.error);
-            return parsed;
+            var parseErr = "[" + keyLabel + "] " + parsed.error;
+            analysisLog("Ch." + chapter.position + " " + parseErr, traceLogs);
+            return { entities: [], error: parseErr };
         }
+        analysisLog(
+            "Ch." + chapter.position + " (" + (blockIndex + 1) + "/" + blockCount + ") [" + keyLabel + "] OK (" + settings.model + ", +" + parsed.entities.length + " mục)",
+            traceLogs
+        );
         return parsed;
     }
     return { entities: [], error: lastError || "Không có Gemini API key khả dụng" };
@@ -606,16 +615,60 @@ function analysisExtractText(data) {
     return result || fallback;
 }
 
+function analysisMaskApiKey(apiKey, keyIndex) {
+    var key = String(apiKey || "").trim();
+    var idx = (typeof keyIndex === "number" && keyIndex >= 0) ? ("Key #" + (keyIndex + 1)) : "Key";
+    if (!key) return idx;
+    if (key.length <= 10) return idx + " (" + key + ")";
+    return idx + " (" + key.substring(0, 6) + "..." + key.substring(key.length - 4) + ")";
+}
+
+function analysisExtractProjectInfo(data, rawText) {
+    var info = [];
+    try {
+        if (data && data.error && Array.isArray(data.error.details)) {
+            for (var i = 0; i < data.error.details.length; i++) {
+                var d = data.error.details[i];
+                if (!d) continue;
+                if (d.metadata) {
+                    if (d.metadata.consumer) info.push("project=" + d.metadata.consumer);
+                    if (d.metadata.quota_limit_value) info.push("limit=" + d.metadata.quota_limit_value);
+                }
+                if (d.reason) info.push("reason=" + d.reason);
+            }
+        }
+    } catch (e) {}
+    if (info.length === 0 && rawText) {
+        var m = String(rawText).match(/projects\/[0-9a-zA-Z_-]+/);
+        if (m) info.push(m[0]);
+    }
+    return info.join(", ");
+}
+
 function analysisApiError(response) {
-    var text = response.text();
+    var text = "";
+    try {
+        text = response.text();
+    } catch (eRead) {}
     var data;
     try {
         data = JSON.parse(text);
     } catch (e) {
         data = null;
     }
-    var message = data && data.error && data.error.message ? String(data.error.message) : "";
-    return "Gemini HTTP " + response.status + (message ? ": " + message : "");
+    var statusLabel = "Gemini HTTP " + response.status;
+    if (response.status === 503) statusLabel += " (Service Unavailable - quá tải)";
+    else if (response.status === 500) statusLabel += " (Internal Error)";
+    else if (response.status === 429) statusLabel += " (Hết quota / Rate limit)";
+    else if (response.status === 403) statusLabel += " (Bị từ chối / Project bị khóa)";
+    else if (response.status === 401) statusLabel += " (API key không hợp lệ)";
+
+    var message = data && data.error && data.error.message ? analysisOneLine(data.error.message) : "";
+    var extra = analysisExtractProjectInfo(data, text);
+    var result = statusLabel;
+    if (extra) result += " [" + extra + "]";
+    if (message) result += ": " + message;
+    return result;
 }
 
 function analysisStripFence(value) {
@@ -632,6 +685,19 @@ function analysisOneLine(value) {
     return String(value || "").replace(/[\r\n\t]+/g, " ").replace(/\s{2,}/g, " ").trim();
 }
 
-function analysisLog(message) {
-    console.log("[Gemini Memory Analysis] " + String(message));
+function analysisLog(message, traceLogs) {
+    var line = "[Gemini Memory Analysis] " + String(message);
+    console.log(line);
+    if (Array.isArray(traceLogs)) {
+        traceLogs.push(String(message));
+        if (traceLogs.length > 40) traceLogs.shift();
+    }
+    try {
+        if (analysisReadConfig("enable_debug_log", "false") === "true") {
+            var arr = JSON.parse(localStorage.getItem("dbg_log") || "[]");
+            arr.push(String(Date.now()) + " " + line);
+            if (arr.length > 20) arr = arr.slice(arr.length - 20);
+            localStorage.setItem("dbg_log", JSON.stringify(arr));
+        }
+    } catch (e) {}
 }
