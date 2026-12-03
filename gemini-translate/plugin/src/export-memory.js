@@ -1,68 +1,53 @@
 load('prompts.js');
 
 function execute() {
-    var book = null;
+    var info;
     try {
-        book = localBook.getInfo();
-    } catch (e) {}
-
-    if (!book || !book.id) {
-        return Response.error("Không xác định được truyện hiện tại.");
+        info = localBook.getInfo();
+    } catch (e) {
+        return Response.error("Không lấy được thông tin truyện: " + String(e));
+    }
+    if (!info || !info.id) {
+        return Response.error("Action này chỉ dùng được khi mở cài đặt Gemini Translate từ một truyện");
     }
 
-    var bookId = String(book.id);
+    var bookId = String(info.id);
     var total = 0;
+    var rows = [];
     try {
-        total = localDatabase.count("", bookId);
-    } catch (eCount) {
-        return Response.error("Không đọc được bộ nhớ dịch: " + eCount);
+        total = Number(localDatabase.count("", bookId)) || 0;
+        if (total > 0) {
+            rows = localDatabase.list("", bookId, 0, Math.min(total, 2000)) || [];
+        }
+    } catch (e2) {
+        return Response.error("Không đọc được bộ nhớ dịch: " + String(e2));
     }
 
-    var items = [];
-    var limit = Math.min(total, 2000);
-    if (limit > 0) {
-        var rows = localDatabase.list("", bookId, 0, limit);
-        for (var i = 0; rows && i < rows.length; i++) {
-            var key = String(rows[i].key || "");
-            var rawVal = String(rows[i].value || "");
-            var parsedVal = rawVal;
-            try {
-                parsedVal = JSON.parse(rawVal);
-            } catch (eParse) {}
-            items.push({
-                source: key,
-                value: parsedVal
-            });
+    var entries = {};
+    for (var i = 0; i < rows.length; i++) {
+        var key = String(rows[i].key || "").trim();
+        if (!key) continue;
+        var rawVal = String(rows[i].value || "");
+        try {
+            entries[key] = JSON.parse(rawVal);
+        } catch (parseErr) {
+            entries[key] = rawVal;
         }
     }
 
-    var bookName = "";
-    try {
-        if (book.name) bookName = String(book.name.raw || book.name || "");
-    } catch (eName) {}
-
-    var payload = {
+    var jsonText = JSON.stringify({
         bookId: bookId,
-        bookName: bookName,
-        total: total,
-        exported: items.length,
-        items: items
-    };
+        bookName: info.name ? String(info.name) : "",
+        count: rows.length,
+        memory: entries
+    }, null, 2);
 
-    var jsonText = JSON.stringify(payload);
-    try {
-        localStorage.setItem("exported_memory_json", jsonText);
-    } catch (eStorage) {}
     try {
         localConfig.setItem(translationConfigKey("exported_memory_json"), jsonText);
-    } catch (eConfig) {}
+    } catch (e3) {}
+    try {
+        localStorage.setItem("exported_memory_json", jsonText);
+    } catch (e4) {}
 
-    console.log("BOOK: " + bookName + " (" + bookId + ") | " + items.length + "/" + total);
-    for (var j = 0; j < items.length; j++) {
-        console.log((j + 1) + ". " + JSON.stringify(items[j]));
-    }
-
-    return Response.success(
-        "Đã xuất " + items.length + "/" + total + " mục vào nhật ký hành động và lưu vào Cài đặt (mục JSON bộ nhớ dịch đã xuất)."
-    );
+    return Response.success("Đã xuất " + rows.length + " mục bộ nhớ dịch. Mở lại Cài đặt extension để xem và sao chép JSON.");
 }

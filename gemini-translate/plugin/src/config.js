@@ -1,8 +1,13 @@
 load('prompts.js');
 
 function translationReadModelCatalog() {
-    load("model.js");
-    return typeof execute === "function" ? execute() : null;
+    var prevExecute = typeof execute === "function" ? execute : null;
+    try {
+        load("model.js");
+        return typeof execute === "function" ? execute() : null;
+    } finally {
+        if (prevExecute) execute = prevExecute;
+    }
 }
 
 function configIsEnabled(key, defaultValue) {

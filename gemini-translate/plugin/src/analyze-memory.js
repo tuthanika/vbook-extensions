@@ -2,8 +2,13 @@ load('prompts.js');
 load('safety.js');
 
 function translationReadModelCatalog() {
-    load("model.js");
-    return typeof execute === "function" ? execute() : null;
+    var prevExecute = typeof execute === "function" ? execute : null;
+    try {
+        load("model.js");
+        return typeof execute === "function" ? execute() : null;
+    } finally {
+        if (prevExecute) execute = prevExecute;
+    }
 }
 
 var ANALYSIS_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
@@ -231,20 +236,44 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
     var endpoint = ANALYSIS_API_BASE + encodeURIComponent(settings.model) + ":generateContent";
     var lastError = "";
 
+    var retryableStatuses = { 401: true, 403: true, 429: true, 500: true, 503: true };
+    var serverErrorRetries = 2;
+
     for (var keyIndex = 0; keyIndex < apiKeys.length; keyIndex++) {
-        var response;
-        try {
-            response = fetch(endpoint, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "x-goog-api-key": apiKeys[keyIndex]
-                },
-                body: requestBody,
-                timeout: 120000
-            });
-        } catch (e) {
-            lastError = String(e);
+        var response = null;
+        var fetchErr = "";
+        for (var attempt = 0; attempt <= serverErrorRetries; attempt++) {
+            fetchErr = "";
+            try {
+                response = fetch(endpoint, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "x-goog-api-key": apiKeys[keyIndex]
+                    },
+                    body: requestBody,
+                    timeout: 120000
+                });
+            } catch (e) {
+                fetchErr = String(e);
+                response = null;
+            }
+
+            if (response && response.ok) break;
+            if (response && (response.status === 500 || response.status === 503) && attempt < serverErrorRetries) {
+                analysisLog(
+                    "chapter=" + chapter.position +
+                    " part=" + (blockIndex + 1) + "/" + blockCount +
+                    " retry503 attempt=" + (attempt + 1) + "/" + serverErrorRetries +
+                    " keyIndex=" + keyIndex
+                );
+                continue;
+            }
+            break;
+        }
+
+        if (!response) {
+            lastError = fetchErr || "Lỗi kết nối tới Gemini API";
             analysisLog(
                 "chapter=" + chapter.position +
                 " part=" + (blockIndex + 1) + "/" + blockCount +
@@ -260,7 +289,7 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
                 " part=" + (blockIndex + 1) + "/" + blockCount +
                 " httpError=" + lastError
             );
-            if (response.status === 401 || response.status === 403 || response.status === 429) continue;
+            if (retryableStatuses[response.status]) continue;
             return { entities: [], error: lastError };
         }
 
