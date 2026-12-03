@@ -354,7 +354,12 @@ function addStoredMemoryLine(context, source, rawValue, text) {
                 details.push("quan hệ " + relationshipText);
             }
         }
-        if (data && data.autoNote) details.push(oneLine(data.autoNote));
+        if (data && data.autoNote) {
+            var autoNoteLine = oneLine(data.autoNote);
+            if (autoNoteLine && autoNoteLine !== oneLine(note)) {
+                details.push(autoNoteLine);
+            }
+        }
     } catch (e) {}
 
     var matched = translationTermInText(text, source);

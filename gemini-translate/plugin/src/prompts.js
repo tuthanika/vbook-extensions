@@ -119,9 +119,9 @@ function translationDefaultAnalysisPromptTemplate() {
         '"gender":"male|female|unknown","role":"vai trò ngắn gọn",' +
         '"relationships":[{"with":"tên nguyên văn của người kia","type":"quan hệ",' +
         '"addressTo":"nhân vật này gọi người kia","addressFrom":"người kia gọi nhân vật này"}],' +
-        '"note":"tóm tắt ngắn quan hệ, vai vế hoặc đặc điểm quan trọng cần nhớ cho các chương sau"}]}. ' +
+        '"note":"ghi chú cực ngắn (tối đa ~12 từ) về xưng hô hoặc đặc điểm cần nhớ để dịch đúng; không lặp lại role hay tóm tắt cốt truyện"}]}. ' +
         "source và aliases phải là chuỗi xuất hiện nguyên văn trong đoạn hoặc đã có trong bộ nhớ; target viết bằng {target_language}. " +
-        "Với nhân vật có quan hệ hoặc vai trò rõ ràng, hãy luôn điền ngắn gọn vào trường note (không để trống nếu suy ra được từ ngữ cảnh). " +
+        "Chỉ điền note thật ngắn gọn khi có thông tin quan trọng cho việc dịch (xưng hô, sắc thái, đặc điểm cố định); tránh viết dài hoặc lặp lại thông tin đã có ở gender, role, relationships. " +
         "Không lấy đại từ, từ thông thường, câu dài, dữ liệu mơ hồ; tối đa {max_entities} mục.";
 }
 
