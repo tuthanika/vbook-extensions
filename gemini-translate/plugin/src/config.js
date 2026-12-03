@@ -280,6 +280,19 @@ function execute() {
     }
 
     try {
+        var exportedMemoryJson = String(localConfig.getItem(translationConfigKey("exported_memory_json")) || localStorage.getItem("exported_memory_json") || "").trim();
+        if (exportedMemoryJson) {
+            config[translationConfigKey("exported_memory_json")] = {
+                title: "JSON bộ nhớ dịch đã xuất (Debug)",
+                subtitle: "Dữ liệu từ action Xuất bộ nhớ dịch; chạm để chọn tất cả và copy",
+                default: exportedMemoryJson,
+                mode: "input",
+                format: "text"
+            };
+        }
+    } catch (eExportView) {}
+
+    try {
         if (localConfig.getItem(translationConfigKey("enable_debug_log")) !== "true") {
             localStorage.removeItem("dbg_log");
         }

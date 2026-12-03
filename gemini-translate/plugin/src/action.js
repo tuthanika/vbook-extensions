@@ -30,6 +30,11 @@ function execute() {
                 description: "Phân tích từ chương đang đọc và các chương kế sau để cập nhật bộ nhớ dịch của truyện",
                 script: "analyze-memory.js"
             };
+            actions.export_translation_memory = {
+                name: "Xuất bộ nhớ dịch",
+                description: "Xuất toàn bộ bộ nhớ dịch hiện có của truyện ra JSON để kiểm tra/debug",
+                script: "export-memory.js"
+            };
         }
     } catch (e) {}
     return Response.success(actions);

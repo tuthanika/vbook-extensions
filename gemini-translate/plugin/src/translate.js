@@ -497,12 +497,16 @@ function persistTranslationMemory(context, input, items) {
         if (containsChinese(target) && !translationWritesHan(context.to)) continue;
 
         var kind = normalizeMemoryKind(item.kind);
+        var gender = kind === "character" ? normalizeMemoryGender(item.gender) : "unknown";
         var note = oneLine(String(item.note || item.memo || item.description || item.role || ""));
         if (note.length > 300) note = note.substring(0, 300);
 
+        var recordValue = { target: target, kind: kind, note: note };
+        if (gender !== "unknown") recordValue.gender = gender;
+
         records.push({
             key: source,
-            value: JSON.stringify({ target: target, kind: kind, note: note })
+            value: JSON.stringify(recordValue)
         });
         context.existing[source] = true;
     }
@@ -517,11 +521,14 @@ function persistTranslationMemory(context, input, items) {
 function extractTranslationMemory(endpoint, apiKey, original, translated, from, to, memoryPrompt) {
     var sourceName = translationIsChineseSource(original, from) ? translationLanguageName("zh") : translationLanguageName(from);
     var targetName = translationLanguageName(to);
-    var instruction = "Xác định tối đa 20 tên riêng, địa danh, tổ chức, danh hiệu hoặc thuật ngữ lặp lại có độ tin cậy cao trong nguyên văn (" + sourceName + "). " +
+    var instruction = "Xác định tối đa 20 tên riêng, địa danh, tổ chức, danh hiệu, điển cố/lối chơi chữ hoặc thuật ngữ lặp lại trong nguyên văn (" + sourceName + "). " +
         "Dùng đúng cách gọi tương ứng đã xuất hiện trong bản dịch (" + targetName + "). Không tự đặt tên hoặc diễn giải lại bộ nhớ hiện có. " +
+        "Tên thuần Trung Quốc dùng Hán Việt chuẩn; tên phiên âm nước ngoài viết dạng Latin phổ biến (như Irene, Alice), không Hán Việt hóa. " +
+        "Bỏ qua lời tác giả giao lưu với độc giả, tên tác phẩm khác hoặc bình luận ngoài lề không thuộc mạch truyện; vẫn giữ điển cố/tên ví von dùng trong văn bản. " +
         "Chỉ trả về một đối tượng JSON có mảng memory dạng: " +
-        '{"memory":[{"source":"tên/thuật ngữ đúng như nguyên văn","target":"cách dịch trong bản dịch","kind":"character|place|organization|term","note":"chỉ ghi cực ngắn (tối đa ~12 từ) giới tính, vai vế/quan hệ và xưng hô phục vụ dịch thuật; bỏ qua tiểu sử, tính cách hay tình tiết truyện"}]}. ' +
-        "Với nhân vật hoặc thực thể có thông tin về giới tính, vai vế, quan hệ hoặc xưng hô, hãy điền ngắn gọn vào note (không để trống nếu rõ trong đoạn văn). " +
+        '{"memory":[{"source":"tên/thuật ngữ đúng như nguyên văn","target":"cách dịch trong bản dịch","kind":"character|place|organization|term","gender":"male|female|unknown","note":"cực ngắn (tối đa ~12 từ) vai vế, quan hệ, xưng hô hoặc sắc thái dịch; để trống nếu không cần"}]}. ' +
+        "Với character, điền gender (male|female|unknown) và không lặp lại giới tính trong note; chỉ ghi note khi có vai vế, quan hệ hoặc xưng hô cần nhớ. " +
+        "Với place, organization, term đã tự rõ nghĩa thì để note là chuỗi rỗng \"\"; chỉ ghi note khi dễ nhầm ngữ cảnh dịch. Bỏ qua tiểu sử hay tình tiết truyện. " +
         "Mỗi source phải là chuỗi con chính xác trong NGUYÊN VĂN, viết đúng như nguyên văn. Không lấy từ thông thường. Nếu không chắc chắn thì bỏ qua mục đó.";
     if (memoryPrompt) instruction += "\n\n" + memoryPrompt;
     var request = {
@@ -561,6 +568,13 @@ function normalizeMemoryKind(value) {
         return kind;
     }
     return "term";
+}
+
+function normalizeMemoryGender(value) {
+    var gender = String(value || "unknown").toLowerCase().trim();
+    if (gender === "male" || gender === "nam") return "male";
+    if (gender === "female" || gender === "nu" || gender === "nữ") return "female";
+    return "unknown";
 }
 
 function shouldRepairChinese(translated, original, from, to) {
