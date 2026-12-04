@@ -362,7 +362,10 @@ function translationDefaultStyleDefinitions() {
             rule: "THỂ LOẠI ĐÔ THỊ THƯƠNG CHIẾN / KINH DOANH / ĐỜI SỐNG:\n" +
                 "- Văn kể bằng tiếng Việt tự nhiên, mạch lạc, đúng bối cảnh thời đại của nguyên tác, sát ngữ cảnh kinh doanh, công việc, truyền thông hoặc đời sống thường nhật.\n" +
                 "- Giữ chính xác số liệu tài chính, cổ phần, hợp đồng, KPI, nền tảng, thương hiệu và mô tả quy trình làm việc/kinh doanh; không thêm thắt hoa mỹ.\n" +
-                "- Xưng hô: chỉ áp dụng khi YÊU CẦU RIÊNG không quy định; nếu có thì theo đúng yêu cầu đó. Khi không có quy định riêng, xưng hô tự nhiên theo tuổi tác, vị trí công việc và mức độ thân quen."
+                "- Xưng hô: chỉ áp dụng khi YÊU CẦU RIÊNG không quy định; nếu có thì theo đúng yêu cầu đó. Khi không có quy định riêng, xưng hô tự nhiên theo tuổi tác, vị trí công việc và mức độ thân quen." +
+                "- Hội thoại phải giống người thật, phù hợp tính cách và nghề nghiệp. Giữ đúng điểm thay đổi xưng hô khi quan hệ trở nên gần gũi, xa cách hoặc đối đầu.\n" +
+                "- Loại dấu vết dịch máy và cấu trúc tiếng Trung nhưng không rút mất dữ kiện, hàm ý xã hội hay sắc thái mỉa mai."
+				
         },
         {
             id: "huyen-ao-nhat-ky-tich-luy",
@@ -370,7 +373,8 @@ function translationDefaultStyleDefinitions() {
             description: "Viết nhật ký, giả lập nhân sinh, tích lũy/cẩu đạo và tu luyện âm thầm",
             rule: "THỂ LOẠI HUYỀN ẢO / NHẬT KÝ / GIẢ LẬP / TÍCH LŨY:\n" +
                 "- Phân biệt rõ phần nhật ký/mô phỏng/ghi chép với thực tại và suy nghĩ hiện tại của nhân vật.\n" +
-                "- Giữ nhất quán quy tắc mô phỏng, phần thưởng, lần làm mới, cảnh giới và chi tiết nhỏ có thể tạo chênh lệch thông tin về sau."
+                "- Giữ nhất quán quy tắc mô phỏng, phần thưởng, lần làm mới, cảnh giới và chi tiết nhỏ có thể tạo chênh lệch thông tin về sau." +	
+                "- Nhất quán tên người, chủng tộc, quốc gia, lãnh địa, giáo hội, bang hội, học viện, chức nghiệp, ma pháp, kỹ năng, vật phẩm, quái vật và hệ thống sức mạnh. Một khái niệm đã chọn cách dịch thì không đổi đồng nghĩa tùy hứng.\n"
         },
         {
             id: "mat-the-xay-dung-can-cu",
@@ -388,23 +392,23 @@ function translationDefaultGenreTemperatureMap() {
         "lich-su-quan-su": 0.25,
         "huyen-huyen": 0.3,
         "kiem-hiep": 0.3,
-        "ngon-tinh-co-dai": 0.35,
-        "do-thi": 0.4,
-        "ngon-tinh-hien-dai": 0.4,
-        "dien-van-chua-lanh": 0.45,
-        "light-novel": 0.45,
-        "fantasy": 0.35,
+        "ngon-tinh-co-dai": 0.3,
+        "do-thi": 0.3,
+        "ngon-tinh-hien-dai": 0.3,
+        "dien-van-chua-lanh": 0.3,
+        "light-novel": 0.3,
+        "fantasy": 0.3,
         "khoa-huyen": 0.3,
         "trinh-tham-kinh-di": 0.3,
-        "vo-han-luu": 0.35,
-        "game-he-thong": 0.4,
-        "ta-dao": 0.4,
+        "vo-han-luu": 0.3,
+        "game-he-thong": 0.3,
+        "ta-dao": 0.3,
         "tu-nhien": 0.3,
-        "sac-hiep-18-cong": 0.4,
+        "sac-hiep-18-cong": 0.3,
         "co-dai-trieu-duong-gia-dau": 0.3,
-        "do-thi-thuong-chien-kinh-doanh": 0.35,
-        "huyen-ao-nhat-ky-tich-luy": 0.35,
-        "mat-the-xay-dung-can-cu": 0.35
+        "do-thi-thuong-chien-kinh-doanh": 0.3,
+        "huyen-ao-nhat-ky-tich-luy": 0.3,
+        "mat-the-xay-dung-can-cu": 0.3
     };
 }
 
