@@ -366,7 +366,7 @@ function translationDefaultStyleDefinitions() {
             rule: "THỂ LOẠI ĐÔ THỊ THƯƠNG CHIẾN / KINH DOANH / ĐỜI SỐNG:\n" +
                 "- Văn kể bằng tiếng Việt tự nhiên, mạch lạc, đúng bối cảnh thời đại của nguyên tác, sát ngữ cảnh kinh doanh, công việc, truyền thông hoặc đời sống thường nhật.\n" +
                 "- Giữ chính xác số liệu tài chính, cổ phần, hợp đồng, KPI, nền tảng, thương hiệu và mô tả quy trình làm việc/kinh doanh; không thêm thắt hoa mỹ.\n" +
-                "- Xưng hô: chỉ áp dụng khi YÊU CẦU RIÊNG không quy định; nếu có thì theo đúng yêu cầu đó. Khi không có quy định riêng, xưng hô tự nhiên theo tuổi tác, vị trí công việc và mức độ thân quen." +
+                "- Xưng hô: chỉ áp dụng khi YÊU CẦU RIÊNG không quy định; nếu có thì theo đúng yêu cầu đó. Khi không có quy định riêng, xưng hô tự nhiên theo tuổi tác, vị trí công việc và mức độ thân quen.\n" +
                 "- Hội thoại phải giống người thật, phù hợp tính cách và nghề nghiệp. Giữ đúng điểm thay đổi xưng hô khi quan hệ trở nên gần gũi, xa cách hoặc đối đầu.\n" +
                 "- Loại dấu vết dịch máy và cấu trúc tiếng Trung nhưng không rút mất dữ kiện, hàm ý xã hội hay sắc thái mỉa mai."
 				
@@ -377,8 +377,8 @@ function translationDefaultStyleDefinitions() {
             description: "Viết nhật ký, giả lập nhân sinh, tích lũy/cẩu đạo và tu luyện âm thầm",
             rule: "THỂ LOẠI HUYỀN ẢO / NHẬT KÝ / GIẢ LẬP / TÍCH LŨY:\n" +
                 "- Phân biệt rõ phần nhật ký/mô phỏng/ghi chép với thực tại và suy nghĩ hiện tại của nhân vật.\n" +
-                "- Giữ nhất quán quy tắc mô phỏng, phần thưởng, lần làm mới, cảnh giới và chi tiết nhỏ có thể tạo chênh lệch thông tin về sau." +	
-                "- Nhất quán tên người, chủng tộc, quốc gia, lãnh địa, giáo hội, bang hội, học viện, chức nghiệp, ma pháp, kỹ năng, vật phẩm, quái vật và hệ thống sức mạnh. Một khái niệm đã chọn cách dịch thì không đổi đồng nghĩa tùy hứng.\n"
+                "- Giữ nhất quán quy tắc mô phỏng, phần thưởng, lần làm mới, cảnh giới và chi tiết nhỏ có thể tạo chênh lệch thông tin về sau.\n" +	
+                "- Nhất quán tên người, chủng tộc, quốc gia, lãnh địa, giáo hội, bang hội, học viện, chức nghiệp, ma pháp, kỹ năng, vật phẩm, quái vật và hệ thống sức mạnh. Một khái niệm đã chọn cách dịch thì không đổi đồng nghĩa tùy hứng."
         },
         {
             id: "mat-the-xay-dung-can-cu",
