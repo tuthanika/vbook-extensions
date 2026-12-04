@@ -75,6 +75,7 @@ function execute() {
         // config.js được app chạy lại ngay sau khi đổi thể loại (giá trị động), nên ô dưới đây đổi theo thể loại vừa chọn:
         // khóa riêng từng thể loại; chưa tự nhập thì hiện temp mặc định của code (hoặc temp gốc nếu thể loại chưa có mặc định).
         // Lưu ý: subtitle của ô input không hiển thị, nên thông tin đưa vào title.
+        translationResetGenreTempIfNegative(currentTargetStyle);
         var curDef = translationDefaultGenreTemperature(currentTargetStyle);
         var curEff = translationEffectiveGenreTemperature(currentTargetStyle, baseTemp);
         config[translationConfigKey(translationGenreTempKey(currentTargetStyle))] = {

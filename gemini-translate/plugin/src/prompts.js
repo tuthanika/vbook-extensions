@@ -436,9 +436,35 @@ function translationDefaultGenreTemperature(style) {
     return map.hasOwnProperty(key) ? map[key] : null;
 }
 
-// Khóa cài đặt riêng của một thể loại, vd "genre_temp_v_do_thi".
+// Khóa cài đặt riêng của một thể loại, vd "genre_temp_v_do_thi". Có hậu tố "_r<N>" sau mỗi lần "về mặc định" (xem bên dưới).
+function translationGenreTempSlug(style) {
+    return String(style || "").trim().replace(/[^A-Za-z0-9]/g, "_");
+}
+
 function translationGenreTempKey(style) {
-    return GENRE_TEMP_VALUE_PREFIX + String(style || "").trim().replace(/[^A-Za-z0-9]/g, "_");
+    var slug = translationGenreTempSlug(style);
+    var rev = 0;
+    try {
+        rev = parseInt(String(localConfig.getItem(translationConfigKey("genre_temp_rev_" + slug)) || "0"), 10);
+    } catch (e) {}
+    if (isNaN(rev) || rev < 0) rev = 0;
+    return GENRE_TEMP_VALUE_PREFIX + slug + (rev > 0 ? "_r" + rev : "");
+}
+
+// FIX: localConfig không có hàm xóa khóa, nên ô đã lưu "-1" sẽ hiện -1 mãi (giá trị mặc định chỉ hiện khi khóa chưa từng được lưu).
+// Khi người dùng nhập số âm, đổi sang khóa mới (tăng số revision) => ô mới chưa lưu gì nên hiện lại mặc định của code.
+// Chạy trong config.js (app tự chạy lại sau khi đổi giá trị). Chỉ xử lý số âm, không đụng ô trống để không reset khi đang gõ.
+function translationResetGenreTempIfNegative(style) {
+    try {
+        var raw = localConfig.getItem(translationConfigKey(translationGenreTempKey(style)));
+        if (raw === null || raw === undefined) return;
+        var num = parseFloat(String(raw).trim().replace(",", "."));
+        if (isNaN(num) || num >= 0) return;
+        var revKey = translationConfigKey("genre_temp_rev_" + translationGenreTempSlug(style));
+        var rev = parseInt(String(localConfig.getItem(revKey) || "0"), 10);
+        if (isNaN(rev) || rev < 0) rev = 0;
+        localConfig.setItem(revKey, String(rev + 1));
+    } catch (e) {}
 }
 
 // Số người dùng tự nhập cho thể loại (0-2) hoặc null nếu chưa nhập / để trống / nhập số âm (-1 = về mặc định).
