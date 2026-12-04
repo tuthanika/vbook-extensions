@@ -72,19 +72,25 @@ function execute() {
             mode: "select"
         };
 
-        // config.js được app chạy lại ngay sau khi đổi thể loại (giá trị động), nên ô dưới đây đổi theo thể loại vừa chọn:
-        // khóa riêng từng thể loại; chưa tự nhập thì hiện temp mặc định của code (hoặc temp gốc nếu thể loại chưa có mặc định).
-        // Lưu ý: subtitle của ô input không hiển thị, nên thông tin đưa vào title.
-        translationResetGenreTempIfNegative(currentTargetStyle);
+        // config.js được app chạy lại sau khi đổi giá trị động, nên phần dưới đổi theo thể loại vừa chọn.
+        // Mỗi thể loại có ô chọn chế độ; chỉ khi chọn "custom" mới hiện ô nhập số (xem translationGenreTempModeKey).
         var curDef = translationDefaultGenreTemperature(currentTargetStyle);
-        var curEff = translationEffectiveGenreTemperature(currentTargetStyle, baseTemp);
-        config[translationConfigKey(translationGenreTempKey(currentTargetStyle))] = {
-            title: "Temp của [" + currentTargetStyle + "] — mặc định code: " + (curDef !== null ? curDef : "chưa có (dùng temp gốc)") +
-                " — đang dùng: " + curEff.value + " — nhập -1 để về mặc định",
-            default: String(curDef !== null ? curDef : baseTemp),
-            mode: "input",
-            format: "number"
+        var defText = curDef !== null ? String(curDef) : ("chưa có, dùng temp gốc " + baseTemp);
+        config[translationConfigKey(translationGenreTempModeKey(currentTargetStyle))] = {
+            title: "Temp của [" + currentTargetStyle + "] — chế độ",
+            default: "default",
+            values: ["default", "custom"],
+            titles: ["Dùng mặc định của code (" + defText + ")", "Tự nhập temp riêng"],
+            mode: "select"
         };
+        if (translationGenreTempIsCustom(currentTargetStyle)) {
+            config[translationConfigKey(translationGenreTempKey(currentTargetStyle))] = {
+                title: "Temp tự nhập của [" + currentTargetStyle + "] (0.0 - 2.0)",
+                default: String(curDef !== null ? curDef : baseTemp),
+                mode: "input",
+                format: "number"
+            };
+        }
     }
 
     var showGeminiAdvancedGroup = configIsEnabled(GROUP_GEMINI_ADVANCED_KEY, false);

@@ -14,6 +14,7 @@ var GENRE_TEMP_TARGET_VALUE_KEY = "genre_temp_target_value";
 // Không còn bảng JSON đầy đủ trong cài đặt (bảng đó từng bị ghi cứng giá trị mặc định cũ nên sửa code không có tác dụng).
 // Mặc định luôn đọc trực tiếp từ code; ô nhập hiển thị mặc định của thể loại đang chọn khi chưa có số tự nhập.
 var GENRE_TEMP_VALUE_PREFIX = "genre_temp_v_";
+var GENRE_TEMP_MODE_PREFIX = "genre_temp_mode_";
 
 var GROUP_GENRE_TEMP_KEY = "group_genre_temp";
 var GROUP_CUSTOM_BYPASS_KEY = "group_custom_bypass";
@@ -436,40 +437,34 @@ function translationDefaultGenreTemperature(style) {
     return map.hasOwnProperty(key) ? map[key] : null;
 }
 
-// Khóa cài đặt riêng của một thể loại, vd "genre_temp_v_do_thi". Có hậu tố "_r<N>" sau mỗi lần "về mặc định" (xem bên dưới).
+// Khóa cài đặt riêng của một thể loại, vd "genre_temp_v_do_thi" (số tự nhập) và "genre_temp_mode_do_thi" (chế độ).
 function translationGenreTempSlug(style) {
     return String(style || "").trim().replace(/[^A-Za-z0-9]/g, "_");
 }
 
 function translationGenreTempKey(style) {
-    var slug = translationGenreTempSlug(style);
-    var rev = 0;
-    try {
-        rev = parseInt(String(localConfig.getItem(translationConfigKey("genre_temp_rev_" + slug)) || "0"), 10);
-    } catch (e) {}
-    if (isNaN(rev) || rev < 0) rev = 0;
-    return GENRE_TEMP_VALUE_PREFIX + slug + (rev > 0 ? "_r" + rev : "");
+    return GENRE_TEMP_VALUE_PREFIX + translationGenreTempSlug(style);
 }
 
-// FIX: localConfig không có hàm xóa khóa, nên ô đã lưu "-1" sẽ hiện -1 mãi (giá trị mặc định chỉ hiện khi khóa chưa từng được lưu).
-// Khi người dùng nhập số âm, đổi sang khóa mới (tăng số revision) => ô mới chưa lưu gì nên hiện lại mặc định của code.
-// Chạy trong config.js (app tự chạy lại sau khi đổi giá trị). Chỉ xử lý số âm, không đụng ô trống để không reset khi đang gõ.
-function translationResetGenreTempIfNegative(style) {
-    try {
-        var raw = localConfig.getItem(translationConfigKey(translationGenreTempKey(style)));
-        if (raw === null || raw === undefined) return;
-        var num = parseFloat(String(raw).trim().replace(",", "."));
-        if (isNaN(num) || num >= 0) return;
-        var revKey = translationConfigKey("genre_temp_rev_" + translationGenreTempSlug(style));
-        var rev = parseInt(String(localConfig.getItem(revKey) || "0"), 10);
-        if (isNaN(rev) || rev < 0) rev = 0;
-        localConfig.setItem(revKey, String(rev + 1));
-    } catch (e) {}
+// FIX: bỏ cách nhập "-1" để về mặc định (app giữ nguyên chữ đã gõ trong ô nên ô cứ hiện -1 dù temp thật đã về mặc định).
+// Thay bằng ô chọn chế độ cho từng thể loại: "default" (dùng mặc định trong code) hoặc "custom" (dùng số tự nhập).
+// Ở chế độ default ô nhập số không hiển thị nên không có giá trị nào bị kẹt.
+function translationGenreTempModeKey(style) {
+    return GENRE_TEMP_MODE_PREFIX + translationGenreTempSlug(style);
 }
 
-// Số người dùng tự nhập cho thể loại (0-2) hoặc null nếu chưa nhập / để trống / nhập số âm (-1 = về mặc định).
+function translationGenreTempIsCustom(style) {
+    try {
+        return String(localConfig.getItem(translationConfigKey(translationGenreTempModeKey(style))) || "").trim() === "custom";
+    } catch (e) {
+        return false;
+    }
+}
+
+// Số người dùng tự nhập cho thể loại (0-2) hoặc null nếu thể loại đang ở chế độ default / ô trống / không phải số hợp lệ.
 function translationUserGenreTemperature(style) {
     try {
+        if (!translationGenreTempIsCustom(style)) return null;
         var raw = localConfig.getItem(translationConfigKey(translationGenreTempKey(style)));
         if (raw === null || raw === undefined) return null;
         raw = String(raw).trim();
