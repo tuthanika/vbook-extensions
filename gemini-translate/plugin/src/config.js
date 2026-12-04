@@ -55,32 +55,40 @@ function execute() {
         var defaultTargetStyle = styleOptions.indexOf("lich-su-quan-su") >= 0 ? "lich-su-quan-su" : (styleOptions[0] || "tu-nhien");
         var currentTargetStyle = String(localConfig.getItem(translationConfigKey(GENRE_TEMP_TARGET_STYLE_KEY)) || defaultTargetStyle).trim() || defaultTargetStyle;
         var rawMap = String(localConfig.getItem(translationConfigKey(GENRE_TEMP_MAP_KEY)) || "").trim();
-        var customTemp = translationCustomGenreTemperature(currentTargetStyle, rawMap);
-        var defaultTemp = translationDefaultGenreTemperature(currentTargetStyle);
-        var baseTempStr = String(localConfig.getItem(translationConfigKey("temperature")) || "0.2");
-        var currentTargetTemp = customTemp !== null
-            ? String(customTemp)
-            : (defaultTemp !== null ? String(defaultTemp) : baseTempStr);
+        var baseTemp = parseFloat(String(localConfig.getItem(translationConfigKey("temperature")) || "0.2"));
+        if (isNaN(baseTemp)) baseTemp = 0.2;
+
+        // FIX: ô chọn thể loại hiện luôn temp đang hiệu lực của từng thể loại ngay trong danh sách (config vBook là tĩnh,
+        // không tự nạp lại khi đổi lựa chọn, nên hiển thị cả bảng ở đây thay cho việc "tự load giá trị khi chọn").
+        var styleTitles = [];
+        for (var si = 0; si < styleOptions.length; si++) {
+            var eff = translationEffectiveGenreTemperature(styleOptions[si], rawMap, baseTemp);
+            var mark = eff.source === "custom" ? " (đã chỉnh)" : (eff.source === "base" ? " (temp gốc)" : "");
+            styleTitles.push(styleOptions[si] + " — " + eff.value + mark);
+        }
+        var curEff = translationEffectiveGenreTemperature(currentTargetStyle, rawMap, baseTemp);
+        var curDef = translationDefaultGenreTemperature(currentTargetStyle);
 
         config[translationConfigKey(GENRE_TEMP_TARGET_STYLE_KEY)] = {
             title: "Chỉnh temp theo thể loại — Chọn thể loại",
-            subtitle: "Chọn thể loại cần đổi temp rồi nhập số ở mục dưới và lưu cài đặt",
+            subtitle: "Danh sách hiện temp đang dùng của từng thể loại. Chọn thể loại cần đổi rồi nhập số ở mục dưới và lưu",
             default: defaultTargetStyle,
             values: styleOptions,
-            titles: styleOptions,
+            titles: styleTitles,
             mode: "select"
         };
         config[translationConfigKey(GENRE_TEMP_TARGET_VALUE_KEY)] = {
-            title: "Chỉnh temp theo thể loại — Mức temp (0.0 - 2.0)",
-            subtitle: "Nhập mức temp mới cho thể loại đã chọn ở trên",
-            default: currentTargetTemp,
+            title: "Chỉnh temp theo thể loại — Mức temp mới (0.0 - 2.0)",
+            subtitle: "Thể loại đang chọn hiện dùng " + curEff.value + (curDef !== null ? " (mặc định code: " + curDef + ")" : "") +
+                ". Nhập số mới rồi lưu; nhập -1 để về mặc định. Ô tự xóa trống sau khi áp dụng (mở lại cài đặt để thấy)",
+            default: "",
             mode: "input",
             format: "number"
         };
         config[translationConfigKey(GENRE_TEMP_MAP_KEY)] = {
-            title: "Bảng Temperature theo thể loại (JSON)",
-            subtitle: "Tự cập nhật khi chỉnh ở trên hoặc sửa trực tiếp JSON",
-            default: JSON.stringify(translationDefaultGenreTemperatureMap()),
+            title: "Temp đã tự chỉnh theo thể loại (JSON)",
+            subtitle: "Chỉ chứa thể loại bạn đã đổi, thể loại khác dùng mặc định trong code. Có thể sửa trực tiếp, xóa mục để về mặc định",
+            default: "{}",
             mode: "input",
             format: "text"
         };

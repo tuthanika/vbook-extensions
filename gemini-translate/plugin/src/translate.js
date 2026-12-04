@@ -107,6 +107,8 @@ function execute(text, from, to, source, model, style) {
 // Mặc định mọi truyện dùng temp gốc (0.2). Chỉ khi truyện bật "Tự động temp theo thể loại" mới lấy temp của thể loại đang chọn;
 // nếu thể loại đó chưa có temp đặt sẵn thì rơi về temp gốc.
 function resolveTranslationTemperature(styleId) {
+    // FIX: áp dụng số vừa nhập ở ô "Mức temp" ngay khi dịch, không phải chờ mở lại trang cài đặt.
+    translationSyncSelectedGenreTemp();
     var baseTemp = readNumber("temperature", 0.2, 0, 2);
     try {
         var info = localBook.getInfo();
