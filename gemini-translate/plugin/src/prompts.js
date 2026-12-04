@@ -121,7 +121,7 @@ function translationDefaultAnalysisPromptTemplate() {
         '"addressTo":"từ xưng hô tiếng Việt khi gọi người kia (để trống nếu chưa rõ, không ghi tên nguyên văn)","addressFrom":"từ xưng hô tiếng Việt người kia gọi lại (để trống nếu chưa rõ, không ghi tên nguyên văn)"}],' +
         '"note":"ghi chú cực ngắn (tối đa ~12 từ) về xưng hô hoặc đặc điểm cần nhớ để dịch đúng; để trống nếu không cần và không lặp lại role hay tóm tắt cốt truyện"}]}. ' +
         "source và aliases phải là chuỗi xuất hiện nguyên văn trong đoạn hoặc đã có trong bộ nhớ; target, role, type và note phải viết hoàn toàn bằng {target_language} (không chép nguyên văn tiếng gốc vào note hoặc role). " +
-        "Tên thuần Trung Quốc dùng Hán Việt chuẩn; tên phiên âm nước ngoài viết dạng Latin phổ biến, không Hán Việt hóa. " +
+        "Tên thuần Trung Quốc dùng Hán Việt chuẩn, riêng địa danh/địa hình tự xét bối cảnh văn bản để chọn giữ hậu tố Hán Việt đứng sau (nếu cổ phong/tu chân/lịch sử) hay dịch danh từ chung đặt trước tự nhiên (nếu hiện đại); tên phiên âm nước ngoài viết dạng Latin phổ biến, không Hán Việt hóa. " +
         "Bỏ qua lời tác giả giao lưu với độc giả hoặc bình luận ngoài lề không thuộc mạch truyện; vẫn giữ điển cố/tên ví von xuất hiện trong văn bản. " +
         "Với place, organization, term đã tự rõ nghĩa thì để note là chuỗi rỗng \"\"; chỉ điền note thật ngắn gọn khi có thông tin quan trọng cho việc dịch và không lặp lại gender, role, relationships. " +
         "Không lấy đại từ, từ thông thường, câu dài, dữ liệu mơ hồ; tối đa {max_entities} mục.";
