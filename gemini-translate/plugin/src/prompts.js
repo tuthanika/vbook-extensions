@@ -570,8 +570,8 @@ function translationDefaultAddressPrompts() {
         {
             id: "hien-dai-kieu-trung",
             value: priority +
-                   "Xưng hô hiện đại kiểu truyện Trung: giữ tôi/hắn, cô ấy, nàng và danh xưng giữ nguyên gốc Hán Việt khi hợp (lão sư, lão bản, đại lão, ca, tỷ; quan trường/quân đội: thủ trưởng, lãnh đạo, bí thư, đoàn trưởng; hào môn: thiếu gia, đại tiểu thư, họ + tổng; học đường: lão sư, đồng học, học trưởng; niên đại: đồng chí, đội trưởng), đặt họ/tên trước chức danh (Trương lão sư, Tống lão bản, Lý tổng — không dịch thành thầy Trương), tránh cổ trang cứng (ta, ngươi, huynh, đệ). " +
-                   "Lời kể ngôi thứ ba ưu tiên 'hắn, cô ấy, nàng... linh hoạt theo tuổi, giới tính và ngữ cảnh'; suy nghĩ gián tiếp lẫn độc thoại trực tiếp giữ 'mình'."
+                   "Xưng hô hiện đại kiểu truyện Trung: giữ sắc thái gọi kiểu Trung (như cách gọi thân mật/biệt danh hậu tố -tử nếu nguyên tác dùng, tránh tự đổi thành 'thằng + tên') và danh xưng Hán Việt khi hợp (lão sư, lão bản, đại lão, ca, tỷ; quan trường/quân đội: thủ trưởng, lãnh đạo, bí thư, đoàn trưởng; hào môn: thiếu gia, đại tiểu thư, họ + tổng; học đường: lão sư, đồng học, học trưởng; niên đại: đồng chí, đội trưởng), đặt họ/tên trước chức danh (Trương lão sư, Tống lão bản, Lý tổng — không dịch thành thầy Trương), tránh cổ trang cứng (ta, ngươi, huynh, đệ). " +
+                   "Quan hệ gia đình/bậc trên dưới giữ nhất quán theo vai vế (bố/mẹ - con, không tự đổi sang mày trừ khi cãi vã/quát mắng rõ); lời kể ngôi thứ ba ưu tiên 'hắn, cô ấy, nàng... linh hoạt theo tuổi, giới tính và ngữ cảnh'; suy nghĩ gián tiếp lẫn độc thoại trực tiếp giữ 'mình'."
         },
         {
             id: "hien-dai-tu-nhien",

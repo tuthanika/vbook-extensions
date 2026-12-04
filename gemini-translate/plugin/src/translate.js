@@ -930,8 +930,8 @@ function buildInstruction(text, from, to, source, style, customInstruction, memo
         template += "\n\nBẮT BUỘC VỀ NGÔN NGỮ: mọi câu trong bản dịch phải viết bằng " + targetLanguage +
             ", kể cả tiêu đề, lời tác giả, lời nhắn, quảng cáo, ghi chú và thông báo hệ thống. ";
         if (chineseSource && !translationWritesHan(to)) {
-            template += "Không để sót bất kỳ chữ Hán nào; tên riêng và thuật ngữ chưa có trong bộ nhớ thì " +
-                (to === "vi" ? "phiên âm Hán Việt. " : "phiên âm theo quy ước phổ biến của " + targetLanguage + ". ");
+            template += "Không để sót bất kỳ chữ Hán nào; tên riêng và thuật ngữ xử lý theo ngữ cảnh, bộ nhớ và YÊU CẦU RIÊNG " +
+                (to === "vi" ? "(dùng Hán Việt chuẩn khi phù hợp). " : "(phiên âm theo quy ước phổ biến của " + targetLanguage + "). ");
         } else {
             template += "Không để sót câu hoặc cụm từ nào bằng ngôn ngữ gốc. ";
         }
