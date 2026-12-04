@@ -10,10 +10,10 @@ var ADDRESS_PROMPT_SCOPE = "";
 
 var GENRE_TEMP_TARGET_STYLE_KEY = "genre_temp_target_style";
 var GENRE_TEMP_TARGET_VALUE_KEY = "genre_temp_target_value";
-// FIX: đổi sang khóa mới và CHỈ lưu các thể loại người dùng tự chỉnh (override). Temp mặc định luôn lấy trực tiếp từ code
-// (translationDefaultGenreTemperatureMap) lúc dịch/hiển thị, nên sửa cứng code là có hiệu lực ngay, không còn bản sao cũ trong cài đặt.
-// Khóa cũ "genre_temperature_map" (bảng đầy đủ, chứa số cũ) bị bỏ qua hoàn toàn.
-var GENRE_TEMP_MAP_KEY = "genre_temp_overrides";
+// FIX: mỗi thể loại có MỘT khóa cài đặt riêng (tiền tố + id thể loại), chỉ được lưu khi người dùng tự nhập số.
+// Không còn bảng JSON đầy đủ trong cài đặt (bảng đó từng bị ghi cứng giá trị mặc định cũ nên sửa code không có tác dụng).
+// Mặc định luôn đọc trực tiếp từ code; ô nhập hiển thị mặc định của thể loại đang chọn khi chưa có số tự nhập.
+var GENRE_TEMP_VALUE_PREFIX = "genre_temp_v_";
 
 var GROUP_GENRE_TEMP_KEY = "group_genre_temp";
 var GROUP_CUSTOM_BYPASS_KEY = "group_custom_bypass";
@@ -436,43 +436,33 @@ function translationDefaultGenreTemperature(style) {
     return map.hasOwnProperty(key) ? map[key] : null;
 }
 
-// Temp đang hiệu lực của một thể loại: override của người dùng > mặc định trong code > temp gốc.
-function translationEffectiveGenreTemperature(style, rawOverrides, baseTemp) {
-    var custom = translationCustomGenreTemperature(style, rawOverrides);
-    if (custom !== null && custom !== undefined) return { value: custom, source: "custom" };
+// Khóa cài đặt riêng của một thể loại, vd "genre_temp_v_do_thi".
+function translationGenreTempKey(style) {
+    return GENRE_TEMP_VALUE_PREFIX + String(style || "").trim().replace(/[^A-Za-z0-9]/g, "_");
+}
+
+// Số người dùng tự nhập cho thể loại (0-2) hoặc null nếu chưa nhập / để trống / nhập số âm (-1 = về mặc định).
+function translationUserGenreTemperature(style) {
+    try {
+        var raw = localConfig.getItem(translationConfigKey(translationGenreTempKey(style)));
+        if (raw === null || raw === undefined) return null;
+        raw = String(raw).trim();
+        if (!raw) return null;
+        var num = parseFloat(raw.replace(",", "."));
+        if (isNaN(num) || num < 0) return null;
+        return Math.min(2, Math.max(0, num));
+    } catch (e) {
+        return null;
+    }
+}
+
+// Temp đang hiệu lực: số người dùng nhập > mặc định trong code > temp gốc.
+function translationEffectiveGenreTemperature(style, baseTemp) {
+    var custom = translationUserGenreTemperature(style);
+    if (custom !== null) return { value: custom, source: "custom" };
     var def = translationDefaultGenreTemperature(style);
     if (def !== null && def !== undefined) return { value: def, source: "default" };
     return { value: baseTemp, source: "base" };
-}
-
-// Ô "Mức temp" là ô nhập MỘT LẦN: nhập số rồi lưu => ghi vào override của thể loại đang chọn, sau đó ô được xóa trống.
-// Nhập -1 => bỏ override, quay về mặc định trong code. Ô trống => không làm gì (không còn ghi đè số cũ mỗi lần mở cài đặt).
-function translationSyncSelectedGenreTemp() {
-    try {
-        var styleKey = String(localConfig.getItem(translationConfigKey(GENRE_TEMP_TARGET_STYLE_KEY)) || "").trim();
-        var valueKey = translationConfigKey(GENRE_TEMP_TARGET_VALUE_KEY);
-        var rawTemp = String(localConfig.getItem(valueKey) || "").trim();
-        if (!styleKey || !rawTemp) return;
-        var num = parseFloat(rawTemp);
-        if (isNaN(num)) { localConfig.setItem(valueKey, ""); return; }
-
-        var mapKey = translationConfigKey(GENRE_TEMP_MAP_KEY);
-        var mapObj = {};
-        var rawMap = String(localConfig.getItem(mapKey) || "").trim();
-        if (rawMap) {
-            try {
-                var parsed = JSON.parse(rawMap);
-                if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) mapObj = parsed;
-            } catch (e) {}
-        }
-        if (num < 0) {
-            delete mapObj[styleKey];
-        } else {
-            mapObj[styleKey] = Math.min(2, Math.max(0, num));
-        }
-        localConfig.setItem(mapKey, JSON.stringify(mapObj));
-        localConfig.setItem(valueKey, "");
-    } catch (e) {}
 }
 
 function translationAvailableStyleIds() {

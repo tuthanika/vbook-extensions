@@ -24,7 +24,6 @@ function execute() {
     initializeTranslationPrompts();
     initializeAddressPrompts();
     initializeBypassPrompts();
-    translationSyncSelectedGenreTemp();
 
     var config = {};
     config[translationConfigKey("api_key")] = {
@@ -45,7 +44,7 @@ function execute() {
     var showGenreTempGroup = configIsEnabled(GROUP_GENRE_TEMP_KEY, false);
     config[translationConfigKey(GROUP_GENRE_TEMP_KEY)] = {
         title: "[Nhóm] Chỉnh temp theo thể loại",
-        subtitle: "Bật để hiện chọn thể loại, mức temp và bảng JSON temp theo thể loại",
+        subtitle: "Bật để hiện chọn thể loại và ô chỉnh temp của thể loại đó",
         default: "false",
         mode: "toggle"
     };
@@ -54,43 +53,36 @@ function execute() {
         var styleOptions = translationAvailableStyleIds();
         var defaultTargetStyle = styleOptions.indexOf("lich-su-quan-su") >= 0 ? "lich-su-quan-su" : (styleOptions[0] || "tu-nhien");
         var currentTargetStyle = String(localConfig.getItem(translationConfigKey(GENRE_TEMP_TARGET_STYLE_KEY)) || defaultTargetStyle).trim() || defaultTargetStyle;
-        var rawMap = String(localConfig.getItem(translationConfigKey(GENRE_TEMP_MAP_KEY)) || "").trim();
         var baseTemp = parseFloat(String(localConfig.getItem(translationConfigKey("temperature")) || "0.2"));
         if (isNaN(baseTemp)) baseTemp = 0.2;
 
-        // FIX: ô chọn thể loại hiện luôn temp đang hiệu lực của từng thể loại ngay trong danh sách (config vBook là tĩnh,
-        // không tự nạp lại khi đổi lựa chọn, nên hiển thị cả bảng ở đây thay cho việc "tự load giá trị khi chọn").
+        // Danh sách chọn hiện temp đang dùng của từng thể loại.
         var styleTitles = [];
         for (var si = 0; si < styleOptions.length; si++) {
-            var eff = translationEffectiveGenreTemperature(styleOptions[si], rawMap, baseTemp);
+            var eff = translationEffectiveGenreTemperature(styleOptions[si], baseTemp);
             var mark = eff.source === "custom" ? " (đã chỉnh)" : (eff.source === "base" ? " (temp gốc)" : "");
             styleTitles.push(styleOptions[si] + " — " + eff.value + mark);
         }
-        var curEff = translationEffectiveGenreTemperature(currentTargetStyle, rawMap, baseTemp);
-        var curDef = translationDefaultGenreTemperature(currentTargetStyle);
 
         config[translationConfigKey(GENRE_TEMP_TARGET_STYLE_KEY)] = {
             title: "Chỉnh temp theo thể loại — Chọn thể loại",
-            subtitle: "Danh sách hiện temp đang dùng của từng thể loại. Chọn thể loại cần đổi rồi nhập số ở mục dưới và lưu",
             default: defaultTargetStyle,
             values: styleOptions,
             titles: styleTitles,
             mode: "select"
         };
-        config[translationConfigKey(GENRE_TEMP_TARGET_VALUE_KEY)] = {
-            title: "Chỉnh temp theo thể loại — Mức temp mới (0.0 - 2.0)",
-            subtitle: "Thể loại đang chọn hiện dùng " + curEff.value + (curDef !== null ? " (mặc định code: " + curDef + ")" : "") +
-                ". Nhập số mới rồi lưu; nhập -1 để về mặc định. Ô tự xóa trống sau khi áp dụng (mở lại cài đặt để thấy)",
-            default: "",
+
+        // config.js được app chạy lại ngay sau khi đổi thể loại (giá trị động), nên ô dưới đây đổi theo thể loại vừa chọn:
+        // khóa riêng từng thể loại; chưa tự nhập thì hiện temp mặc định của code (hoặc temp gốc nếu thể loại chưa có mặc định).
+        // Lưu ý: subtitle của ô input không hiển thị, nên thông tin đưa vào title.
+        var curDef = translationDefaultGenreTemperature(currentTargetStyle);
+        var curEff = translationEffectiveGenreTemperature(currentTargetStyle, baseTemp);
+        config[translationConfigKey(translationGenreTempKey(currentTargetStyle))] = {
+            title: "Temp của [" + currentTargetStyle + "] — mặc định code: " + (curDef !== null ? curDef : "chưa có (dùng temp gốc)") +
+                " — đang dùng: " + curEff.value + " — nhập -1 để về mặc định",
+            default: String(curDef !== null ? curDef : baseTemp),
             mode: "input",
             format: "number"
-        };
-        config[translationConfigKey(GENRE_TEMP_MAP_KEY)] = {
-            title: "Temp đã tự chỉnh theo thể loại (JSON)",
-            subtitle: "Chỉ chứa thể loại bạn đã đổi, thể loại khác dùng mặc định trong code. Có thể sửa trực tiếp, xóa mục để về mặc định",
-            default: "{}",
-            mode: "input",
-            format: "text"
         };
     }
 
