@@ -11,6 +11,9 @@ var ADDRESS_PROMPT_SCOPE = "";
 var GENRE_TEMP_TARGET_STYLE_KEY = "genre_temp_target_style";
 var GENRE_TEMP_TARGET_VALUE_KEY = "genre_temp_target_value";
 var GENRE_TEMP_MAP_KEY = "genre_temperature_map";
+// Lưu trong localStorage (không cần khai báo ở config): bản chụp temp mặc định của code lần trước, và cặp "thể loại|temp" đã đồng bộ lần trước.
+var GENRE_TEMP_DEFAULT_SNAPSHOT_KEY = "genre_temp_default_snapshot";
+var GENRE_TEMP_LAST_SYNC_KEY = "genre_temp_last_sync";
 
 var GROUP_GENRE_TEMP_KEY = "group_genre_temp";
 var GROUP_CUSTOM_BYPASS_KEY = "group_custom_bypass";
@@ -433,25 +436,75 @@ function translationDefaultGenreTemperature(style) {
     return map.hasOwnProperty(key) ? map[key] : null;
 }
 
+// Đọc/ghi localStorage có bọc try/catch, khóa gắn theo generation cấu hình.
+function translationGenreTempStoreGet(key) {
+    try { return String(localStorage.getItem(translationConfigKey(key)) || ""); } catch (e) { return ""; }
+}
+function translationGenreTempStoreSet(key, value) {
+    try { localStorage.setItem(translationConfigKey(key), String(value)); } catch (e) {}
+}
+
+// FIX: trước đây hàm này chạy mỗi lần mở cài đặt và LUÔN ghi giá trị cũ của ô "Mức temp" (vd 0.2) đè vào bảng JSON,
+// đồng thời bảng JSON đã lưu cũ (vd 0.2/0.4) luôn thắng temp mặc định mới sửa cứng trong code.
+// Nay: (1) đồng bộ temp mặc định mới của code vào bảng JSON cho các thể loại người dùng CHƯA tự chỉnh,
+// (2) chỉ ghi ô "Mức temp" vào bảng khi người dùng thật sự sửa ô đó, (3) đổi thể loại thì tự nạp temp của thể loại mới vào ô.
 function translationSyncSelectedGenreTemp() {
     try {
-        var styleKey = String(localConfig.getItem(translationConfigKey(GENRE_TEMP_TARGET_STYLE_KEY)) || "").trim();
-        var rawTemp = String(localConfig.getItem(translationConfigKey(GENRE_TEMP_TARGET_VALUE_KEY)) || "").trim();
-        if (!styleKey || !rawTemp) return;
-        var num = parseFloat(rawTemp);
-        if (isNaN(num)) return;
-        num = Math.min(2, Math.max(0, num));
-
         var mapKey = translationConfigKey(GENRE_TEMP_MAP_KEY);
+        var codeDefaults = translationDefaultGenreTemperatureMap();
+
+        var mapObj = {};
         var rawMap = String(localConfig.getItem(mapKey) || "").trim();
-        var mapObj = translationDefaultGenreTemperatureMap();
         if (rawMap) {
             try {
                 var parsed = JSON.parse(rawMap);
                 if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) mapObj = parsed;
             } catch (e) {}
         }
-        mapObj[styleKey] = num;
+
+        // (1) Đồng bộ mặc định mới của code. Chưa có snapshot (lần đầu sau bản vá) => coi như chưa ai tự chỉnh, lấy giá trị code.
+        var snapshot = null;
+        var rawSnap = translationGenreTempStoreGet(GENRE_TEMP_DEFAULT_SNAPSHOT_KEY);
+        if (rawSnap) {
+            try { snapshot = JSON.parse(rawSnap); } catch (e2) { snapshot = null; }
+        }
+        for (var k in codeDefaults) {
+            if (!codeDefaults.hasOwnProperty(k)) continue;
+            var untouched = !mapObj.hasOwnProperty(k)
+                || !snapshot
+                || (snapshot.hasOwnProperty(k) && Number(mapObj[k]) === Number(snapshot[k]));
+            if (untouched) mapObj[k] = codeDefaults[k];
+        }
+        translationGenreTempStoreSet(GENRE_TEMP_DEFAULT_SNAPSHOT_KEY, JSON.stringify(codeDefaults));
+
+        // (2)+(3) Xử lý ô chọn thể loại và ô mức temp.
+        var styleKey = String(localConfig.getItem(translationConfigKey(GENRE_TEMP_TARGET_STYLE_KEY)) || "").trim();
+        var valueKey = translationConfigKey(GENRE_TEMP_TARGET_VALUE_KEY);
+        var rawTemp = String(localConfig.getItem(valueKey) || "").trim();
+
+        if (styleKey) {
+            var last = translationGenreTempStoreGet(GENRE_TEMP_LAST_SYNC_KEY);
+            var sep = last.indexOf("|");
+            var lastStyle = sep >= 0 ? last.substring(0, sep) : "";
+            var lastValue = sep >= 0 ? last.substring(sep + 1) : "";
+            var num = parseFloat(rawTemp);
+
+            if (styleKey !== lastStyle || !rawTemp || isNaN(num)) {
+                // Đổi thể loại / ô trống / lần đầu: nạp temp hiện hành của thể loại vào ô, KHÔNG ghi ngược vào bảng.
+                var effective = mapObj.hasOwnProperty(styleKey) ? parseFloat(mapObj[styleKey]) : NaN;
+                if (isNaN(effective) && codeDefaults.hasOwnProperty(styleKey)) effective = codeDefaults[styleKey];
+                if (!isNaN(effective)) {
+                    localConfig.setItem(valueKey, String(effective));
+                    translationGenreTempStoreSet(GENRE_TEMP_LAST_SYNC_KEY, styleKey + "|" + String(effective));
+                }
+            } else if (String(num) !== lastValue) {
+                // Cùng thể loại nhưng người dùng đã sửa số => ghi vào bảng.
+                num = Math.min(2, Math.max(0, num));
+                mapObj[styleKey] = num;
+                translationGenreTempStoreSet(GENRE_TEMP_LAST_SYNC_KEY, styleKey + "|" + String(num));
+            }
+        }
+
         localConfig.setItem(mapKey, JSON.stringify(mapObj));
     } catch (e) {}
 }
