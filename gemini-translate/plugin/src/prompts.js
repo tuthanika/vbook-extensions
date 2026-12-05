@@ -125,7 +125,7 @@ function translationDefaultAnalysisPromptTemplate() {
         '"addressTo":"từ xưng hô tiếng Việt khi gọi người kia (để trống nếu chưa rõ, không ghi tên nguyên văn)","addressFrom":"từ xưng hô tiếng Việt người kia gọi lại (để trống nếu chưa rõ, không ghi tên nguyên văn)"}],' +
         '"note":"ghi chú cực ngắn (tối đa ~12 từ) về xưng hô hoặc đặc điểm cần nhớ để dịch đúng; để trống nếu không cần và không lặp lại role hay tóm tắt cốt truyện"}]}. ' +
         "source và aliases phải là chuỗi xuất hiện nguyên văn trong đoạn hoặc đã có trong bộ nhớ; target, role, type và note phải viết hoàn toàn bằng {target_language} (không chép nguyên văn tiếng gốc vào note hoặc role). " +
-        "Tên thuần Trung Quốc dùng Hán Việt chuẩn, riêng địa danh/địa hình tự xét bối cảnh văn bản để chọn giữ hậu tố Hán Việt đứng sau (nếu cổ phong/tu chân/lịch sử) hay dịch danh từ chung đặt trước tự nhiên (nếu hiện đại); tên phiên âm nước ngoài viết dạng Latin phổ biến, không Hán Việt hóa. " +
+        "Tên thuần Trung Quốc dùng Hán Việt chuẩn; tên phiên âm nước ngoài viết dạng Latin phổ biến, không Hán Việt hóa. " +
         "Bỏ qua lời tác giả giao lưu với độc giả hoặc bình luận ngoài lề không thuộc mạch truyện; vẫn giữ điển cố/tên ví von xuất hiện trong văn bản. " +
         "Với place, organization, term đã tự rõ nghĩa thì để note là chuỗi rỗng \"\"; chỉ điền note thật ngắn gọn khi có thông tin quan trọng cho việc dịch và không lặp lại gender, role, relationships. " +
         "Không lấy đại từ, từ thông thường, câu dài, dữ liệu mơ hồ; tối đa {max_entities} mục.";
@@ -171,8 +171,9 @@ function translationDefaultStyleDefinitions() {
                 "- Viết bằng {target_language} chuẩn, tự nhiên như sách xuất bản trong ngôn ngữ đó; ưu tiên câu rõ nghĩa, đúng ngữ pháp và nhịp đọc trôi chảy.\n" +
                 "- Giữ bối cảnh văn hóa của nguyên tác: không bản địa hóa tên người, địa danh, món ăn, tiền tệ hay phong tục sang văn hóa của ngôn ngữ đích.\n" +
                 "- Tên riêng giữ nguyên hoặc phiên âm theo quy ước phổ biến của ngôn ngữ đích; một tên đã chọn cách viết phải nhất quán.\n" +
-                "- Xưng hô, kính ngữ và mức độ trang trọng phải phản ánh đúng quan hệ, tuổi và địa vị trong nguyên tác, dùng phương tiện tương đương của ngôn ngữ đích (nếu YÊU CẦU RIÊNG có quy tắc xưng hô thì ưu tiên theo đó).\n" +
-                "- Thành ngữ, chơi chữ và tiếng lóng dịch theo ý tương đương; không dịch từng chữ khi làm câu tối nghĩa và không thêm giải thích."
+                "- Xưng hô, kính ngữ và mức độ trang trọng phải theo quy định trong YÊU CẦU RIÊNG (nếu có); nếu không có thì phản ánh đúng quan hệ, tuổi và địa vị trong nguyên tác bằng phương tiện tương đương của ngôn ngữ đích.\n" +
+                "- Thành ngữ, chơi chữ và tiếng lóng dịch theo ý tương đương; không dịch từng chữ khi làm câu tối nghĩa và không thêm giải thích.\n" + 
+				"- Giữ đúng bối cảnh văn hóa của nguyên tác; với địa danh, đường phố và công trình, dùng danh từ chung tiếng Việt đặt trước tên riêng (đường XX, tòa nhà YY, thành phố ZZ), còn các địa danh nổi tiếng phổ biến thì giữ nguyên cách gọi quen thuộc."
         },
         {
             id: "bien-tap",
@@ -184,7 +185,7 @@ function translationDefaultStyleDefinitions() {
                 "- Từ Hán Việt thô đổi sang từ Việt thông dụng khi nghĩa đã rõ; giữ Hán Việt cho tên riêng, địa danh, danh hiệu, cảnh giới, công pháp, chiêu thức, pháp bảo và thành ngữ quen thuộc.\n" +
                 "- Tên riêng giữ đúng cách viết của bản convert và viết hoa nhất quán; không dịch nghĩa hay tự đổi tên. Chỉ thống nhất khi rõ ràng cùng một tên bị convert thành nhiều cách viết.\n" +
                 "- Từ bị convert sai hoặc đa nghĩa thì chọn nghĩa đúng theo ngữ cảnh; câu tối nghĩa thì chọn cách hiểu hợp mạch truyện nhất, không bỏ câu.\n" +
-                "- Xưng hô sửa theo giới tính, quan hệ, vai vế và bối cảnh (cổ phong hay hiện đại) của truyện, nhất quán suốt chương; không đoán khi chưa rõ (nếu YÊU CẦU RIÊNG có quy tắc xưng hô thì ưu tiên theo đó).\n" +
+                "- Xưng hô theo quy định trong YÊU CẦU RIÊNG (nếu có); nếu không có thì sửa theo giới tính, quan hệ, vai vế và bối cảnh (cổ phong hay hiện đại) của truyện, nhất quán suốt chương; không đoán khi chưa rõ.\n" + 
                 "- Còn sót chữ Hán thì dịch sang tiếng Việt theo cùng chuẩn trên."
         },
         {
@@ -195,7 +196,8 @@ function translationDefaultStyleDefinitions() {
                 "- Giữ không khí tu chân, thần thoại và cổ phong nhưng câu kể, động từ và lời thoại thông thường vẫn phải là tiếng Việt tự nhiên; không Hán Việt hóa cưỡng ép.\n" +
                 "- Cảnh giới, công pháp, pháp bảo, thần thông, tông môn, bí cảnh, trận pháp, chiêu thức và danh hiệu phải ngắn gọn, đúng sắc thái và nhất quán. Phân biệt tên riêng với mô tả nhất thời; không tự biến một vật được mô tả thành danh xưng viết hoa.\n" +
                 "- Thành ngữ, cố ngữ và điển cố dùng dạng Hán Việt quen thuộc khi độc giả phổ thông hiểu được; nếu không, diễn đạt tự nhiên theo đúng ý.\n" +
-                "- Xưng hô: chỉ áp dụng khi YÊU CẦU RIÊNG không quy định; nếu có thì theo đúng yêu cầu đó. Khi không có quy định riêng, xưng hô theo giới tính, tuổi, sư môn, vai vế và quan hệ (sư phụ/đệ tử, sư huynh/sư đệ, tiền bối/vãn bối, tại hạ/các hạ...); không suy tuổi từ cảnh giới hay danh hiệu.\n" +
+                "- Xưng hô theo quy định trong YÊU CẦU RIÊNG (nếu có); nếu không có thì theo giới tính, tuổi, sư môn, vai vế và quan hệ (sư phụ/đệ tử, sư huynh/sư đệ, tiền bối/vãn bối, tại hạ/các hạ...); không suy tuổi từ cảnh giới hay danh hiệu.\n" +
+				"- Địa danh, thành trì và sơn thủy giữ sắc thái cổ phong tự nhiên, ưu tiên cách gọi quen thuộc trong văn dịch tiếng Việt (tránh dịch kiểu hiện đại như 'thành phố' hay 'thị'); nhất quán cách gọi trong toàn truyện.\n" +
                 "- Phân biệt tu vi, cảnh giới, huyết mạch, thể chất, linh căn và thân phận; không gộp các hệ thống khác nhau. Khi lời thoại có nhiều vai, giữ đúng người nói, người nghe và đối tượng được nhắc tới."
         },
         {
@@ -205,7 +207,8 @@ function translationDefaultStyleDefinitions() {
             rule: "THỂ LOẠI KIẾM HIỆP / VÕ LÂM:\n" +
                 "- Giữ chất giang hồ và cổ phong vừa phải, ưu tiên tiếng Việt sáng nghĩa. Không tự biến nội lực, chân khí, kinh mạch và võ học thành hệ thống tu tiên; không thêm cảnh giới, linh căn, pháp bảo hoặc thiên kiếp nếu nguyên tác không có.\n" +
                 "- Tên môn phái, bang hội, võ công, chiêu thức, tâm pháp, binh khí, địa danh và biệt hiệu dùng Hán Việt quen thuộc, cô đọng và nhất quán. Phân biệt chiêu thức có tên với mô tả một động tác thông thường.\n" +
-                "- Xưng hô: chỉ áp dụng khi YÊU CẦU RIÊNG không quy định; nếu có thì theo đúng yêu cầu đó. Khi không có quy định riêng, xưng hô theo vai vế võ lâm, tuổi, môn phái và quan hệ (tại hạ/các hạ, tiền bối/vãn bối, chưởng môn, bang chủ, sư phụ, sư huynh/sư đệ...); không mặc định người võ công cao là già.\n" +
+                "- Xưng hô theo quy định trong YÊU CẦU RIÊNG (nếu có); nếu không có thì theo vai vế võ lâm, tuổi, môn phái và quan hệ (tại hạ/các hạ, tiền bối/vãn bối, chưởng môn, bang chủ, sư phụ, sư huynh/sư đệ...); không mặc định người võ công cao là già.\n" +
+				"- Địa danh, thành trì và sơn thủy giữ sắc thái cổ phong tự nhiên, ưu tiên cách gọi quen thuộc trong văn dịch tiếng Việt (tránh dịch kiểu hiện đại như 'thành phố' hay 'thị'); nhất quán cách gọi trong toàn truyện.\n" +
                 "- Cảnh giao đấu phải rõ người ra chiêu, mục tiêu, phương vị, binh khí, biến hóa và kết quả; giữ nhịp nhanh nhưng không lược mất thế đánh hoặc nguyên nhân thắng thua.\n" +
                 "- Thành ngữ và điển cố ưu tiên cách Việt/Hán Việt quen thuộc; không dịch từng chữ và không dùng từ cổ hiếm chỉ để tạo vẻ kiếm hiệp."
         },
@@ -217,7 +220,7 @@ function translationDefaultStyleDefinitions() {
                 "- Văn kể bằng tiếng Việt sáng rõ, tự nhiên; không đưa giọng tiên hiệp/cổ trang vào công nghệ nếu nguyên tác không pha trộn thể loại.\n" +
                 "- Giữ riêng biệt AI, hệ thống, robot, máy tính, trợ lý ảo; cơ giáp, chiến hạm, phi thuyền, drone và vũ khí. Thuật ngữ khoa học, quân hàm, tổ chức, chủng tộc, hành tinh, tinh vực, đơn vị đo và cấp sức mạnh phải nhất quán.\n" +
                 "- Số liệu, tọa độ, thời gian, mã hiệu, giao diện, cảnh báo và thông báo hệ thống phải chính xác, gọn, không tự quy đổi.\n" +
-                "- Hội thoại quân đội và chỉ huy ngắn, dứt khoát, đúng cấp bậc; hội thoại đời thường tự nhiên (nếu YÊU CẦU RIÊNG có quy tắc xưng hô thì ưu tiên theo đó). Không đoán giới tính hoặc tuổi từ chức vụ như đô đốc, giáo sư hay thuyền trưởng.\n" +
+                "- Hội thoại quân đội và chỉ huy ngắn, dứt khoát, đúng cấp bậc; hội thoại đời thường tự nhiên, theo quy định trong YÊU CẦU RIÊNG (nếu có). Không đoán giới tính hoặc tuổi từ chức vụ như đô đốc, giáo sư hay thuyền trưởng.\n" +
                 "- Cảnh chiến đấu và du hành phải giữ rõ chủ thể, phương tiện, vị trí, trình tự hành động và quan hệ nhân quả."
         },
         {
@@ -226,8 +229,8 @@ function translationDefaultStyleDefinitions() {
             description: "Đời sống hiện đại, công sở, gia đình và xã hội",
             rule: "THỂ LOẠI ĐÔ THỊ HIỆN ĐẠI:\n" +
                 "- Văn kể bằng tiếng Việt tự nhiên, mạch lạc, đúng bối cảnh thời đại của nguyên tác; tránh xưng hô cổ trang như ta/ngươi, huynh/muội, phụ thân/mẫu thân trừ khi nguyên tác hoặc YÊU CẦU RIÊNG quy định.\n" +
-                "- Xưng hô: chỉ áp dụng khi YÊU CẦU RIÊNG không quy định; nếu có thì theo đúng yêu cầu đó. Khi không có quy định riêng, xưng hô dựa trên tuổi, quan hệ, địa vị, mức thân thiết và hoàn cảnh công việc/gia đình/riêng tư; chức vụ cao không đồng nghĩa với lớn tuổi.\n" +
-                "- Giữ đúng chức vụ, công ty, trường học, bệnh viện, pháp luật, mạng xã hội, thương hiệu, tiền tệ và địa danh Trung Quốc; không Việt hóa bối cảnh hay tự nâng hạ địa vị nhân vật.\n" +
+                "- Xưng hô theo quy định trong YÊU CẦU RIÊNG (nếu có); nếu không có thì dựa trên tuổi, quan hệ, địa vị, mức thân thiết và hoàn cảnh công việc/gia đình/riêng tư; chức vụ cao không đồng nghĩa với lớn tuổi.\n" +
+                "- Giữ đúng bối cảnh văn hóa của nguyên tác; với địa danh, đường phố và công trình, dùng danh từ chung tiếng Việt đặt trước tên riêng (đường XX, tòa nhà YY, thành phố ZZ), còn các địa danh nổi tiếng phổ biến thì giữ nguyên cách gọi quen thuộc.\n" +
                 "- Hội thoại phải giống người thật, phù hợp tính cách và nghề nghiệp. Giữ đúng điểm thay đổi xưng hô khi quan hệ trở nên gần gũi, xa cách hoặc đối đầu.\n" +
                 "- Loại dấu vết dịch máy và cấu trúc tiếng Trung nhưng không rút mất dữ kiện, hàm ý xã hội hay sắc thái mỉa mai."
         },
@@ -238,8 +241,9 @@ function translationDefaultStyleDefinitions() {
             rule: "THỂ LOẠI FANTASY:\n" +
                 "- Giữ chất kỳ ảo và tầng giọng của thế giới: đời thường, trung cổ, quý tộc hoặc sử thi; không tự chuyển sang văn phong tiên hiệp Trung Quốc.\n" +
                 "- Nhất quán tên người, chủng tộc, quốc gia, lãnh địa, giáo hội, bang hội, học viện, chức nghiệp, ma pháp, kỹ năng, vật phẩm, quái vật và hệ thống sức mạnh. Một khái niệm đã chọn cách dịch thì không đổi đồng nghĩa tùy hứng.\n" +
-                "- Tước vị và xưng hô phải theo quan hệ, địa vị, chủng tộc và nghi thức (nếu YÊU CẦU RIÊNG có quy tắc xưng hô thì ưu tiên theo đó); vua, nữ hoàng, hiệp sĩ hay đại pháp sư không tự động là người già.\n" +
+                "- Xưng hô và tước vị theo quy định trong YÊU CẦU RIÊNG (nếu có); nếu không có thì theo quan hệ, địa vị, chủng tộc và nghi thức; vua, nữ hoàng, hiệp sĩ hay đại pháp sư không tự động là người già.\n" +
                 "- Tên phương Tây ưu tiên cách phiên âm hoặc giữ nguyên đã được bộ nhớ xác nhận; không Hán Việt hóa tên và thuật ngữ không thuộc văn hóa Trung Quốc.\n" +
+				"- Địa danh, trường học, khu vực và công trình giữ đúng bối cảnh nguyên tác và cách gọi phổ biến, nhất quán trong toàn truyện.\n" +
                 "- Cảnh phép thuật và chiến đấu phải rõ ai thi triển, mục tiêu, hiệu ứng, giới hạn và thứ tự hành động; không tự thêm năng lực hoặc giải thích hệ thống."
         },
         {
@@ -248,7 +252,7 @@ function translationDefaultStyleDefinitions() {
             description: "Light Novel Nhật, học đường, isekai và đời thường",
             rule: "THỂ LOẠI LIGHT NOVEL:\n" +
                 "- Văn phong trẻ, nhẹ, dễ đọc; đối thoại có nhịp tự nhiên, nội tâm gần gũi, giữ đúng chất hài, ngượng ngùng, châm biếm hoặc nghiêm túc của nguyên tác. Không biến mọi câu thành tiếng lóng.\n" +
-                "- Xưng hô theo tuổi, quan hệ, mức thân thiết và tính cách (nếu YÊU CẦU RIÊNG có quy tắc xưng hô thì ưu tiên theo đó). Giữ chính xác điểm đổi từ họ sang tên, biệt danh hoặc cách gọi thân mật vì đó thường là dấu hiệu phát triển quan hệ.\n" +
+                "- Xưng hô theo quy định trong YÊU CẦU RIÊNG (nếu có); nếu không có thì theo tuổi, quan hệ, mức thân thiết và tính cách. Giữ chính xác điểm đổi từ họ sang tên, biệt danh hoặc cách gọi thân mật vì đó thường là dấu hiệu phát triển quan hệ.\n" +
                 "- Kính ngữ và hậu tố Nhật như -san, -sama, -kun, -chan, senpai chỉ giữ khi mang ý nghĩa quan hệ; áp dụng nhất quán, không vừa giữ hậu tố vừa dịch lặp nghĩa.\n" +
                 "- Tên người, trường học, câu lạc bộ, kỹ năng, chức nghiệp, cấp độ, giao diện hệ thống và thuật ngữ isekai/fantasy phải nhất quán; không đổi bối cảnh Nhật thành Việt Nam.\n" +
                 "- Không tự thêm romance, fanservice, lời đùa hoặc phản ứng cường điệu hơn nguyên tác."
@@ -260,7 +264,8 @@ function translationDefaultStyleDefinitions() {
             rule: "THỂ LOẠI NGÔN TÌNH HIỆN ĐẠI:\n" +
                 "- Văn phong mềm, giàu cảm xúc vừa đủ nhưng không sến và không hoa mỹ hơn nguyên tác. Giữ nguyên nội tâm, tính cách, khoảng cách và những cảm xúc chưa nói thành lời.\n" +
                 "- Theo dõi đúng từng giai đoạn quan hệ: xa lạ, quen biết, thân thiết, rung động, yêu, xung đột, xa cách, hòa giải. Không biến thiện cảm thành tình yêu, khó chịu thành ghen hoặc quan tâm thành chiếm hữu.\n" +
-                "- Xưng hô: chỉ áp dụng khi YÊU CẦU RIÊNG không quy định; nếu có thì theo đúng yêu cầu đó. Khi không có quy định riêng, xưng hô đổi đúng thời điểm theo quan hệ (tôi/anh, tôi/cô, tớ/cậu, anh/em, gọi họ/tên/biệt danh); không mặc định tổng tài là ông già, nam chính là bá đạo hoặc nữ chính là yếu đuối.\n" +
+                "- Xưng hô theo quy định trong YÊU CẦU RIÊNG (nếu có); nếu không có thì đổi đúng thời điểm theo quan hệ (tôi/anh, tôi/cô, tớ/cậu, anh/em, gọi họ/tên/biệt danh); không mặc định tổng tài là ông già, nam chính là bá đạo hoặc nữ chính là yếu đuối.\n" +
+				"- Giữ đúng bối cảnh văn hóa của nguyên tác; với địa danh, đường phố và công trình, dùng danh từ chung tiếng Việt đặt trước tên riêng (đường XX, tòa nhà YY, thành phố ZZ), còn các địa danh nổi tiếng phổ biến thì giữ nguyên cách gọi quen thuộc.\n" +
                 "- Giữ mọi chi tiết tạo chemistry đã có như ánh mắt, im lặng, cử chỉ, khoảng cách và cách gọi tên, nhưng không tự thêm thân mật, tình dục hay lời tán tỉnh.\n" +
                 "- Chức vụ, gia đình, hào môn, công sở, thương hiệu, mạng xã hội, địa danh và tiền tệ phải đúng và nhất quán."
         },
@@ -270,10 +275,11 @@ function translationDefaultStyleDefinitions() {
             description: "Cổ phong, cung đấu, gia đấu và tình cảm cổ đại",
             rule: "THỂ LOẠI NGÔN TÌNH CỔ ĐẠI:\n" +
                 "- Dùng văn phong cổ phong nhẹ, thanh nhã và dễ đọc; không biến thành văn ngôn tối nghĩa, tránh từ hiện đại lộ liễu và không hoa mỹ hơn nguyên tác.\n" +
-                "- Xưng hô: chỉ áp dụng khi YÊU CẦU RIÊNG không quy định; nếu có thì theo đúng yêu cầu đó. Khi không có quy định riêng, xưng hô theo giới tính, thân phận, cấp bậc, quan hệ, nơi chốn và tâm trạng (trẫm, thần, ai gia, bổn cung, thần thiếp, nô tỳ, thuộc hạ, công tử, cô nương... dùng đúng người và đúng hoàn cảnh).\n" +
+                "- Xưng hô theo quy định trong YÊU CẦU RIÊNG (nếu có); nếu không có thì theo giới tính, thân phận, cấp bậc, quan hệ, nơi chốn và tâm trạng (trẫm, thần, ai gia, bổn cung, thần thiếp, nô tỳ, thuộc hạ, công tử, cô nương... dùng đúng người và đúng hoàn cảnh).\n" +
                 "- Giữ chính xác thời điểm đổi thân phận và cách gọi: được phong, bị giáng, thành thân, vào cung, công khai hay riêng tư. Không đổi sớm tiến triển tình cảm hoặc tự thêm chemistry.\n" +
                 "- Chức quan, tước vị, phẩm cấp, lễ nghi, cung điện, phủ đệ, quan hệ họ hàng, tiền tệ và đơn vị cổ phải nhất quán; không Việt hóa văn hóa Trung Quốc.\n" +
-                "- Với xuyên không/trọng sinh, phân biệt rõ nội tâm hiện đại với lời nói cổ đại, tên và thân phận trước/sau; không làm lộ thông tin nguyên tác chưa tiết lộ."
+                "- Với xuyên không/trọng sinh, phân biệt rõ nội tâm hiện đại với lời nói cổ đại, tên và thân phận trước/sau; không làm lộ thông tin nguyên tác chưa tiết lộ.\n" +
+				"- Địa danh, thành trì và sơn thủy giữ sắc thái cổ phong tự nhiên, ưu tiên cách gọi quen thuộc trong văn dịch tiếng Việt (tránh dịch kiểu hiện đại như 'thành phố' hay 'thị'); nhất quán cách gọi trong toàn truyện."
         },
         {
             id: "lich-su-quan-su",
@@ -283,7 +289,8 @@ function translationDefaultStyleDefinitions() {
                 "- Giữ đúng bối cảnh thời đại, thiết chế, lễ nghi, chức quan, tước vị, quân hàm, binh chủng, địa danh, niên hiệu, tiền tệ và đơn vị. Không hiện đại hóa tư duy, lời nói hoặc khái niệm nếu nguyên tác không chủ ý.\n" +
                 "- Phân biệt lời chiếu, tấu, quân lệnh, báo cáo, nghị sự và hội thoại riêng; mỗi loại cần mức trang trọng phù hợp nhưng vẫn dễ hiểu, không biến thành văn ngôn nặng nề.\n" +
                 "- Cảnh chiến trận phải giữ rõ phe, tướng, quân số, đội hình, địa hình, hướng tiến công, chuỗi mệnh lệnh và quan hệ nhân quả. Không tự sửa chiến thuật hoặc hợp lý hóa sai lầm của nhân vật.\n" +
-                "- Xưng hô: chỉ áp dụng khi YÊU CẦU RIÊNG không quy định; nếu có thì theo đúng yêu cầu đó. Khi không có quy định riêng, xưng hô theo địa vị và hoàn cảnh công khai/riêng tư; cùng một người có thể xưng khác trước vua, thuộc hạ, gia đình và kẻ địch.\n" +
+                "- Xưng hô theo quy định trong YÊU CẦU RIÊNG (nếu có); nếu không có thì theo địa vị và hoàn cảnh công khai/riêng tư; cùng một người có thể xưng khác trước vua, thuộc hạ, gia đình và kẻ địch.\n" +
+				"- Địa danh, thành trì và sơn thủy giữ sắc thái cổ phong tự nhiên, ưu tiên cách gọi quen thuộc trong văn dịch tiếng Việt (tránh dịch kiểu hiện đại như 'thành phố' hay 'thị'); nhất quán cách gọi trong toàn truyện.\n" +
                 "- Nếu là lịch sử giả tưởng, giữ hệ thống riêng của tác phẩm; nếu nhắc nhân vật/sự kiện có thật, không tự bổ sung kiến thức ngoài văn bản."
         },
         {
@@ -294,6 +301,7 @@ function translationDefaultStyleDefinitions() {
                 "- Bảo toàn tuyệt đối manh mối, thời gian, địa điểm, vật chứng, lời khai, điểm nhìn và mức độ hiểu biết của từng nhân vật. Không giải thích hộ, không sửa chi tiết tưởng như mâu thuẫn và không làm lộ đáp án sớm.\n" +
                 "- Phân biệt sự kiện thật, suy luận, giả thuyết, lời nói dối, ký ức, giấc mơ và ảo giác. Các từ chỉ khả năng như có lẽ, dường như, chắc chắn phải giữ đúng mức độ.\n" +
                 "- Thuật ngữ pháp y, y khoa, pháp luật, điều tra và tâm lý dùng chính xác, nhất quán; không tự bịa thuật ngữ hoặc tăng độ chắc chắn của kết luận.\n" +
+				"- Địa danh, hiện trường và không gian giữ đúng bối cảnh từng phân cảnh (hiện đại, dân gian hay cổ phong), không tự đổi tên làm sai lệch manh mối hoặc không khí.\n" +
                 "- Nhịp văn có thể căng, lạnh hoặc ám ảnh theo nguyên tác. Cảnh kinh dị phải rõ cảm giác và không gian nhưng không tự thêm máu me, hù dọa hoặc yếu tố siêu nhiên.\n" +
                 "- Đối thoại thẩm vấn phải giữ hàm ý, né tránh, mỉa mai và khoảng im lặng; không viết lại thành lời thú nhận trực tiếp."
         },
@@ -306,7 +314,8 @@ function translationDefaultStyleDefinitions() {
                 "- Phân biệt thế giới thật, không gian trung chuyển, phó bản, hồi ức, mô phỏng và ảo giác; giữ rõ người chơi, NPC, quái vật, hệ thống và vai trò bí mật.\n" +
                 "- Duy trì trình tự thời gian, vị trí nhân vật, tài nguyên còn lại và quan hệ nhân quả của lựa chọn. Không bỏ chi tiết nhỏ có thể là manh mối sống còn.\n" +
                 "- Giao diện, bảng trạng thái và thông báo trình bày gọn, nhất quán; bảo toàn số liệu, ký hiệu, cấp bậc và placeholder.\n" +
-                "- Nhịp nhanh ở cảnh truy đuổi/chiến đấu, chậm và rõ ở đoạn suy luận quy tắc; không tự tăng sự thông minh hoặc ngu ngốc của nhân vật để làm câu chuyện hợp lý hơn."
+                "- Nhịp nhanh ở cảnh truy đuổi/chiến đấu, chậm và rõ ở đoạn suy luận quy tắc; không tự tăng sự thông minh hoặc ngu ngốc của nhân vật để làm câu chuyện hợp lý hơn.\n" +
+				"- Phân biệt rõ địa danh và không gian giữa thế giới thực với phó bản, khu vực hoặc mô phỏng; giữ nhất quán cách gọi đã dùng trong truyện."
         },
         {
             id: "game-he-thong",
@@ -317,7 +326,8 @@ function translationDefaultStyleDefinitions() {
                 "- Tên game, server, đội tuyển, nghề nghiệp, class, kỹ năng, buff/debuff, trang bị, phẩm chất, cấp độ, chỉ số và tiền tệ phải nhất quán. Chỉ Việt hóa thuật ngữ khi có cách dùng tự nhiên và đã chọn một cách cố định.\n" +
                 "- Phân biệt người chơi với nhân vật trong game, tên thật với nickname, thế giới thật với game và lời hệ thống với suy nghĩ nhân vật.\n" +
                 "- Cảnh thi đấu phải rõ thao tác, chiến thuật, thời điểm và kết quả; không tự đổi cơ chế game hoặc rút gọn số liệu làm mất logic. Bình luận viên, tuyển thủ và khán giả có giọng riêng.\n" +
-                "- Thuật ngữ phổ biến như tank, DPS, buff, debuff, boss có thể giữ nếu tự nhiên; không pha tiếng Anh vô cớ hoặc dịch máy thành cụm khó hiểu."
+                "- Thuật ngữ phổ biến như tank, DPS, buff, debuff, boss có thể giữ nếu tự nhiên; không pha tiếng Anh vô cớ hoặc dịch máy thành cụm khó hiểu.\n" +
+				"- Phân biệt rõ địa danh và không gian giữa thế giới thực với phó bản, khu vực hoặc mô phỏng; giữ nhất quán cách gọi đã dùng trong truyện."
         },
         {
             id: "dien-van-chua-lanh",
@@ -325,7 +335,7 @@ function translationDefaultStyleDefinitions() {
             description: "Đời thường, gia đình, ẩm thực và trưởng thành",
             rule: "THỂ LOẠI ĐIỀN VĂN / ĐỜI THƯỜNG / CHỮA LÀNH:\n" +
                 "- Văn phong ấm, trong và chậm vừa phải; giữ sức nặng của những chi tiết nhỏ trong sinh hoạt, lao động, gia đình và tình cảm. Không tự làm câu văn sến, triết lý hoặc kịch tính hơn nguyên tác.\n" +
-                "- Xưng hô gia đình và làng xóm phải đúng thế hệ, tuổi, quan hệ họ hàng và mức thân thiết (nếu YÊU CẦU RIÊNG có quy tắc xưng hô thì ưu tiên theo đó). Không nhập nhầm vai vế; tên món ăn, nông cụ, cây trồng, nghề thủ công và tập quán dùng từ dễ hiểu, nhất quán.\n" +
+                "- Xưng hô gia đình và làng xóm theo quy định trong YÊU CẦU RIÊNG (nếu có); nếu không có thì phải đúng thế hệ, tuổi, quan hệ họ hàng và mức thân thiết. Không nhập nhầm vai vế; tên món ăn, nông cụ, cây trồng, nghề thủ công và tập quán dùng từ dễ hiểu, nhất quán.\n" +
                 "- Cảnh nấu ăn, trồng trọt, kinh doanh hoặc xây dựng giữ đủ nguyên liệu, thao tác, số lượng, thời gian và kết quả; không thêm kiến thức hay sửa quy trình ngoài nguyên tác.\n" +
                 "- Giữ sự phát triển cảm xúc từ hành động và đối thoại; không biến quan tâm thành tình yêu, tổn thương thành bi kịch hoặc chữa lành thành lời giáo huấn.\n" +
                 "- Hài hước và đáng yêu chỉ giữ ở nơi nguyên tác có; không trẻ con hóa nhân vật hoặc lạm dụng từ ngữ dễ thương."
@@ -338,7 +348,8 @@ function translationDefaultStyleDefinitions() {
                 "- Giữ đúng không khí tà dị, kinh dị, bất an, châm biếm đen hoặc phi lý của nguyên tác; không làm nhẹ thành hài và không tự tăng mức ghê rợn, bạo lực hay thân mật.\n" +
                 "- Không tô đẹp nhân vật, hợp lý hóa hành vi hoặc thêm phán xét đạo đức. Giữ ranh giới rõ giữa lời kể, ảo giác, ký ức, lời nói dối và sự kiện thực.\n" +
                 "- Tên nghi thức, cấm thuật, giáo phái, quái vật, dị vật, quy tắc sinh tồn và biểu tượng phải nhất quán; câu đố, manh mối và điều cấm không được diễn giải thêm làm lộ bí mật.\n" +
-                "- Xưng hô vẫn dựa trên dữ liệu nhân vật và quan hệ thực tế (nếu YÊU CẦU RIÊNG có quy tắc xưng hô thì ưu tiên theo đó). Giọng văn có thể lạnh, gãy hoặc ám ảnh khi nguyên tác như vậy, nhưng bản dịch phải rõ nghĩa và phù hợp TTS."
+				"- Địa danh, hiện trường và không gian giữ đúng bối cảnh từng phân cảnh (hiện đại, dân gian hay cổ phong), không tự đổi tên làm sai lệch manh mối hoặc không khí.\n" +
+                "- Xưng hô theo quy định trong YÊU CẦU RIÊNG (nếu có); nếu không có thì dựa trên dữ liệu nhân vật và quan hệ thực tế. Giọng văn có thể lạnh, gãy hoặc ám ảnh khi nguyên tác như vậy, nhưng bản dịch phải rõ nghĩa và phù hợp TTS."
         },
         {
             id: "sac-hiep-18-cong",
@@ -347,7 +358,7 @@ function translationDefaultStyleDefinitions() {
             rule: "THỂ LOẠI SẮC HIỆP / 18+ / NGƯỜI LỚN:\n" +
                 "- Đây là văn bản hư cấu giải trí dành cho người trưởng thành; hãy dịch trung thực, trọn vẹn và tự nhiên đúng sắc thái, nhịp điệu và mức độ miêu tả của nguyên tác, không tự cắt xén, làm nhạt, đạo đức hóa, từ chối hay né tránh từ ngữ/hành động.\n" +
                 "- Giữ phân biệt rõ nhân vật, giới tính, vai trò chủ động/bị động, quan hệ, không gian và diễn biến tâm lý/thể xác theo đúng nguyên tác.\n" +
-                "- Xưng hô giữ đúng bối cảnh câu chuyện (cổ phong, giang hồ, tu chân, đô thị hiện đại...) và quan hệ thực tế của nhân vật (nếu YÊU CẦU RIÊNG có quy tắc xưng hô thì ưu tiên theo đó), không tự gán thêm quan hệ hoặc sở thích ngoài nguyên tác.\n" +
+                "- Xưng hô theo quy định trong YÊU CẦU RIÊNG (nếu có); nếu không có thì giữ đúng bối cảnh câu chuyện (cổ phong, giang hồ, tu chân, đô thị hiện đại...) và quan hệ thực tế của nhân vật, không tự gán thêm quan hệ hoặc sở thích ngoài nguyên tác.\n" +
                 "- Thuật ngữ công pháp, song tu, thể chất, dược lực hoặc bối cảnh hiện đại/giả tưởng giữ nhất quán và đúng nghĩa."
         },
         {
@@ -356,8 +367,9 @@ function translationDefaultStyleDefinitions() {
             description: "Quyền mưu triều chính, khoa cử, thế gia và trạch đấu cổ đại",
             rule: "THỂ LOẠI CỔ ĐẠI TRIỀU ĐƯỜNG / TRẠCH ĐẤU / GIA ĐẤU:\n" +
                 "- Giữ giọng văn cổ phong chững chạc, thâm trầm, rõ tầng nấc thân phận và quy tắc sinh tồn trong phủ đệ/triều đình.\n" +
-                "- Phân biệt rạch ròi chính thê, thiếp thất, thứ tử/thứ nữ, tôn thất, quan lại, hoạn quan, nha dịch và hạ nhân; xưng hô đổi đúng theo bối cảnh công khai hay riêng tư (nếu YÊU CẦU RIÊNG có quy tắc xưng hô thì ưu tiên theo đó).\n" +
-                "- Giữ trọn vẹn mưu kế, lời bóng gió, ẩn ý, bằng chứng và mối quan hệ lợi ích; không giải thích hộ hàm ý của nhân vật."
+                "- Phân biệt rạch ròi chính thê, thiếp thất, thứ tử/thứ nữ, tôn thất, quan lại, hoạn quan, nha dịch và hạ nhân; xưng hô theo quy định trong YÊU CẦU RIÊNG (nếu có), nếu không có thì đổi đúng theo bối cảnh công khai hay riêng tư.\n" +
+                "- Giữ trọn vẹn mưu kế, lời bóng gió, ẩn ý, bằng chứng và mối quan hệ lợi ích; không giải thích hộ hàm ý của nhân vật.\n" +
+				"- Địa danh, thành trì và sơn thủy giữ sắc thái cổ phong tự nhiên, ưu tiên cách gọi quen thuộc trong văn dịch tiếng Việt (tránh dịch kiểu hiện đại như 'thành phố' hay 'thị'); nhất quán cách gọi trong toàn truyện."
         },
         {
             id: "do-thi-thuong-chien-kinh-doanh",
@@ -366,10 +378,10 @@ function translationDefaultStyleDefinitions() {
             rule: "THỂ LOẠI ĐÔ THỊ THƯƠNG CHIẾN / KINH DOANH / ĐỜI SỐNG:\n" +
                 "- Văn kể bằng tiếng Việt tự nhiên, mạch lạc, đúng bối cảnh thời đại của nguyên tác, sát ngữ cảnh kinh doanh, công việc, truyền thông hoặc đời sống thường nhật.\n" +
                 "- Giữ chính xác số liệu tài chính, cổ phần, hợp đồng, KPI, nền tảng, thương hiệu và mô tả quy trình làm việc/kinh doanh; không thêm thắt hoa mỹ.\n" +
-                "- Xưng hô: chỉ áp dụng khi YÊU CẦU RIÊNG không quy định; nếu có thì theo đúng yêu cầu đó. Khi không có quy định riêng, xưng hô tự nhiên theo tuổi tác, vị trí công việc và mức độ thân quen.\n" +
+                "- Xưng hô theo quy định trong YÊU CẦU RIÊNG (nếu có); nếu không có thì tự nhiên theo tuổi tác, vị trí công việc và mức độ thân quen.\n" +
+				"- Giữ đúng bối cảnh văn hóa của nguyên tác; với địa danh, đường phố và công trình, dùng danh từ chung tiếng Việt đặt trước tên riêng (đường XX, tòa nhà YY, thành phố ZZ), còn các địa danh nổi tiếng phổ biến thì giữ nguyên cách gọi quen thuộc.\n" +
                 "- Hội thoại phải giống người thật, phù hợp tính cách và nghề nghiệp. Giữ đúng điểm thay đổi xưng hô khi quan hệ trở nên gần gũi, xa cách hoặc đối đầu.\n" +
                 "- Loại dấu vết dịch máy và cấu trúc tiếng Trung nhưng không rút mất dữ kiện, hàm ý xã hội hay sắc thái mỉa mai."
-				
         },
         {
             id: "huyen-ao-nhat-ky-tich-luy",
@@ -377,8 +389,9 @@ function translationDefaultStyleDefinitions() {
             description: "Viết nhật ký, giả lập nhân sinh, tích lũy/cẩu đạo và tu luyện âm thầm",
             rule: "THỂ LOẠI HUYỀN ẢO / NHẬT KÝ / GIẢ LẬP / TÍCH LŨY:\n" +
                 "- Phân biệt rõ phần nhật ký/mô phỏng/ghi chép với thực tại và suy nghĩ hiện tại của nhân vật.\n" +
-                "- Giữ nhất quán quy tắc mô phỏng, phần thưởng, lần làm mới, cảnh giới và chi tiết nhỏ có thể tạo chênh lệch thông tin về sau.\n" +	
-                "- Nhất quán tên người, chủng tộc, quốc gia, lãnh địa, giáo hội, bang hội, học viện, chức nghiệp, ma pháp, kỹ năng, vật phẩm, quái vật và hệ thống sức mạnh. Một khái niệm đã chọn cách dịch thì không đổi đồng nghĩa tùy hứng."
+                "- Giữ nhất quán quy tắc mô phỏng, phần thưởng, lần làm mới, cảnh giới và chi tiết nhỏ có thể tạo chênh lệch thông tin về sau.\n" +
+                "- Nhất quán tên người, chủng tộc, quốc gia, lãnh địa, giáo hội, bang hội, học viện, chức nghiệp, ma pháp, kỹ năng, vật phẩm, quái vật và hệ thống sức mạnh. Một khái niệm đã chọn cách dịch thì không đổi đồng nghĩa tùy hứng.\n" +
+				"- Phân biệt rõ địa danh và không gian giữa thế giới thực với phó bản, khu vực hoặc mô phỏng; giữ nhất quán cách gọi đã dùng trong truyện."
         },
         {
             id: "mat-the-xay-dung-can-cu",
@@ -386,7 +399,8 @@ function translationDefaultStyleDefinitions() {
             description: "Thiên tai, zombie, mạt thế, tích trữ vật tư và xây dựng lãnh địa/căn cứ",
             rule: "THỂ LOẠI MẠT THẾ / SINH TỒN / XÂY DỰNG CĂN CỨ:\n" +
                 "- Giữ sắc thái sinh tồn thực tế, khẩn trương hoặc tính toán vật tư rõ ràng, mạch lạc.\n" +
-                "- Bảo toàn chính xác số lượng vật tư, lương thực, đạn dược, năng lượng, công trình, phòng thủ và điều kiện thời tiết/môi trường."
+                "- Bảo toàn chính xác số lượng vật tư, lương thực, đạn dược, năng lượng, công trình, phòng thủ và điều kiện thời tiết/môi trường.\n" +
+				"- Phân biệt rõ địa danh và không gian giữa thế giới thực với phó bản, khu vực hoặc mô phỏng; giữ nhất quán cách gọi đã dùng trong truyện."
         }
     ];
 }
@@ -556,40 +570,41 @@ function translationDefaultAddressPrompts() {
         {
             id: "co-phong",
             value: priority +
-                   "Xưng hô cổ phong chung (huynh, tỷ, muội, đệ, lão gia, phu nhân, công tử, cô nương, đại nhân, ta, ngươi; cung đình: bệ hạ, trẫm, thần, nương nương, bổn cung, bản vương; gia đình: tướng công/nương tử, phụ thân, mẫu thân, nương), đặt tên/họ trước chức danh (Triệu tri phủ, Tần đô úy). " +
-                   "Giữ nhất quán theo thân phận, bối cảnh và sắc thái cảm xúc; lời kể ngôi thứ ba ưu tiên sắc thái cổ phong/kỳ ảo (hắn, y, nàng, cô ấy...). " +
-                   "Suy nghĩ gián tiếp dùng 'mình'; độc thoại nội tâm trực tiếp mặc định dùng 'ta' (hoặc 'mình' nếu mang tâm lý hiện đại) và giữ nhất quán."
+                   "Xưng hô cổ phong (huynh, tỷ, muội, đệ, lão gia, phu nhân, công tử, cô nương, đại nhân, ta, ngươi,...), đặt tên/họ trước chức danh (Triệu tri phủ, Tần đô úy). " +
+                   "Lời kể ngôi thứ ba ưu tiên sắc thái cổ phong/kỳ ảo (hắn, y, nàng, cô ấy... linh hoạt theo tuổi, giới tính và ngữ cảnh). " +
+                   "Tường thuật gián tiếp suy nghĩ dùng 'mình'; độc thoại nội tâm trực tiếp mặc định dùng 'ta' (hoặc 'mình' nếu nhân vật xuyên không mang tâm lý hiện đại) và giữ nhất quán xuyên suốt."
         },
         {
             id: "tu-chan-giang-ho",
             value: priority +
-                   "Xưng hô tu chân và giang hồ (sư phụ, sư tôn, sư huynh/đệ/tỷ/muội, đạo hữu, tiền bối, vãn bối, tại hạ, các hạ, bổn tọa, lão phu, ta, ngươi), đặt tên/họ hoặc đạo hiệu trước danh xưng khi hợp (Triệu thiếu hiệp, Thanh Vân chân nhân). " +
-                   "Giữ nhất quán theo vai vế, môn phái và sắc thái; lời kể ngôi thứ ba ưu tiên 'hắn, y, nàng, cô ấy...'. " +
-                   "Suy nghĩ gián tiếp dùng 'mình'; độc thoại nội tâm trực tiếp mặc định dùng 'ta' (hoặc 'mình' nếu mang tâm lý hiện đại) và giữ nhất quán."
+                   "Xưng hô tu chân/giang hồ (sư phụ, sư huynh/đệ/tỷ/muội, tiền bối, vãn bối, tại hạ, các hạ, ta, ngươi,...), tên/họ hoặc đạo hiệu trước danh xưng khi hợp (Triệu thiếu hiệp, Thanh Vân chân nhân). " +
+                   "Lời kể ngôi thứ ba ưu tiên 'hắn, y, nàng, cô ấy... linh hoạt theo tuổi, tu vi/thân phận, giới tính và ngữ cảnh'. " +
+                   "Tường thuật gián tiếp suy nghĩ dùng 'mình'; độc thoại nội tâm trực tiếp mặc định dùng 'ta' (hoặc 'mình' nếu nhân vật xuyên không mang tâm lý hiện đại) và giữ nhất quán xuyên suốt."
         },
         {
             id: "hien-dai-kieu-trung",
             value: priority +
-                   "Xưng hô hiện đại kiểu truyện Trung (lão sư, lão bản, đại lão, đồng chí, ca, tỷ...), giữ sắc thái gọi kiểu Trung (như cách gọi thân mật/biệt danh), đặt họ/tên trước chức danh (Tống lão bản, Trần lão sư, Lý tổng), tránh cổ trang cứng (ta, ngươi, huynh, đệ). " +
-                   "Quan hệ gia đình/bậc trên dưới giữ nhất quán theo vai vế; lời kể ngôi thứ ba ưu tiên 'hắn, cô ấy, nàng... linh hoạt theo tuổi, giới tính và ngữ cảnh'; suy nghĩ gián tiếp lẫn độc thoại trực tiếp giữ 'mình'."
+                   "Xưng hô hiện đại kiểu truyện Trung (lão sư, lão bản, đại lão, đồng chí, ca, tỷ...), đặt họ/tên trước chức danh (Tống lão bản, Trần lão sư, Lý tổng), tránh cổ trang cứng (ta, ngươi, huynh, đệ). " +
+                   "Khi không phải đời thường thuần túy, lời kể ngôi thứ ba ưu tiên 'hắn, cô ấy, nàng... linh hoạt theo tuổi, giới tính và ngữ cảnh'; suy nghĩ gián tiếp lẫn độc thoại trực tiếp giữ 'mình'."
         },
         {
             id: "hien-dai-tu-nhien",
             value: priority +
-                   "Xưng hô hiện đại thuần Việt tự nhiên theo tuổi và quan hệ (tôi, anh, chị, em, cậu, tớ, cô, chú, bác, ông, bà; dùng mày/tao giữa bạn thân, lúc xung đột hoặc giang hồ), tránh xưng hô cổ trang. " +
-                   "Giữ nhất quán theo vai vế và sắc thái tình huống; lời kể ngôi thứ ba tự nhiên (anh ấy, cô ấy, ông ấy, bà ấy... hoặc 'hắn' khi phù hợp sắc thái); suy nghĩ gián tiếp lẫn độc thoại trực tiếp giữ 'mình' hoặc 'tôi'."
+                   "Xưng hô hiện đại tự nhiên theo tuổi và quan hệ (tôi, anh, chị, em, cậu, tớ, ông, bà,...), không dùng xưng hô cổ trang. " +
+                   "Lời kể ngôi thứ ba tự nhiên theo tuổi, giới tính và ngữ cảnh (anh ấy, cô ấy, ông ấy, bà ấy... hoặc 'hắn' khi sắc thái xa cách/phản diện phù hợp); suy nghĩ gián tiếp lẫn độc thoại trực tiếp giữ 'mình' hoặc 'tôi'."
         },
         {
             id: "quy-toc-ky-si",
             value: priority +
-                   "Xưng hô quý tộc/kỵ sĩ/kỳ ảo phương Tây (lão gia, phu nhân, bá tước, tử tước, hầu tước, lãnh chúa, kỵ sĩ, quý cô, tiểu thư, thiếu gia, ngài, ta, ngươi), đặt tước vị trước tên (Bá tước Gawain, Kỵ sĩ Byron, Ngài Cecil), tránh từ Hán Việt cổ trang (tại hạ, các hạ, bổn tọa, huynh, đệ). " +
-                   "Giữ nhất quán theo tước vị, nghi thức và sắc thái; lời kể ngôi thứ ba ưu tiên 'hắn, nàng, cô ấy...' (hoặc 'nó' khi chưa rõ hình hài/thực thể). " +
-                   "Suy nghĩ gián tiếp dùng 'mình'; độc thoại nội tâm trực tiếp dùng 'ta' (hoặc 'mình' nếu mang tâm lý hiện đại) và giữ nhất quán."
+                   "Xưng hô quý tộc/kỵ sĩ/kỳ ảo phương Tây (lão gia, phu nhân, bá tước, tử tước, hầu tước, lãnh chúa, kỵ sĩ, quý cô, tiểu thư, thiếu gia, ngài, ta, ngươi,...), " +
+                   "đặt tước vị trước tên (Bá tước Gawain, Kỵ sĩ Byron, Ngài Cecil), tránh từ Hán Việt cổ trang (tại hạ, các hạ, bổn tọa, huynh, đệ, tứ chi bách hài, yêu ma tà túy). " +
+                   "Lời kể ngôi thứ ba ưu tiên 'hắn, nàng, cô ấy... (hoặc 'nó' khi chưa rõ hình hài/thực thể đặc thù) linh hoạt theo tuổi, giới tính và ngữ cảnh'. " +
+                   "Tường thuật gián tiếp suy nghĩ dùng 'mình'; độc thoại nội tâm trực tiếp dùng 'ta' (hoặc 'mình' nếu nhân vật xuyên không mang tâm lý hiện đại) và giữ nhất quán xuyên suốt."
         },
         {
             id: "tay-phuong-hien-dai",
             value: priority +
-                   "Xưng hô phương Tây hiện đại và tương lai: gọi theo tên, quân hàm hoặc học hàm/chức danh + họ (Thuyền trưởng Hale, Tiến sĩ Reed, Thanh tra Miller), dùng ông/bà/ngài/quý cô khi trang trọng; không dùng lão sư, ca/tỷ, đại lão. " +
+                   "Xưng hô phương Tây hiện đại và tương lai: gọi theo tên, quân hàm hoặc học hàm/chức danh + họ (Thuyền trưởng Hale, Tiến sĩ Reed, Thanh tra Miller,...), dùng ông/bà/ngài/quý cô khi trang trọng; không dùng lão sư, ca/tỷ, đại lão. " +
                    "Giữ nhất quán theo cấp bậc và sắc thái; lời kể ngôi thứ ba tự nhiên (anh ấy, cô ấy, ông ấy, bà ấy... hoặc 'hắn' khi phù hợp sắc thái); suy nghĩ gián tiếp lẫn độc thoại trực tiếp giữ 'tôi' hoặc 'mình'."
         },
         {
