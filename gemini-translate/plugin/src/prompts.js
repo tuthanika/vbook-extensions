@@ -557,53 +557,52 @@ function translationDefaultAddressPrompts() {
             id: "co-phong",
             value: priority +
                    "Xưng hô cổ phong chung (huynh, tỷ, muội, đệ, lão gia, phu nhân, công tử, cô nương, đại nhân, ta, ngươi; cung đình: bệ hạ, trẫm, thần, nương nương, bổn cung, bản vương; gia đình: tướng công/nương tử, phụ thân, mẫu thân, nương), đặt tên/họ trước chức danh (Triệu tri phủ, Tần đô úy). " +
-                   "Lời kể ngôi thứ ba ưu tiên sắc thái cổ phong/kỳ ảo (hắn, y, nàng, cô ấy... linh hoạt theo tuổi, giới tính và ngữ cảnh). " +
-                   "Tường thuật gián tiếp suy nghĩ dùng 'mình'; độc thoại nội tâm trực tiếp mặc định dùng 'ta' (hoặc 'mình' nếu nhân vật xuyên không mang tâm lý hiện đại) và giữ nhất quán xuyên suốt."
+                   "Giữ nhất quán theo thân phận, bối cảnh và sắc thái cảm xúc; lời kể ngôi thứ ba ưu tiên sắc thái cổ phong/kỳ ảo (hắn, y, nàng, cô ấy...). " +
+                   "Suy nghĩ gián tiếp dùng 'mình'; độc thoại nội tâm trực tiếp mặc định dùng 'ta' (hoặc 'mình' nếu mang tâm lý hiện đại) và giữ nhất quán."
         },
         {
             id: "tu-chan-giang-ho",
             value: priority +
-                   "Xưng hô tu chân và giang hồ (sư phụ, sư tôn, sư huynh/đệ/tỷ/muội, đạo hữu, tiền bối, vãn bối, tại hạ, các hạ, bổn tọa, lão phu, ta, ngươi), tên/họ hoặc đạo hiệu trước danh xưng khi hợp (Triệu thiếu hiệp, Thanh Vân chân nhân). " +
-                   "Lời kể ngôi thứ ba ưu tiên 'hắn, y, nàng, cô ấy... linh hoạt theo tuổi, tu vi/thân phận, giới tính và ngữ cảnh'. " +
-                   "Tường thuật gián tiếp suy nghĩ dùng 'mình'; độc thoại nội tâm trực tiếp mặc định dùng 'ta' (hoặc 'mình' nếu nhân vật xuyên không mang tâm lý hiện đại) và giữ nhất quán xuyên suốt."
+                   "Xưng hô tu chân và giang hồ (sư phụ, sư tôn, sư huynh/đệ/tỷ/muội, đạo hữu, tiền bối, vãn bối, tại hạ, các hạ, bổn tọa, lão phu, ta, ngươi), đặt tên/họ hoặc đạo hiệu trước danh xưng khi hợp (Triệu thiếu hiệp, Thanh Vân chân nhân). " +
+                   "Giữ nhất quán theo vai vế, môn phái và sắc thái; lời kể ngôi thứ ba ưu tiên 'hắn, y, nàng, cô ấy...'. " +
+                   "Suy nghĩ gián tiếp dùng 'mình'; độc thoại nội tâm trực tiếp mặc định dùng 'ta' (hoặc 'mình' nếu mang tâm lý hiện đại) và giữ nhất quán."
         },
         {
             id: "hien-dai-kieu-trung",
             value: priority +
-                   "Xưng hô hiện đại kiểu truyện Trung: giữ sắc thái gọi kiểu Trung (như cách gọi thân mật/biệt danh hậu tố -tử nếu nguyên tác dùng, tránh tự đổi thành 'thằng + tên') và danh xưng Hán Việt khi hợp (lão sư, lão bản, đại lão, ca, tỷ; quan trường/quân đội: thủ trưởng, lãnh đạo, bí thư, đoàn trưởng; hào môn: thiếu gia, đại tiểu thư, họ + tổng; học đường: lão sư, đồng học, học trưởng; niên đại: đồng chí, đội trưởng), đặt họ/tên trước chức danh (Trương lão sư, Tống lão bản, Lý tổng — không dịch thành thầy Trương), tránh cổ trang cứng (ta, ngươi, huynh, đệ). " +
-                   "Quan hệ gia đình/bậc trên dưới giữ nhất quán theo vai vế (bố/mẹ - con, không tự đổi sang mày trừ khi cãi vã/quát mắng rõ); lời kể ngôi thứ ba ưu tiên 'hắn, cô ấy, nàng... linh hoạt theo tuổi, giới tính và ngữ cảnh'; suy nghĩ gián tiếp lẫn độc thoại trực tiếp giữ 'mình'."
+                   "Xưng hô hiện đại kiểu truyện Trung (lão sư, lão bản, đại lão, đồng chí, ca, tỷ...), giữ sắc thái gọi kiểu Trung (như cách gọi thân mật/biệt danh), đặt họ/tên trước chức danh (Tống lão bản, Trần lão sư, Lý tổng), tránh cổ trang cứng (ta, ngươi, huynh, đệ). " +
+                   "Quan hệ gia đình/bậc trên dưới giữ nhất quán theo vai vế; lời kể ngôi thứ ba ưu tiên 'hắn, cô ấy, nàng... linh hoạt theo tuổi, giới tính và ngữ cảnh'; suy nghĩ gián tiếp lẫn độc thoại trực tiếp giữ 'mình'."
         },
         {
             id: "hien-dai-tu-nhien",
             value: priority +
-                   "Xưng hô hiện đại thuần Việt tự nhiên theo tuổi và quan hệ (tôi, anh, chị, em, cậu, tớ, cô, chú, bác, ông, bà; dùng mày/tao giữa bạn thân, lúc xung đột hoặc giang hồ), tránh dùng xưng hô cổ trang. " +
-                   "Lời kể ngôi thứ ba tự nhiên theo tuổi, giới tính và ngữ cảnh (anh ấy, cô ấy, ông ấy, bà ấy... hoặc 'hắn' khi sắc thái xa cách/phản diện phù hợp); suy nghĩ gián tiếp lẫn độc thoại trực tiếp giữ 'mình' hoặc 'tôi'."
+                   "Xưng hô hiện đại thuần Việt tự nhiên theo tuổi và quan hệ (tôi, anh, chị, em, cậu, tớ, cô, chú, bác, ông, bà; dùng mày/tao giữa bạn thân, lúc xung đột hoặc giang hồ), tránh xưng hô cổ trang. " +
+                   "Giữ nhất quán theo vai vế và sắc thái tình huống; lời kể ngôi thứ ba tự nhiên (anh ấy, cô ấy, ông ấy, bà ấy... hoặc 'hắn' khi phù hợp sắc thái); suy nghĩ gián tiếp lẫn độc thoại trực tiếp giữ 'mình' hoặc 'tôi'."
         },
         {
             id: "quy-toc-ky-si",
             value: priority +
-                   "Xưng hô quý tộc/kỵ sĩ/kỳ ảo phương Tây (lão gia, phu nhân, bá tước, tử tước, hầu tước, lãnh chúa, kỵ sĩ, quý cô, tiểu thư, thiếu gia, ngài, ta, ngươi), " +
-                   "đặt tước vị trước tên (Bá tước Gawain, Kỵ sĩ Byron, Ngài Cecil), tránh từ Hán Việt cổ trang (tại hạ, các hạ, bổn tọa, huynh, đệ, tứ chi bách hài, yêu ma tà túy). " +
-                   "Lời kể ngôi thứ ba ưu tiên 'hắn, nàng, cô ấy... (hoặc 'nó' khi chưa rõ hình hài/thực thể đặc thù) linh hoạt theo tuổi, giới tính và ngữ cảnh'. " +
-                   "Tường thuật gián tiếp suy nghĩ dùng 'mình'; độc thoại nội tâm trực tiếp dùng 'ta' (hoặc 'mình' nếu nhân vật xuyên không mang tâm lý hiện đại) và giữ nhất quán xuyên suốt."
+                   "Xưng hô quý tộc/kỵ sĩ/kỳ ảo phương Tây (lão gia, phu nhân, bá tước, tử tước, hầu tước, lãnh chúa, kỵ sĩ, quý cô, tiểu thư, thiếu gia, ngài, ta, ngươi), đặt tước vị trước tên (Bá tước Gawain, Kỵ sĩ Byron, Ngài Cecil), tránh từ Hán Việt cổ trang (tại hạ, các hạ, bổn tọa, huynh, đệ). " +
+                   "Giữ nhất quán theo tước vị, nghi thức và sắc thái; lời kể ngôi thứ ba ưu tiên 'hắn, nàng, cô ấy...' (hoặc 'nó' khi chưa rõ hình hài/thực thể). " +
+                   "Suy nghĩ gián tiếp dùng 'mình'; độc thoại nội tâm trực tiếp dùng 'ta' (hoặc 'mình' nếu mang tâm lý hiện đại) và giữ nhất quán."
         },
         {
             id: "tay-phuong-hien-dai",
             value: priority +
                    "Xưng hô phương Tây hiện đại và tương lai: gọi theo tên, quân hàm hoặc học hàm/chức danh + họ (Thuyền trưởng Hale, Tiến sĩ Reed, Thanh tra Miller), dùng ông/bà/ngài/quý cô khi trang trọng; không dùng lão sư, ca/tỷ, đại lão. " +
-                   "Lời kể ngôi thứ ba tự nhiên (anh ấy, cô ấy, ông ấy, bà ấy, hoặc hắn khi sắc thái xa cách/phản diện phù hợp); suy nghĩ gián tiếp lẫn độc thoại trực tiếp giữ 'tôi' hoặc 'mình'."
+                   "Giữ nhất quán theo cấp bậc và sắc thái; lời kể ngôi thứ ba tự nhiên (anh ấy, cô ấy, ông ấy, bà ấy... hoặc 'hắn' khi phù hợp sắc thái); suy nghĩ gián tiếp lẫn độc thoại trực tiếp giữ 'tôi' hoặc 'mình'."
         },
         {
             id: "nhat-ban",
             value: priority +
-                   "Xưng hô bối cảnh Nhật Bản (Light novel, anime, học đường Nhật): giữ điểm chuyển đổi từ họ sang tên hoặc biệt danh; giữ hậu tố/kính ngữ Nhật (-san, -sama, -kun, -chan, senpai, sensei) khi mang ý nghĩa quan hệ và không dịch lặp nghĩa; không dùng lão sư, ca/tỷ, đại lão, tại hạ. " +
-                   "Lời kể ngôi thứ ba dùng 'cậu ấy, anh ấy, cô ấy, hắn, nàng' linh hoạt theo sắc thái; độc thoại nội tâm dùng 'tôi' hoặc 'mình' nhất quán."
+                   "Xưng hô bối cảnh Nhật Bản: giữ điểm đổi từ họ sang tên hoặc biệt danh; giữ hậu tố/kính ngữ Nhật (-san, -sama, -kun, -chan, senpai, sensei) khi mang ý nghĩa quan hệ và không dịch lặp nghĩa; không dùng lão sư, ca/tỷ, đại lão, tại hạ. " +
+                   "Giữ nhất quán theo mức thân thiết và sắc thái; lời kể ngôi thứ ba dùng 'cậu ấy, anh ấy, cô ấy, hắn, nàng'; độc thoại nội tâm dùng 'tôi' hoặc 'mình' nhất quán."
         },
         {
             id: "han-quoc",
             value: priority +
-                   "Xưng hô bối cảnh Hàn Quốc (Hunter, hầm ngục, showbiz, tài phiệt, học đường Hàn): giữ thứ bậc tuổi tác và cấp bậc (oppa, unnie, hyung, noona, tiền bối, hậu bối, giáo sư, giám đốc, trưởng phòng + họ/tên), không dùng lão sư, ca/tỷ, đại lão, tại hạ. " +
-                   "Lời kể ngôi thứ ba dùng 'anh ấy, cô ấy, cậu ấy, hắn, nàng' linh hoạt theo sắc thái; độc thoại nội tâm dùng 'tôi' hoặc 'mình' nhất quán."
+                   "Xưng hô bối cảnh Hàn Quốc: giữ thứ bậc tuổi tác và cấp bậc (oppa, unnie, hyung, noona, tiền bối, hậu bối, giáo sư, giám đốc, trưởng phòng + họ/tên), không dùng lão sư, ca/tỷ, đại lão, tại hạ. " +
+                   "Giữ nhất quán theo vai vế và sắc thái; lời kể ngôi thứ ba dùng 'anh ấy, cô ấy, cậu ấy, hắn, nàng'; độc thoại nội tâm dùng 'tôi' hoặc 'mình' nhất quán."
         }
     ];
 }
