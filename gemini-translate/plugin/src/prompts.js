@@ -217,7 +217,7 @@ function translationDefaultStyleDefinitions() {
             name: "Khoa huyễn",
             description: "Khoa học viễn tưởng, cơ giáp, tinh tế và mạt thế công nghệ",
             rule: "THỂ LOẠI KHOA HUYỄN:\n" +
-                "- Văn kể bằng tiếng Việt sáng rõ, tự nhiên; không đưa giọng tiên hiệp/cổ trang vào công nghệ nếu nguyên tác không pha trộn thể loại.\n" +
+                "- Dùng tiếng Việt sáng rõ, tự nhiên; không đưa giọng tiên hiệp/cổ trang vào công nghệ nếu nguyên tác không pha trộn thể loại.\n" +
                 "- Giữ riêng biệt AI, hệ thống, robot, máy tính, trợ lý ảo; cơ giáp, chiến hạm, phi thuyền, drone và vũ khí. Thuật ngữ khoa học, quân hàm, tổ chức, chủng tộc, hành tinh, tinh vực, đơn vị đo và cấp sức mạnh phải nhất quán.\n" +
                 "- Số liệu, tọa độ, thời gian, mã hiệu, giao diện, cảnh báo và thông báo hệ thống phải chính xác, gọn, không tự quy đổi.\n" +
                 "- Hội thoại quân đội và chỉ huy ngắn, dứt khoát, đúng cấp bậc; hội thoại đời thường tự nhiên, theo quy định trong YÊU CẦU RIÊNG (nếu có). Không đoán giới tính hoặc tuổi từ chức vụ như đô đốc, giáo sư hay thuyền trưởng.\n" +
@@ -228,7 +228,7 @@ function translationDefaultStyleDefinitions() {
             name: "Đô thị",
             description: "Đời sống hiện đại, công sở, gia đình và xã hội",
             rule: "THỂ LOẠI ĐÔ THỊ HIỆN ĐẠI:\n" +
-                "- Văn kể bằng tiếng Việt tự nhiên, mạch lạc, đúng bối cảnh thời đại của nguyên tác; tránh xưng hô cổ trang như ta/ngươi, huynh/muội, phụ thân/mẫu thân trừ khi nguyên tác hoặc YÊU CẦU RIÊNG quy định.\n" +
+                "- Dùng tiếng Việt tự nhiên, mạch lạc, đúng bối cảnh thời đại của nguyên tác; tránh xưng hô cổ trang như ta/ngươi, huynh/muội, phụ thân/mẫu thân trừ khi nguyên tác hoặc YÊU CẦU RIÊNG quy định.\n" +
                 "- Xưng hô theo quy định trong YÊU CẦU RIÊNG (nếu có); nếu không có thì dựa trên tuổi, quan hệ, địa vị, mức thân thiết và hoàn cảnh công việc/gia đình/riêng tư; chức vụ cao không đồng nghĩa với lớn tuổi.\n" +
                 "- Giữ đúng bối cảnh văn hóa của nguyên tác; với địa danh, đường phố và công trình, dùng danh từ chung tiếng Việt đặt trước tên riêng (đường XX, tòa nhà YY, thành phố ZZ), còn các địa danh nổi tiếng phổ biến thì giữ nguyên cách gọi quen thuộc.\n" +
                 "- Hội thoại phải giống người thật, phù hợp tính cách và nghề nghiệp. Giữ đúng điểm thay đổi xưng hô khi quan hệ trở nên gần gũi, xa cách hoặc đối đầu.\n" +
@@ -376,7 +376,7 @@ function translationDefaultStyleDefinitions() {
             name: "Đô thị - Thương chiến & Kinh doanh",
             description: "Khởi nghiệp, đầu tư, công ty, livestream, giải trí và đời sống hiện đại",
             rule: "THỂ LOẠI ĐÔ THỊ THƯƠNG CHIẾN / KINH DOANH / ĐỜI SỐNG:\n" +
-                "- Văn kể bằng tiếng Việt tự nhiên, mạch lạc, đúng bối cảnh thời đại của nguyên tác, sát ngữ cảnh kinh doanh, công việc, truyền thông hoặc đời sống thường nhật.\n" +
+                "- Dùng tiếng Việt tự nhiên, mạch lạc, đúng bối cảnh thời đại của nguyên tác, sát ngữ cảnh kinh doanh, công việc, truyền thông hoặc đời sống thường nhật.\n" +
                 "- Giữ chính xác số liệu tài chính, cổ phần, hợp đồng, KPI, nền tảng, thương hiệu và mô tả quy trình làm việc/kinh doanh; không thêm thắt hoa mỹ.\n" +
                 "- Xưng hô theo quy định trong YÊU CẦU RIÊNG (nếu có); nếu không có thì tự nhiên theo tuổi tác, vị trí công việc và mức độ thân quen.\n" +
 				"- Giữ đúng bối cảnh văn hóa của nguyên tác; với địa danh, đường phố và công trình, dùng danh từ chung tiếng Việt đặt trước tên riêng (đường XX, tòa nhà YY, thành phố ZZ), còn các địa danh nổi tiếng phổ biến thì giữ nguyên cách gọi quen thuộc.\n" +
