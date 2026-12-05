@@ -394,25 +394,25 @@ function translationDefaultStyleDefinitions() {
 function translationDefaultGenreTemperatureMap() {
     return {
         "lich-su-quan-su": 0.25,
-        "huyen-huyen": 0.3,
-        "kiem-hiep": 0.3,
+        "huyen-huyen": 0.25,
+        "kiem-hiep": 0.25,
         "ngon-tinh-co-dai": 0.3,
-        "do-thi": 0.3,
+        "do-thi": 0.25,
         "ngon-tinh-hien-dai": 0.3,
         "dien-van-chua-lanh": 0.3,
         "light-novel": 0.3,
-        "fantasy": 0.3,
-        "khoa-huyen": 0.3,
-        "trinh-tham-kinh-di": 0.3,
-        "vo-han-luu": 0.3,
-        "game-he-thong": 0.3,
-        "ta-dao": 0.3,
-        "tu-nhien": 0.3,
+        "fantasy": 0.25,
+        "khoa-huyen": 0.25,
+        "trinh-tham-kinh-di": 0.25,
+        "vo-han-luu": 0.25,
+        "game-he-thong": 0.25,
+        "ta-dao": 0.25,
+        "tu-nhien": 0.25,
         "sac-hiep-18-cong": 0.3,
-        "co-dai-trieu-duong-gia-dau": 0.3,
-        "do-thi-thuong-chien-kinh-doanh": 0.3,
+        "co-dai-trieu-duong-gia-dau": 0.25,
+        "do-thi-thuong-chien-kinh-doanh": 0.25,
         "huyen-ao-nhat-ky-tich-luy": 0.3,
-        "mat-the-xay-dung-can-cu": 0.3
+        "mat-the-xay-dung-can-cu": 0.25
     };
 }
 

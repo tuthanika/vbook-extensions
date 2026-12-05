@@ -2,7 +2,7 @@
   "metadata": {
     "name": "Gemini Dev-Mod",
     "author": "tuthanika",
-    "version": 37,
+    "version": 38,
     "source": "https://ai.google.dev",
     "description": "Dịch nội dung bằng Google Gemini API",
     "locale": "global",
