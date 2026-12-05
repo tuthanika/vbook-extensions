@@ -380,7 +380,7 @@ function translationDefaultStyleDefinitions() {
                 "- Giữ chính xác số liệu tài chính, cổ phần, hợp đồng, KPI, nền tảng, thương hiệu và mô tả quy trình làm việc/kinh doanh; không thêm thắt hoa mỹ.\n" +
                 "- Xưng hô theo quy định trong YÊU CẦU RIÊNG (nếu có); nếu không có thì tự nhiên theo tuổi tác, vị trí công việc và mức độ thân quen.\n" +
 				"- Giữ đúng bối cảnh văn hóa của nguyên tác; với địa danh, đường phố và công trình, dùng danh từ chung tiếng Việt đặt trước tên riêng (đường XX, tòa nhà YY, thành phố ZZ), còn các địa danh nổi tiếng phổ biến thì giữ nguyên cách gọi quen thuộc.\n" +
-                "- Hội thoại phải giống người thật, phù hợp tính cách và nghề nghiệp. Giữ đúng điểm thay đổi xưng hô khi quan hệ trở nên gần gũi, xa cách hoặc đối đầu.\n" +
+                "- Hội thoại tự nhiên theo tính cách và nghề nghiệp nhưng phải giữ ổn định vai vế và cách xưng hô cố định giữa từng cặp nhân vật, không tự ý đổi đại từ chỉ vì sắc thái căng thẳng hay thân mật nhất thời.\n" +
                 "- Loại dấu vết dịch máy và cấu trúc tiếng Trung nhưng không rút mất dữ kiện, hàm ý xã hội hay sắc thái mỉa mai."
         },
         {
