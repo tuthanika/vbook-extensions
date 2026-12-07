@@ -20,13 +20,15 @@ var GROUP_GENRE_TEMP_KEY = "group_genre_temp";
 var GROUP_CUSTOM_BYPASS_KEY = "group_custom_bypass";
 var GROUP_GEMINI_ADVANCED_KEY = "group_gemini_advanced";
 
-var ADVANCED_MEMORY_ANALYSIS_KEY = "advanced_memory_analysis";
 var MEMORY_ANALYSIS_MODEL_KEY = "memory_analysis_model";
 var MEMORY_ANALYSIS_TEMP_KEY = "memory_analysis_temperature";
 var MEMORY_ANALYSIS_PROMPT_KEY = "memory_analysis_prompt";
 var AUTO_MEMORY_USE_TRANSLATION_MODEL_KEY = "auto_memory_use_translation_model";
 
+// Defaults shared by config.js and analyze-memory.js. config.js schema defaults are display-only;
+// localConfig.getItem() returns null until a user value is saved, so runtime must use these same defaults.
 var ANALYSIS_DEFAULT_MODEL = "gemini-3.5-flash-lite";
+var ANALYSIS_DEFAULT_TEMPERATURE = 0.1;
 var ANALYSIS_MAX_ENTITIES = 60;
 
 function translationConfigGeneration() {
@@ -137,7 +139,7 @@ function translationDefaultPrompts() {
     var prompts = {};
     var definitions = translationDefaultStyleDefinitions();
     for (var i = 0; i < definitions.length; i++) {
-        prompts[definitions[i].id] = translationBuildPrompt(definitions[i].rule);
+        prompts[definitions[i].id] = definitions[i].rule;
     }
     return prompts;
 }
@@ -257,8 +259,10 @@ function translationResolveMemoryAnalysisModel(translationModel) {
         if (raw && String(raw).trim() !== "") selectedModel = String(raw).trim();
     } catch (e2) {}
 
-    if (available.length === 0) return selectedModel || ANALYSIS_DEFAULT_MODEL;
-    return available.indexOf(selectedModel) >= 0 ? selectedModel : (available.indexOf(ANALYSIS_DEFAULT_MODEL) >= 0 ? ANALYSIS_DEFAULT_MODEL : available[0]);
+    if (available.length > 0 && available.indexOf(selectedModel) < 0) {
+        return ANALYSIS_DEFAULT_MODEL;
+    }
+    return selectedModel;
 }
 
 // v69: quy tắc địa danh cho thể loại có bối cảnh hiện đại. Viết theo nguyên tắc, không liệt kê ví dụ cứng, vì truyện có thể xen kẽ
@@ -282,7 +286,7 @@ function translationDefaultStyleDefinitions() {
                 "- Viết bằng {target_language} chuẩn, tự nhiên như sách xuất bản trong ngôn ngữ đó; ưu tiên câu rõ nghĩa, đúng ngữ pháp và nhịp đọc trôi chảy.\n" +
                 "- Giữ bối cảnh văn hóa của nguyên tác: không bản địa hóa tên người, địa danh, món ăn, tiền tệ hay phong tục sang văn hóa của ngôn ngữ đích.\n" +
                 "- Tên riêng giữ nguyên hoặc phiên âm theo quy ước phổ biến của ngôn ngữ đích; một tên đã chọn cách viết phải nhất quán.\n" +
-                "- Thành ngữ, chơi chữ và tiếng lóng dịch theo ý tương đương; không dịch từng chữ khi làm câu tối nghĩa và không thêm giải thích.\n" + 
+                "- Thành ngữ, chơi chữ và tiếng lóng dịch theo ý tương đương; không dịch từng chữ khi làm câu tối nghĩa và không thêm giải thích.\n" +
 				"- Giữ đúng bối cảnh văn hóa của nguyên tác; với địa danh, đường phố và công trình, dùng danh từ chung tiếng Việt đặt trước tên riêng (đường XX, tòa nhà YY, thành phố ZZ), còn các địa danh nổi tiếng phổ biến thì giữ nguyên cách gọi quen thuộc."
         },
         {
@@ -505,6 +509,7 @@ function translationDefaultStyleDefinitions() {
 }
 function translationDefaultGenreTemperatureMap() {
     return {
+		"bien-tap": 0.2,
         "lich-su-quan-su": 0.25,
         "huyen-huyen": 0.25,
         "kiem-hiep": 0.25,
