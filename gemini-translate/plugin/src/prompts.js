@@ -264,6 +264,12 @@ function translationResolveMemoryAnalysisModel(translationModel) {
 // v69: quy tắc địa danh cho thể loại có bối cảnh hiện đại. Viết theo nguyên tắc, không liệt kê ví dụ cứng, vì truyện có thể xen kẽ
 // hiện đại và cổ đại (đô thị linh dị, xuyên không...). Cách gọi theo bối cảnh của ĐOẠN đang kể, không ép một kiểu cho cả truyện.
 // v73: thêm câu nhất quán ở mọi nơi vì địa danh trong lời thoại hay bị đổi dạng (đường X trong lời kể nhưng X Lộ trong lời thoại).
+// v45: quy tắc dịch thơ/từ/câu đối chỉ dành cho thể loại cổ phong (huyền huyễn, kiếm hiệp, ngôn tình cổ đại, lịch sử, triều đường).
+// Lý do: câu chung trong system prompt ("giữ nhịp điệu và sự súc tích") quá mơ hồ nên model dịch thơ thành văn xuôi ngắt dòng;
+// quy tắc chi tiết (số âm tiết, vần, đối) không đặt ở system vì thơ trong truyện hiện đại thường là lời bài hát/thơ tự do.
+// Truyện thể loại khác có thơ cổ phong thì dùng "Yêu cầu dịch riêng của truyện" (có ưu tiên cao hơn thể loại).
+var POETRY_CO_PHONG_RULE = "- Thơ, từ, vè, câu đối: dịch thành thơ tiếng Việt, không dịch thành văn xuôi ngắt dòng; giữ đúng số dòng và thứ tự dòng của nguyên tác. Các dòng đều âm tiết theo nhịp nguyên tác (thất ngôn 7 âm tiết, ngũ ngôn 5 âm tiết), ưu tiên vần ở đúng vị trí vần của nguyên tác và phép đối giữa các cặp câu. Tên riêng, danh xưng và thuật ngữ theo quy ước đã chọn (Hán Việt), phần còn lại dùng tiếng Việt thuần, tự nhiên. Được nhường từng chữ để giữ nhịp và vần nhưng không đổi ý chính hay hình ảnh, không thêm chú giải.\n";
+
 var GEO_MODERN_RULE = "- Địa danh, đường phố và công trình: xác định ngữ cảnh trong đoạn trước khi dịch; nếu là tên riêng/thương hiệu cố định thì giữ nguyên cách gọi riêng nhất quán, nếu chỉ vị trí đường phố thì đặt danh từ chung tiếng Việt (đường, phố, đại lộ...) trước tên riêng theo đúng bối cảnh cảnh hiện đại hay cổ phong/linh dị. Không dịch cưỡng ép theo công thức làm sai tên riêng hoặc ngữ cảnh nguyên tác, và giữ nguyên tên địa danh nổi tiếng quen thuộc. Cách gọi đã chọn cho một địa danh phải dùng nhất quán ở mọi nơi, kể cả lời thoại.\n";
 
 function translationDefaultStyleDefinitions() {
@@ -296,6 +302,7 @@ function translationDefaultStyleDefinitions() {
             name: "Bối cảnh: Huyền huyễn",
             description: "Tiên hiệp, tu chân, huyền huyễn và cổ phong Trung Quốc",
             rule: "THỂ LOẠI HUYỀN HUYỄN / TIÊN HIỆP / TU CHÂN:\n" +
+                POETRY_CO_PHONG_RULE +
                 "- Giữ không khí tu chân, thần thoại và cổ phong nhưng câu kể, động từ và lời thoại thông thường vẫn phải là tiếng Việt tự nhiên; không Hán Việt hóa cưỡng ép.\n" +
                 "- Cảnh giới, công pháp, pháp bảo, thần thông, tông môn, bí cảnh, trận pháp, chiêu thức và danh hiệu phải ngắn gọn, đúng sắc thái và nhất quán. Phân biệt tên riêng với mô tả nhất thời; không tự biến một vật được mô tả thành danh xưng viết hoa.\n" +
                 "- Thành ngữ, cố ngữ và điển cố dùng dạng Hán Việt quen thuộc khi độc giả phổ thông hiểu được; nếu không, diễn đạt tự nhiên theo đúng ý.\n" +
@@ -307,6 +314,7 @@ function translationDefaultStyleDefinitions() {
             name: "Bối cảnh: Kiếm hiệp",
             description: "Võ lâm, giang hồ, môn phái và võ công",
             rule: "THỂ LOẠI KIẾM HIỆP / VÕ LÂM:\n" +
+                POETRY_CO_PHONG_RULE +
                 "- Giữ chất giang hồ và cổ phong vừa phải, ưu tiên tiếng Việt sáng nghĩa. Không tự biến nội lực, chân khí, kinh mạch và võ học thành hệ thống tu tiên; không thêm cảnh giới, linh căn, pháp bảo hoặc thiên kiếp nếu nguyên tác không có.\n" +
                 "- Tên môn phái, bang hội, võ công, chiêu thức, tâm pháp, binh khí, địa danh và biệt hiệu dùng Hán Việt quen thuộc, cô đọng và nhất quán. Phân biệt chiêu thức có tên với mô tả một động tác thông thường.\n" +
 				"- Địa danh, thành trì và sơn thủy giữ sắc thái cổ phong tự nhiên, ưu tiên cách gọi quen thuộc trong văn dịch tiếng Việt (tránh dịch kiểu hiện đại như 'thành phố' hay 'thị'); nhất quán cách gọi trong toàn truyện.\n" +
@@ -369,6 +377,7 @@ function translationDefaultStyleDefinitions() {
             name: "Bối cảnh: Ngôn tình cổ đại",
             description: "Cổ phong, cung đấu, gia đấu và tình cảm cổ đại",
             rule: "THỂ LOẠI NGÔN TÌNH CỔ ĐẠI:\n" +
+                POETRY_CO_PHONG_RULE +
                 "- Dùng văn phong cổ phong nhẹ, thanh nhã và dễ đọc; không biến thành văn ngôn tối nghĩa, tránh từ hiện đại lộ liễu và không hoa mỹ hơn nguyên tác.\n" +
                 "- Giữ chính xác thời điểm đổi thân phận và cách gọi: được phong, bị giáng, thành thân, vào cung, công khai hay riêng tư. Không đổi sớm tiến triển tình cảm hoặc tự thêm chemistry.\n" +
                 "- Chức quan, tước vị, phẩm cấp, lễ nghi, cung điện, phủ đệ, quan hệ họ hàng, tiền tệ và đơn vị cổ phải nhất quán; không Việt hóa văn hóa Trung Quốc.\n" +
@@ -380,6 +389,7 @@ function translationDefaultStyleDefinitions() {
             name: "Bối cảnh: Lịch sử - Quân sự",
             description: "Lịch sử, chiến tranh, triều chính và tranh quyền",
             rule: "THỂ LOẠI LỊCH SỬ / QUÂN SỰ / TRIỀU CHÍNH:\n" +
+                POETRY_CO_PHONG_RULE +
                 "- Giữ đúng bối cảnh thời đại, thiết chế, lễ nghi, chức quan, tước vị, quân hàm, binh chủng, địa danh, niên hiệu, tiền tệ và đơn vị. Không hiện đại hóa tư duy, lời nói hoặc khái niệm nếu nguyên tác không chủ ý.\n" +
                 "- Phân biệt lời chiếu, tấu, quân lệnh, báo cáo, nghị sự và hội thoại riêng; mỗi loại cần mức trang trọng phù hợp nhưng vẫn dễ hiểu, không biến thành văn ngôn nặng nề.\n" +
                 "- Cảnh chiến trận phải giữ rõ phe, tướng, quân số, đội hình, địa hình, hướng tiến công, chuỗi mệnh lệnh và quan hệ nhân quả. Không tự sửa chiến thuật hoặc hợp lý hóa sai lầm của nhân vật.\n" +
@@ -457,6 +467,7 @@ function translationDefaultStyleDefinitions() {
             name: "Bối cảnh: Cổ đại - Triều đường & Gia đấu",
             description: "Quyền mưu triều chính, khoa cử, thế gia và trạch đấu cổ đại",
             rule: "THỂ LOẠI CỔ ĐẠI TRIỀU ĐƯỜNG / TRẠCH ĐẤU / GIA ĐẤU:\n" +
+                POETRY_CO_PHONG_RULE +
                 "- Giữ rõ tầng nấc thân phận và quy tắc sinh tồn trong phủ đệ/triều đình; không hiện đại hóa danh phận hoặc thiết chế cổ đại.\n" +
                 "- Giữ trọn vẹn mưu kế, lời bóng gió, ẩn ý, bằng chứng và mối quan hệ lợi ích; không giải thích hộ hàm ý của nhân vật.\n" +
 				"- Địa danh, thành trì và sơn thủy giữ sắc thái cổ phong tự nhiên, ưu tiên cách gọi quen thuộc trong văn dịch tiếng Việt (tránh dịch kiểu hiện đại như 'thành phố' hay 'thị'); nhất quán cách gọi trong toàn truyện."
