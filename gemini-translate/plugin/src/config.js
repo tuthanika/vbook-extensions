@@ -52,90 +52,14 @@ function execute() {
         bookInfo = localBook.getInfo();
     } catch (e) {}
     var bookId = bookInfo && bookInfo.id ? String(bookInfo.id) : "";
+    var bookSettingsToggleKey = "";
+    var showBookSettings = false;
     if (bookId) {
         migrateBookTranslationMemory(bookId);
-
-        // CÀI ĐẶT RIÊNG CHO TRUYỆN HIỆN TẠI: luôn hiển thị ngoài menu nhóm.
-        config[translationConfigKey(translationBookAutoTempConfigKey(bookId))] = {
-            title: "Tự động temp theo thể loại (riêng truyện này)",
-            subtitle: "Tắt: dùng Temperature gốc; Bật: dùng temp theo thể loại dịch đang chọn (nếu thể loại chưa có temp đặt sẵn thì dùng Temperature gốc)",
-            default: "false",
-            mode: "toggle"
-        };
-
-        config[translationConfigKey(translationBookPromptConfigKey(bookId))] = {
-            title: "Yêu cầu dịch riêng cho truyện",
-            subtitle: "Chỉ chứa yêu cầu nội dung riêng của truyện; không dùng thay yêu cầu xưng hô hoặc giọng thể loại",
-            default: "",
-            mode: "input",
-            format: "text"
-        };
-
-        var addressValues = ["none"];
-        var addressTitles = ["Tắt (dịch bình thường)"];
+        bookSettingsToggleKey = translationConfigKey("book_settings_visible_" + translationBookHexSuffix(bookId));
         try {
-            var addrTotal = localDatabase.count(ADDRESS_PROMPT_SCOPE, ADDRESS_PROMPT_TABLE);
-            var addrRows = localDatabase.list(ADDRESS_PROMPT_SCOPE, ADDRESS_PROMPT_TABLE, 0, Math.min(addrTotal, 100));
-            for (var ai = 0; addrRows && ai < addrRows.length; ai++) {
-                var aKey = String(addrRows[ai].key || "").trim();
-                if (!aKey) continue;
-                addressValues.push(aKey);
-                addressTitles.push(aKey);
-            }
-        } catch (addrErr) {}
-
-        config[translationConfigKey(translationBookAddressConfigKey(bookId))] = {
-            title: "Yêu cầu xưng hô (riêng truyện này)",
-            subtitle: "Chọn quy ước xưng hô độc lập với thể loại và giọng kể; AI đọc nguyên tác/ngữ cảnh trước và áp dụng preset khi phù hợp",
-            default: "none",
-            values: addressValues,
-            titles: addressTitles,
-            mode: "select"
-        };
-
-        var toneDefinitions = translationDefaultToneDefinitions();
-        var toneValues = [];
-        var toneTitles = [];
-        for (var ti = 0; ti < toneDefinitions.length; ti++) {
-            toneValues.push(toneDefinitions[ti].id);
-            toneTitles.push(toneDefinitions[ti].name);
-        }
-        config[translationConfigKey(translationToneConfigKey(bookId))] = {
-            title: "Sắc thái văn phong / giọng kể (riêng truyện này)",
-            subtitle: "Độc lập với yêu cầu xưng hô. Chọn hài hước, u ám, căng thẳng...; Mặc định tuân thủ giọng điệu nguyên tác; các sắc thái khác nhấn thêm giọng đó nhưng không thêm chi tiết mới",
-            default: "mac-dinh",
-            values: toneValues,
-            titles: toneTitles,
-            mode: "select"
-        };
-
-        var bypassValues = ["none", "default"];
-        var bypassTitles = ["Tắt (không dùng prompt lách)", "Dùng mặc định toàn cục"];
-        try {
-            var bypassTotal = localDatabase.count(BYPASS_PROMPT_SCOPE, BYPASS_PROMPT_TABLE);
-            var bypassRows = localDatabase.list(BYPASS_PROMPT_SCOPE, BYPASS_PROMPT_TABLE, 0, Math.min(bypassTotal, 100));
-            for (var bi = 0; bypassRows && bi < bypassRows.length; bi++) {
-                var bKey = String(bypassRows[bi].key || "").trim();
-                if (!bKey) continue;
-                bypassValues.push(bKey);
-                bypassTitles.push(bKey);
-            }
-        } catch (bypassErr) {}
-
-        config[translationConfigKey(translationBypassPromptConfigKey(bookId))] = {
-            title: "Prompt lách bộ lọc (riêng truyện này)",
-            subtitle: "Chọn prompt lách bộ lọc cho truyện này; 'Dùng mặc định toàn cục' để theo cài đặt chung; quản lý prompt trong 'Thư viện prompt lách bộ lọc'",
-            default: "default",
-            values: bypassValues,
-            titles: bypassTitles,
-            mode: "select"
-        };
-
-        config[bookId] = {
-            title: "Bộ nhớ dịch theo truyện",
-            subtitle: "Tên riêng, địa danh, thuật ngữ và quan hệ do Gemini ghi nhớ riêng cho truyện này; có thể thêm, sửa hoặc xóa thủ công",
-            mode: "database"
-        };
+            showBookSettings = String(localConfig.getItem(bookSettingsToggleKey) || "false") === "true";
+        } catch (bookSettingsErr) {}
     }
 
     // CƠ BẢN
@@ -162,12 +86,6 @@ function execute() {
         config[translationConfigKey("enable_safety_filter")] = {
             title: "Bật bộ lọc an toàn Gemini",
             subtitle: "Mặc định tắt; khi tắt sẽ gửi BLOCK_NONE cho harassment, hate speech, sexually explicit và dangerous content",
-            default: "false",
-            mode: "toggle"
-        };
-        config[translationConfigKey("enable_debug_log")] = {
-            title: "Bật nhật ký dịch (Debug log)",
-            subtitle: "Mặc định tắt; khi bật lưu nhật ký tổng gọn, chỉ gồm thông tin xử lý và lỗi quan trọng. Không lưu raw Trung, bản dịch hoặc nội dung prompt/bộ nhớ.",
             default: "false",
             mode: "toggle"
         };
@@ -382,6 +300,107 @@ function execute() {
             default: defaultAnalysisPrompt,
             mode: "input",
             format: "text"
+        };
+    }
+
+    // Nhật ký là thiết lập chung, luôn nằm ngoài các nhóm; công tắc truyện đặt ngay sau nó.
+    config[translationConfigKey("enable_debug_log")] = {
+        title: "Bật nhật ký dịch (Debug log)",
+        subtitle: "Mặc định tắt; khi bật lưu nhật ký tổng gọn, chỉ gồm thông tin xử lý và lỗi quan trọng. Không lưu raw Trung, bản dịch hoặc nội dung prompt/bộ nhớ.",
+        default: "false",
+        mode: "toggle"
+    };
+
+    if (bookId) {
+        config[bookSettingsToggleKey] = {
+            title: "Hiện thiết lập riêng cho truyện này",
+            subtitle: "Bật để hiển thị các thiết lập dịch, xưng hô, giọng kể và prompt lách dành riêng cho truyện hiện tại; tắt chỉ ẩn mục, không xóa giá trị đã lưu",
+            default: "false",
+            mode: "toggle"
+        };
+
+        if (showBookSettings) {
+            config[translationConfigKey(translationBookAutoTempConfigKey(bookId))] = {
+                title: "Tự động temp theo thể loại (riêng truyện này)",
+                subtitle: "Tắt: dùng Temperature gốc; Bật: dùng temp theo thể loại dịch đang chọn (nếu thể loại chưa có temp đặt sẵn thì dùng Temperature gốc)",
+                default: "false",
+                mode: "toggle"
+            };
+
+            config[translationConfigKey(translationBookPromptConfigKey(bookId))] = {
+                title: "Yêu cầu dịch riêng cho truyện",
+                subtitle: "Chỉ chứa yêu cầu nội dung riêng của truyện; không dùng thay yêu cầu xưng hô hoặc giọng thể loại",
+                default: "",
+                mode: "input",
+                format: "text"
+            };
+
+            var addressValues = ["none"];
+            var addressTitles = ["Tắt (dịch bình thường)"];
+            try {
+                var addrTotal = localDatabase.count(ADDRESS_PROMPT_SCOPE, ADDRESS_PROMPT_TABLE);
+                var addrRows = localDatabase.list(ADDRESS_PROMPT_SCOPE, ADDRESS_PROMPT_TABLE, 0, Math.min(addrTotal, 100));
+                for (var ai = 0; addrRows && ai < addrRows.length; ai++) {
+                    var aKey = String(addrRows[ai].key || "").trim();
+                    if (!aKey) continue;
+                    addressValues.push(aKey);
+                    addressTitles.push(aKey);
+                }
+            } catch (addrErr) {}
+
+            config[translationConfigKey(translationBookAddressConfigKey(bookId))] = {
+                title: "Yêu cầu xưng hô (riêng truyện này)",
+                subtitle: "Chọn quy ước xưng hô độc lập với thể loại và giọng kể; AI đọc nguyên tác/ngữ cảnh trước và áp dụng preset khi phù hợp",
+                default: "none",
+                values: addressValues,
+                titles: addressTitles,
+                mode: "select"
+            };
+
+            var toneDefinitions = translationDefaultToneDefinitions();
+            var toneValues = [];
+            var toneTitles = [];
+            for (var ti = 0; ti < toneDefinitions.length; ti++) {
+                toneValues.push(toneDefinitions[ti].id);
+                toneTitles.push(toneDefinitions[ti].name);
+            }
+            config[translationConfigKey(translationToneConfigKey(bookId))] = {
+                title: "Sắc thái văn phong / giọng kể (riêng truyện này)",
+                subtitle: "Độc lập với yêu cầu xưng hô. Chọn hài hước, u ám, căng thẳng...; Mặc định tuân thủ giọng điệu nguyên tác; các sắc thái khác nhấn thêm giọng đó nhưng không thêm chi tiết mới",
+                default: "mac-dinh",
+                values: toneValues,
+                titles: toneTitles,
+                mode: "select"
+            };
+
+            var bypassValues = ["none", "default"];
+            var bypassTitles = ["Tắt (không dùng prompt lách)", "Dùng mặc định toàn cục"];
+            try {
+                var bypassTotal = localDatabase.count(BYPASS_PROMPT_SCOPE, BYPASS_PROMPT_TABLE);
+                var bypassRows = localDatabase.list(BYPASS_PROMPT_SCOPE, BYPASS_PROMPT_TABLE, 0, Math.min(bypassTotal, 100));
+                for (var bi = 0; bypassRows && bi < bypassRows.length; bi++) {
+                    var bKey = String(bypassRows[bi].key || "").trim();
+                    if (!bKey) continue;
+                    bypassValues.push(bKey);
+                    bypassTitles.push(bKey);
+                }
+            } catch (bypassErr) {}
+
+            config[translationConfigKey(translationBypassPromptConfigKey(bookId))] = {
+                title: "Prompt lách bộ lọc (riêng truyện này)",
+                subtitle: "Chọn prompt lách bộ lọc cho truyện này; 'Dùng mặc định toàn cục' để theo cài đặt chung; quản lý prompt trong 'Thư viện prompt lách bộ lọc'",
+                default: "default",
+                values: bypassValues,
+                titles: bypassTitles,
+                mode: "select"
+            };
+        }
+
+        // Giữ bộ nhớ dịch của truyện ở vị trí cuối cùng, kể cả khi nhóm thiết lập riêng đang tắt.
+        config[bookId] = {
+            title: "Bộ nhớ dịch theo truyện",
+            subtitle: "Tên riêng, địa danh, thuật ngữ và quan hệ do Gemini ghi nhớ riêng cho truyện này; có thể thêm, sửa hoặc xóa thủ công",
+            mode: "database"
         };
     }
 
