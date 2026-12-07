@@ -674,23 +674,23 @@ function translationDefaultAddressPrompts() {
             id: "co-phong",
             value: priority +
                    "- Xưng hô cổ phong (huynh, tỷ, muội, đệ, lão gia, phu nhân, công tử, cô nương, đại nhân, ta, ngươi,...), đặt tên/họ trước chức danh (Triệu tri phủ, Tần đô úy).\n" +
-                   "- Lời kể ngôi thứ ba ưu tiên sắc thái cổ phong/kỳ ảo (hắn, y, nàng, cô ấy... linh hoạt theo tuổi, giới tính và ngữ cảnh).\n" +
+                   "- Lời kể ngôi thứ ba dùng đại từ cổ phong (hắn, y, nàng, chàng,...), tránh đại từ hiện đại (cậu, anh, chị,...), linh hoạt theo tuổi, giới tính và ngữ cảnh nhưng giữ nhất quán cho từng nhân vật giữa các chương.\n" +
                    "- Tường thuật gián tiếp suy nghĩ dùng 'mình'; độc thoại nội tâm trực tiếp mặc định dùng 'ta' (hoặc 'mình' nếu nhân vật xuyên không mang tâm lý hiện đại) và giữ nhất quán xuyên suốt."
         },
         {
             id: "tu-chan-giang-ho",
             value: priority +
                    "- Xưng hô tu chân/giang hồ (sư phụ, sư huynh/đệ/tỷ/muội, tiền bối, vãn bối, tại hạ, các hạ, ta, ngươi,...), tên/họ hoặc đạo hiệu trước danh xưng khi hợp (Triệu thiếu hiệp, Thanh Vân chân nhân).\n" +
-                   "- Lời kể ngôi thứ ba ưu tiên 'hắn, y, nàng, cô ấy... linh hoạt theo tuổi, tu vi/thân phận, giới tính và ngữ cảnh'.\n" +
+                   "- Lời kể ngôi thứ ba dùng đại từ cổ phong/giang hồ (hắn, y, nàng, chàng,...), tránh đại từ hiện đại (cậu, anh, chị,...), linh hoạt theo tuổi, tu vi/thân phận, giới tính và ngữ cảnh nhưng giữ nhất quán cho từng nhân vật giữa các chương.\n" +
                    "- Tường thuật gián tiếp suy nghĩ dùng 'mình'; độc thoại nội tâm trực tiếp mặc định dùng 'ta' (hoặc 'mình' nếu nhân vật xuyên không mang tâm lý hiện đại) và giữ nhất quán xuyên suốt."
         },
         {
             id: "hien-dai-kieu-trung",
 			// v72: bỏ câu "Lời kể và lời thoại phải được xử lý riêng" vì nó cho phép model dịch cùng danh xưng khác nhau ở hai nơi; thay bằng quy tắc nhất quán.
 			value: priority +
-                   "- Xưng hô hiện đại theo quan hệ, mức độ thân/sơ và tập quán văn học hiện đại Trung Quốc; với quan hệ thân thiết/đồng nghiệp/anh em quen biết ưu tiên cách gọi (lão sư, lão bản, đại lão, đồng chí, ca, tỷ...), đặt họ/tên trước chức danh (Tống lão bản, Trần lão sư, Lý tổng, Lâm tỷ) khi phù hợp với sắc thái nguyên tác, tránh cổ trang cứng (ta, ngươi, huynh, đệ); không tự chuyển sang lối cổ phong nếu không có căn cứ.\n" +
-                   "- Danh xưng + chức danh dùng nhất quán ở mọi quan hệ có danh xưng trong nguyên văn, cả lời kể lẫn lời thoại; chỉ đại từ và mức thân/sơ thay đổi theo người nói, người nghe.\n" +
-                   "- Giữ nhất quán cách xưng hô hai chiều theo từng quan hệ; tuân thủ mức độ trang trọng hay suồng sã của nguyên tác, không tự tăng hoặc giảm. Khi chưa rõ quan hệ hoặc cảm xúc thì chọn cách xưng hô khách quan, trung tính; chỉ đổi khi nguyên tác có thay đổi rõ ràng."
+                   "- Xưng hô hiện đại theo quan hệ, mức độ thân/sơ và tập quán văn học hiện đại Trung Quốc; với quan hệ thân thiết, đồng nghiệp hoặc người quen biết có thể dùng cách gọi phù hợp sắc thái nguyên tác (lão sư, lão bản, đại lão, đồng chí, ca, tỷ...), đặt họ/tên trước chức danh (Tống lão bản, Trần lão sư, Lý tổng, Lâm tỷ) khi hợp ngữ cảnh; tránh cổ trang cứng (ta, ngươi, huynh, đệ) và không tự chuyển sang lối cổ phong nếu không có căn cứ.\n" +
+                   "- Danh xưng và chức danh dùng nhất quán trong cả lời kể lẫn lời thoại ở các quan hệ có danh xưng trong nguyên văn; mức độ thân/sơ và đại từ linh hoạt theo người nói, người nghe và sắc thái ngữ cảnh.\n" +
+                   "- Giữ nhất quán cách xưng hô hai chiều theo từng quan hệ; tuân thủ mức độ trang trọng hay suồng sã của nguyên tác, không tự tăng hoặc giảm. Khi chưa rõ quan hệ hoặc cảm xúc thì chọn cách gọi khách quan, trung tính; chỉ đổi khi nguyên tác có thay đổi rõ ràng."
         },
         {
             id: "hien-dai-tu-nhien",
@@ -702,7 +702,7 @@ function translationDefaultAddressPrompts() {
             id: "quy-toc-ky-si",
             value: priority +
                    "- Xưng hô quý tộc/kỵ sĩ/kỳ ảo phương Tây (lão gia, phu nhân, bá tước, tử tước, hầu tước, lãnh chúa, kỵ sĩ, quý cô, tiểu thư, thiếu gia, ngài, ta, ngươi,...), đặt tước vị trước tên (Bá tước Gawain, Kỵ sĩ Byron, Ngài Cecil), tránh từ Hán Việt cổ trang (tại hạ, các hạ, bổn tọa, huynh, đệ, tứ chi bách hài, yêu ma tà túy).\n" +
-                   "- Lời kể ngôi thứ ba ưu tiên 'hắn, nàng, cô ấy... (hoặc 'nó' khi chưa rõ hình hài/thực thể đặc thù) linh hoạt theo tuổi, giới tính và ngữ cảnh'.\n" +
+                   "- Lời kể ngôi thứ ba dùng đại từ cổ điển/kỳ ảo (hắn, nàng, y, chàng,... hoặc 'nó' khi chưa rõ hình hài/thực thể đặc thù), tránh đại từ hiện đại đời thường (cậu, anh, chị,...), linh hoạt theo tuổi, giới tính và ngữ cảnh nhưng giữ nhất quán cho từng nhân vật giữa các chương.\n" +
                    "- Tường thuật gián tiếp suy nghĩ dùng 'mình'; độc thoại nội tâm trực tiếp dùng 'ta' (hoặc 'mình' nếu nhân vật xuyên không mang tâm lý hiện đại) và giữ nhất quán xuyên suốt."
         },
         {
