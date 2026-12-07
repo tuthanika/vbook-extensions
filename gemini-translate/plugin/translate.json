@@ -7,7 +7,7 @@
     {
       "name": "Gemini Dev-Mod",
       "author": "tuthanika",
-      "version": 44,
+      "version": 45,
       "source": "https://ai.google.dev",
       "path": "https://raw.githubusercontent.com/tuthanika/vbook-extensions/dev-supermod/gemini-translate/plugin/plugin.zip",
       "icon": "https://raw.githubusercontent.com/tuthanika/vbook-extensions/dev-supermod/gemini-translate/icon.png",
