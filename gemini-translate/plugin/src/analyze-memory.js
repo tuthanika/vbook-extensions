@@ -13,7 +13,6 @@ function translationReadModelCatalog() {
 }
 
 var ANALYSIS_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
-var ANALYSIS_MODEL = ANALYSIS_DEFAULT_MODEL;
 var ANALYSIS_TABLE = "translation_memory";
 var ANALYSIS_SCOPE = "";   // empty scope; table = bookId so config.js can display per-book
 var ANALYSIS_MAX_CHAPTERS = 30;
@@ -177,34 +176,21 @@ function analysisSplitContent(text, maxLength) {
     return blocks;
 }
 
-function analysisDefaultInstruction(sourceName, targetName) {
-    return translationRenderAnalysisPrompt(
+function analysisResolveSettings(sourceName, targetName) {
+    var defaultInstruction = translationRenderAnalysisPrompt(
         translationDefaultAnalysisPromptTemplate(),
         sourceName,
         targetName,
         ANALYSIS_MAX_ENTITIES
     );
-}
-
-function analysisResolveSettings(sourceName, targetName) {
-    var defaultInstruction = analysisDefaultInstruction(sourceName, targetName);
-    var advanced = analysisReadConfig(ADVANCED_MEMORY_ANALYSIS_KEY, "false") === "true";
-    if (!advanced) {
-        return {
-            model: ANALYSIS_MODEL,
-            temperature: 0.1,
-            instruction: defaultInstruction
-        };
+    var available = translationAvailableModelOptions().ids;
+    var model = analysisReadConfig(MEMORY_ANALYSIS_MODEL_KEY, ANALYSIS_DEFAULT_MODEL).trim() || ANALYSIS_DEFAULT_MODEL;
+    if (available.length > 0 && available.indexOf(model) < 0) {
+        model = ANALYSIS_DEFAULT_MODEL;
     }
 
-    var available = translationAvailableModelOptions().ids;
-    var selectedModel = analysisReadConfig(MEMORY_ANALYSIS_MODEL_KEY, ANALYSIS_MODEL).trim();
-    var model = available.length === 0
-        ? (selectedModel || ANALYSIS_MODEL)
-        : (available.indexOf(selectedModel) >= 0 ? selectedModel : ANALYSIS_MODEL);
-
-    var rawTemp = parseFloat(analysisReadConfig(MEMORY_ANALYSIS_TEMP_KEY, "0.1"));
-    var temperature = isNaN(rawTemp) ? 0.1 : Math.min(2, Math.max(0, rawTemp));
+    var rawTemp = parseFloat(analysisReadConfig(MEMORY_ANALYSIS_TEMP_KEY, String(ANALYSIS_DEFAULT_TEMPERATURE)));
+    var temperature = isNaN(rawTemp) ? ANALYSIS_DEFAULT_TEMPERATURE : Math.min(2, Math.max(0, rawTemp));
 
     var customPrompt = analysisReadConfig(MEMORY_ANALYSIS_PROMPT_KEY, "").trim();
     var instruction = customPrompt
