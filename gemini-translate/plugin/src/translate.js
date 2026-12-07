@@ -283,7 +283,7 @@ function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, max
             var keyTag = maskApiKey(apiKeys[keyIndex], keyIndex);
             lastError = "[" + keyTag + "] " + readApiError(response);
             dbgLog("API FAIL status=" + response.status + " " + lastError);
-            if (response.status === 401 || response.status === 403 || response.status === 429 || response.status === 500 || response.status === 503) continue;
+            if (response.status === 401 || response.status === 403 || response.status === 429) continue;
             return { text: "", keyIndex: keyIndex, error: lastError };
         }
 
@@ -990,7 +990,8 @@ function extractTranslationMemory(endpoint, apiKeys, preferredApiKey, original, 
             });
             if (!response.ok) {
                 dbgLog("AUTO-LEARN API FAIL status=" + response.status + " key=" + maskApiKey(keys[i], i) + " error=" + readApiError(response));
-                continue;
+                if (response.status === 401 || response.status === 403 || response.status === 429) continue;
+                break;
             }
             var rawResponse = extractText(JSON.parse(response.text()));
             dbgLog("AUTO-LEARN RESPONSE payload omitted; chars=" + String(rawResponse || "").length);
@@ -1164,7 +1165,10 @@ function translateChineseFragmentsOnce(endpoint, apiKeys, preferredApiKey, items
                 body: body,
                 timeout: 30000
             });
-            if (!response.ok) continue;
+            if (!response.ok) {
+                if (response.status === 401 || response.status === 403 || response.status === 429) continue;
+                return null;
+            }
             var data = JSON.parse(response.text());
             var output = stripCodeFence(extractText(data)).trim();
             if (!output) continue;

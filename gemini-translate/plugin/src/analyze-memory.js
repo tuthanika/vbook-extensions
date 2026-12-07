@@ -242,7 +242,7 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
     var requestBody = JSON.stringify(request);
     var endpoint = ANALYSIS_API_BASE + encodeURIComponent(settings.model) + ":generateContent";
     var lastError = "";
-
+	// Đổi false sẽ dừng ngay sau khi thử lại x lần, ví dụ đổi 503 thành false nếu lọc dịch lỗi sẽ thử 2 lần rồi dừng
     var retryableStatuses = { 401: true, 403: true, 429: true, 500: true, 503: true };
     var serverErrorRetries = 2;
 
