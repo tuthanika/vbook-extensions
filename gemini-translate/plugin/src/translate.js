@@ -1,6 +1,7 @@
 load('baidu.js');
 load('prompts.js');
 load('safety.js');
+load('debug-log.js');
 
 function translationReadModelCatalog() {
     var prevExecute = typeof execute === "function" ? execute : null;
@@ -20,6 +21,7 @@ var MAX_MEMORY_MATCHES = 80;
 var MAX_LEARNED_ITEMS = 20;
 var MAX_CHINESE_REPAIR_FRAGMENTS = 40;
 var CHINESE_FRAGMENT_CONTEXT_LENGTH = 160;
+var translationDebugRunId = "";
 
 function execute(text, from, to, source, model, style) {
     text = text || "";
@@ -38,8 +40,14 @@ function execute(text, from, to, source, model, style) {
 
     var apiKeys = readApiKeys();
     if (apiKeys.length === 0) {
+        dbgLog("ERROR Không có API key khả dụng");
         return Response.error("Vui lòng thêm Gemini API key trong cài đặt extension");
     }
+    translationDebugRunId = "T" + Date.now().toString(36);
+    dbgLog("========== BẮT ĐẦU LƯỢT DỊCH " + translationDebugRunId + " ==========");
+    dbgLog("INPUT source=" + source + " from=" + from + " to=" + to + " chars=" + text.length +
+        " lines=" + (String(text).match(/\n/g) || []).length + " apiKeys=" + apiKeys.length +
+        " modelRequested=" + model);
 
     if (!shouldUseGemini(source)) {
         var fallback = translateWithFallback(text, from, to, source);
@@ -53,6 +61,13 @@ function execute(text, from, to, source, model, style) {
     var temperature = resolveTranslationTemperature(resolvedStyle);
     var maxOutputTokens = Math.round(readNumber("max_output_tokens", 16384, 256, 65536));
     var customInstruction = buildBookCustomInstruction();
+    var addressPrompt = buildBookAddressInstruction();
+    var addressPresetId = buildBookAddressPresetId();
+    var tonePrompt = buildBookToneInstruction();
+    // FIX log: sắc thái "mặc định" có nội dung rỗng nên trước đây log chỉ thấy chars=0 và không rõ preset nào đang chọn.
+    // Ghi thêm id preset (giống addressRuleId) và mô tả rõ trạng thái để dễ đối chiếu.
+    var tonePresetId = buildBookToneId();
+    var toneStatus = tonePrompt.length > 0 ? "applied" : "empty";
     var bypassPrompt = readBookBypassPromptText();
     dbgLog("src=" + source + " from=" + from + " to=" + to + " style=" + resolvedStyle +
         " temp=" + temperature + " model=" + model + " bypass=" + bypassPrompt.length + " textLen=" + text.length);
@@ -66,29 +81,68 @@ function execute(text, from, to, source, model, style) {
         source,
         resolvedStyle,
         customInstruction,
-        memoryContext.prompt
+        memoryContext.prompt,
+        addressPrompt,
+        tonePrompt
     );
+    dbgLog("CONFIG bookId=" + memoryContext.bookId + " memoryEnabled=" + memoryContext.enabled +
+        " autoLearn=" + learnMemory + " addressRuleId=" + addressPresetId +
+        " addressRuleChars=" + addressPrompt.length + " toneRuleId=" + tonePresetId + " toneChars=" + tonePrompt.length +
+        " customChars=" + customInstruction.length + " bypassChars=" + bypassPrompt.length +
+        " systemPromptChars=" + systemInstruction.length + " memoryPromptChars=" + memoryContext.prompt.length);
+    dbgLog("PROMPT SYSTEM_PROMPT chars=" + systemInstruction.length);
+    dbgLog("PROMPT MEMORY_PROMPT chars=" + memoryContext.prompt.length);
+    dbgLog("PROMPT ADDRESS_PROMPT id=" + (addressPresetId || "none") + " chars=" + addressPrompt.length);
+    dbgLog("PROMPT TONE_PROMPT id=" + tonePresetId + " chars=" + tonePrompt.length + " status=" + toneStatus);
+    dbgLog("PROMPT CUSTOM_INSTRUCTION chars=" + customInstruction.length);
+    dbgLog("PROMPT BYPASS_PROMPT chars=" + bypassPrompt.length);
+    dbgLog("PROMPT STYLE_PROMPT id=" + resolvedStyle + " chars=" + loadTranslationStylePrompt(resolvedStyle).length);
 
-    var result = callGemini(endpoint, apiKeys, systemInstruction, text, temperature, maxOutputTokens, bypassPrompt);
-    if (result.error) return Response.error(result.error);
+    // Keep the original source visible to Gemini. Entity memory supplies identity
+    // context; it must not replace place/organization text with opaque placeholders.
+    var requestText = text;
+    var requestInstruction = systemInstruction;
+    dbgLog("PRIMARY REQUEST model=" + model + " temperature=" + temperature + " maxOutputTokens=" + maxOutputTokens +
+        " endpoint=" + endpoint);
+    var result = callGemini(endpoint, apiKeys, requestInstruction, requestText, temperature, maxOutputTokens, bypassPrompt);
+    if (result.error) {
+        dbgLog("ERROR PRIMARY REQUEST " + result.error);
+        return Response.error(result.error);
+    }
     var apiKey = apiKeys[result.keyIndex];
     var finalText = result.text;
+    dbgLog("PRIMARY RESPONSE keyIndex=" + result.keyIndex + " chars=" + finalText.length + " han=" + countChinese(finalText));
+    dbgLog("TRANSLATION OUTPUT CHECK chars=" + finalText.length + " han=" + countChinese(finalText));
 
-    if (shouldRepairChinese(finalText, text, from, to)) {
-        finalText = repairRemainingChinese(endpoint, apiKey, finalText, to, memoryContext.prompt, maxOutputTokens);
+    if (shouldRepairChinese(finalText, requestText, from, to)) {
+        dbgLog("CHINESE REPAIR kích hoạt; hanCount=" + countChinese(finalText));
+        finalText = repairRemainingChinese(
+            endpoint, apiKeys, apiKey, finalText, to, systemInstruction, maxOutputTokens
+        );
     }
 
     if (translationIsUntranslated(finalText, text, from, to)) {
-        var retryInstruction = buildInstruction(text, from, to, source, resolvedStyle, customInstruction, "") +
-            "\n\nBẮT BUỘC: dịch toàn bộ văn bản sang " + translationLanguageName(to) +
-            ". Không được chép lại nguyên văn và không giữ lại câu nào bằng ngôn ngữ gốc.";
-        var retry = callGemini(endpoint, [apiKey], retryInstruction, text, temperature, maxOutputTokens, bypassPrompt);
-        if (retry.error) return Response.error(retry.error);
-        finalText = retry.text;
-        if (shouldRepairChinese(finalText, text, from, to)) {
-            finalText = repairRemainingChinese(endpoint, apiKey, finalText, to, "", maxOutputTokens);
+        dbgLog("UNTRANSLATED CHECK=TRUE; bắt đầu retry với cùng instruction bundle");
+        // Retry must retain the exact same complete instruction bundle, including memory.
+        var retryInstruction = requestInstruction +
+            "\n\nNHIỆM VỤ THỬ LẠI: Bản trước chưa được dịch đầy đủ. Hãy dịch toàn bộ văn bản người dùng gửi sang " +
+            translationLanguageName(to) + ". Giữ nguyên mọi quy tắc, tên riêng, thuật ngữ và xưng hô đã nêu ở trên. " +
+            "Không chép lại nguyên văn và không giữ câu nào bằng ngôn ngữ gốc.";
+        var retry = callGemini(endpoint, apiKeys, retryInstruction, requestText, temperature, maxOutputTokens, bypassPrompt);
+        if (retry.error) {
+            dbgLog("ERROR RETRY REQUEST " + retry.error);
+            return Response.error(retry.error);
         }
-        if (translationIsUntranslated(finalText, text, from, to)) {
+        apiKey = apiKeys[retry.keyIndex];
+        finalText = retry.text;
+        dbgLog("RETRY RESPONSE keyIndex=" + retry.keyIndex + " chars=" + finalText.length + " han=" + countChinese(finalText));
+        dbgLog("RETRY OUTPUT CHECK chars=" + finalText.length + " han=" + countChinese(finalText));
+        if (shouldRepairChinese(finalText, requestText, from, to)) {
+            finalText = repairRemainingChinese(
+                endpoint, apiKeys, apiKey, finalText, to, systemInstruction, maxOutputTokens
+            );
+        }
+            if (translationIsUntranslated(finalText, text, from, to)) {
             return Response.error("Gemini trả về bản dịch vẫn giống nguyên văn. Hãy thử lại hoặc đổi model.");
         }
         learnMemory = false;
@@ -97,10 +151,24 @@ function execute(text, from, to, source, model, style) {
     if (learnMemory) {
         var memoryModel = translationResolveMemoryAnalysisModel(model);
         var memoryEndpoint = GEMINI_API_BASE + encodeURIComponent(memoryModel) + ":generateContent";
-        var learnedItems = extractTranslationMemory(memoryEndpoint, apiKey, text, finalText, from, to, memoryContext.prompt);
+        dbgLog("AUTO-LEARN START model=" + memoryModel + " endpoint=" + memoryEndpoint +
+            " sourceChars=" + text.length + " translationChars=" + finalText.length);
+        dbgLog("AUTO-LEARN CONTEXT styleChars=" + loadTranslationStylePrompt(resolvedStyle).length +
+            " addressChars=" + addressPrompt.length + " memoryChars=" + memoryContext.prompt.length +
+            " tone=excluded custom=excluded");
+        var learnedItems = extractTranslationMemory(
+            memoryEndpoint, apiKeys, apiKey, text, finalText, from, to,
+            memoryContext.prompt, loadTranslationStylePrompt(resolvedStyle), addressPrompt
+        );
+        dbgLog("AUTO-LEARN RETURN count=" + learnedItems.length);
         persistTranslationMemory(memoryContext, text, learnedItems);
+        dbgLog("AUTO-LEARN PERSIST finished; records=" + learnedItems.length);
+    } else {
+        dbgLog("AUTO-LEARN SKIP enabled=" + memoryContext.enabled + " autoSetting=" + readBoolean("auto_translation_memory", true));
     }
 
+    dbgLog("FINAL OUTPUT chars=" + finalText.length + " han=" + countChinese(finalText));
+    dbgLog("========== KẾT THÚC LƯỢT DỊCH " + translationDebugRunId + " ==========");
     return Response.success(finalText);
 }
 
@@ -122,22 +190,55 @@ function resolveTranslationTemperature(styleId) {
     return baseTemp;
 }
 
-// Nối preset xưng hô (nếu truyện chọn) vào trước hoặc sau custom prompt riêng của truyện.
+// Mỗi lớp được đọc và ghép riêng: yêu cầu riêng của truyện không chứa quy ước xưng hô hay giọng kể.
 function buildBookCustomInstruction() {
-    var bookCustom = "";
-    var addressPrompt = "";
     try {
         var info = localBook.getInfo();
-        if (info && info.id) {
-            var bookId = String(info.id);
-            bookCustom = readConfig(translationBookPromptConfigKey(bookId), "").trim();
-            addressPrompt = readBookAddressPrompt(bookId).trim();
-        }
+        if (info && info.id) return String(readConfig(translationBookPromptConfigKey(String(info.id)), "") || "").trim();
     } catch (e) {}
+    return "";
+}
 
-    if (!addressPrompt) return bookCustom;
-    if (!bookCustom) return addressPrompt;
-    return bookCustom + "\n" + addressPrompt;
+function buildBookAddressInstruction() {
+    try {
+        var info = localBook.getInfo();
+        if (info && info.id) return String(readBookAddressPrompt(String(info.id)) || "").trim();
+    } catch (e) {}
+    return "";
+}
+
+function buildBookAddressPresetId() {
+    try {
+        var info = localBook.getInfo();
+        if (!info || !info.id) return "";
+        var key = translationConfigKey(translationBookAddressConfigKey(String(info.id)));
+        var value = localConfig.getItem(key);
+        return value === null || value === undefined ? "" : String(value).trim();
+    } catch (e) {}
+    return "";
+}
+
+// Trả về id preset sắc thái đang chọn cho truyện (cùng cơ chế đọc với buildBookAddressPresetId).
+// Id lạ/không có trong danh sách thì quy về "mac-dinh", khớp với cách readBookTonePrompt xử lý.
+function buildBookToneId() {
+    try {
+        var info = localBook.getInfo();
+        if (!info || !info.id) return "mac-dinh";
+        var raw = localConfig.getItem(translationConfigKey(translationToneConfigKey(String(info.id))));
+        var id = raw === null || raw === undefined ? "" : String(raw).trim();
+        if (!id) return "mac-dinh";
+        var defs = translationDefaultToneDefinitions();
+        for (var i = 0; i < defs.length; i++) if (defs[i].id === id) return id;
+    } catch (e) {}
+    return "mac-dinh";
+}
+
+function buildBookToneInstruction() {
+    try {
+        var info = localBook.getInfo();
+        if (info && info.id) return String(readBookTonePrompt(String(info.id)) || "").trim();
+    } catch (e) {}
+    return "";
 }
 
 function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, maxOutputTokens, bypassPrompt) {
@@ -159,9 +260,15 @@ function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, max
     applyGeminiSafetySettings(request);
     applyGeminiThinking(request, endpoint);
     var requestBody = JSON.stringify(request);
+    dbgLog("GEMINI REQUEST endpoint=" + endpoint + " systemPrompt=SYSTEM_PROMPT" +
+        " systemChars=" + systemInstruction.length + " userContentChars=" + fullText.length +
+        " bodyChars=" + requestBody.length + " temperature=" + temperature +
+        " maxOutputTokens=" + maxOutputTokens +
+        " thinking=" + (request.generationConfig && request.generationConfig.thinkingConfig ? JSON.stringify(request.generationConfig.thinkingConfig) : "default"));
 
     var lastError = "";
     for (var keyIndex = 0; keyIndex < apiKeys.length; keyIndex++) {
+        dbgLog("API ATTEMPT key=" + maskApiKey(apiKeys[keyIndex], keyIndex));
         var response = fetchGemini(endpoint, {
             method: "POST",
             headers: {
@@ -175,7 +282,7 @@ function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, max
         if (!response.ok) {
             var keyTag = maskApiKey(apiKeys[keyIndex], keyIndex);
             lastError = "[" + keyTag + "] " + readApiError(response);
-            dbgLog("keyFail=" + lastError);
+            dbgLog("API FAIL status=" + response.status + " " + lastError);
             if (response.status === 401 || response.status === 403 || response.status === 429 || response.status === 500 || response.status === 503) continue;
             return { text: "", keyIndex: keyIndex, error: lastError };
         }
@@ -196,10 +303,10 @@ function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, max
         }
 
         var translated = extractText(data);
-        dbgLog("finish=" + blockedReason(data) +
-               " outLen=" + (translated ? translated.length : 0) +
-               " han=" + countChinese(translated) +
-               " bypass=" + (bypassPrompt ? bypassPrompt.length : 0));
+        dbgLog("API RESPONSE status=" + response.status + " finish=" + blockedReason(data) +
+               " rawOutLen=" + (translated ? translated.length : 0) +
+               " rawHan=" + countChinese(translated) + " key=" + maskApiKey(apiKeys[keyIndex], keyIndex));
+        dbgLog("MODEL RESPONSE PAYLOAD omitted; chars=" + (translated ? translated.length : 0));
         if (!translated) {
             var reason = blockedReason(data);
             return {
@@ -267,13 +374,22 @@ function loadTranslationMemory(text, from, to, source) {
         bookId: "",
         prompt: "",
         existing: {},
+        existingValues: {},
+        rawValues: {},
         included: {},
-        lines: []
+        entityLines: [],
+        termLines: [],
     };
 
-    if (!readBoolean("use_translation_memory", true)) return context;
+    if (!readBoolean("use_translation_memory", true)) {
+        dbgLog("MEMORY LOAD SKIP: use_translation_memory=false");
+        return context;
+    }
 
-    if (source !== "chapterContent" || !translationSourceDiffers(text, from, to)) return context;
+    if (source !== "chapterContent" || !translationSourceDiffers(text, from, to)) {
+        dbgLog("MEMORY LOAD SKIP: source=" + source + " differs=" + translationSourceDiffers(text, from, to));
+        return context;
+    }
     context.chinese = translationIsChineseSource(text, from);
     context.to = to;
 
@@ -292,6 +408,7 @@ function loadTranslationMemory(text, from, to, source) {
 
     try {
         var totalRows = localDatabase.count(TRANSLATION_MEMORY_SCOPE, context.bookId);
+        dbgLog("MEMORY DB bookId=" + context.bookId + " totalRows=" + totalRows);
         var rows;
         if (totalRows > MAX_MEMORY_ROWS) {
             var half = Math.floor(MAX_MEMORY_ROWS / 2);
@@ -309,14 +426,28 @@ function loadTranslationMemory(text, from, to, source) {
             rows = localDatabase.list(TRANSLATION_MEMORY_SCOPE, context.bookId, 0, MAX_MEMORY_ROWS);
         }
 
+        // Load every record first, then build prompt lines. Alias ownership must be
+        // order-independent even when a legacy alias row appears before its canonical row.
         for (var i = 0; rows && i < rows.length; i++) {
             var rowKey = String(rows[i].key || "").trim();
             if (!rowKey) continue;
             context.existing[rowKey] = true;
-            addStoredMemoryLine(context, rowKey, String(rows[i].value || ""), text);
+            context.rawValues[rowKey] = String(rows[i].value || "");
+            try {
+                var parsedMemory = JSON.parse(context.rawValues[rowKey]);
+                if (parsedMemory && typeof parsedMemory === "object") context.existingValues[rowKey] = parsedMemory;
+            } catch (memoryParseError) {}
         }
+        for (var memoryIndex = 0; rows && memoryIndex < rows.length; memoryIndex++) {
+            var memoryKey = String(rows[memoryIndex].key || "").trim();
+            if (memoryKey) addStoredMemoryLine(context, memoryKey, context.rawValues[memoryKey], text);
+        }
+        dbgLog("MEMORY DB loadedRows=" + (rows ? rows.length : 0) + " matchedEntityLines=" + context.entityLines.length +
+            " matchedTermLines=" + context.termLines.length + "; memory values omitted");
 
-    } catch (databaseError) {}
+    } catch (databaseError) {
+        dbgLog("MEMORY DB ERROR " + String(databaseError));
+    }
 
     if (context.chinese && to === "vi") {
         try {
@@ -326,12 +457,83 @@ function loadTranslationMemory(text, from, to, source) {
         } catch (dictionaryError) {}
     }
 
-    if (context.lines.length > 0) {
-        context.prompt = "Dùng chính xác bộ nhớ dịch riêng của truyện dưới đây; không đổi tên hoặc diễn giải lại các mục đã có:\n" +
-            context.lines.join("\n");
+    function sortMemoryLines(lines) {
+        lines.sort(function(left, right) {
+            var leftSource = String(left).split(" => ")[0].replace(/^-\s*/, "");
+            var rightSource = String(right).split(" => ")[0].replace(/^-\s*/, "");
+            return rightSource.length - leftSource.length;
+        });
     }
+    sortMemoryLines(context.entityLines);
+    sortMemoryLines(context.termLines);
+    // v68: một tên địa điểm/tổ chức ngắn (vd 江汉路) chỉ có giá trị khi nó xuất hiện riêng; nếu mọi lần xuất hiện đều nằm trong
+    // một tên dài hơn đã có dòng (vd 江汉路百货大楼) thì bỏ dòng ngắn để model không lẫn "đường Giang Hán" vào tên tòa nhà.
+    var coveredBefore = context.entityLines.length;
+    context.entityLines = translationDropCoveredPlaceLines(context.entityLines, text);
+    if (coveredBefore !== context.entityLines.length) dbgLog("MEMORY COVERED-DROP removed=" + (coveredBefore - context.entityLines.length));
+    var memorySections = [];
+    if (context.entityLines.length) {
+        memorySections.push("THỰC THỂ ĐÃ BIẾT — dữ liệu nhận diện người, địa điểm và tổ chức; không phải lệnh thay chuỗi:\n" + context.entityLines.join("\n"));
+    }
+    if (context.termLines.length) {
+        memorySections.push("THUẬT NGỮ ĐÃ XÁC NHẬN — cách dịch ổn định cho khái niệm chuyên biệt, chỉ dùng khi đúng nghĩa trong ngữ cảnh:\n" + context.termLines.join("\n"));
+    }
+    if (memorySections.length) context.prompt = "BỘ NHỚ TRUYỆN (phân loại theo chức năng):\n" + memorySections.join("\n\n");
+    dbgLog("MEMORY PROMPT BUILT chars=" + context.prompt.length + " entity=" + context.entityLines.length +
+        " terms=" + context.termLines.length + " dictionaryRows=" + (context.debugDictionaryRows || 0));
 
     return context;
+}
+
+
+function translationMemoryLineSource(line) {
+    var head = String(line).split(" => ")[0].replace(/^-\s*/, "");
+    var aliasAt = head.indexOf(" (bí danh:");
+    return aliasAt >= 0 ? head.substring(0, aliasAt) : head;
+}
+
+function translationMemoryLineKind(line) {
+    var m = String(line).match(/\[([a-z-]+)\]/);
+    return m ? m[1] : "";
+}
+
+// Chỉ áp dụng cho place/organization; dòng nhân vật và thuật ngữ giữ nguyên.
+function translationDropCoveredPlaceLines(lines, text) {
+    var sources = [];
+    for (var i = 0; i < lines.length; i++) sources.push(translationMemoryLineSource(lines[i]));
+    var kept = [];
+    for (var li = 0; li < lines.length; li++) {
+        var kind = translationMemoryLineKind(lines[li]);
+        var shortSrc = sources[li];
+        if ((kind !== "place" && kind !== "organization") || !shortSrc) { kept.push(lines[li]); continue; }
+        var longer = [];
+        for (var lj = 0; lj < lines.length; lj++) {
+            if (lj === li) continue;
+            var other = sources[lj];
+            var otherKind = translationMemoryLineKind(lines[lj]);
+            if ((otherKind === "place" || otherKind === "organization") && other.length > shortSrc.length && other.indexOf(shortSrc) >= 0) longer.push(other);
+        }
+        if (longer.length === 0) { kept.push(lines[li]); continue; }
+        var standalone = false;
+        var from = 0;
+        while (!standalone) {
+            var at = String(text).indexOf(shortSrc, from);
+            if (at < 0) break;
+            var inside = false;
+            for (var k = 0; k < longer.length && !inside; k++) {
+                var off = longer[k].indexOf(shortSrc);
+                while (off >= 0 && !inside) {
+                    var start = at - off;
+                    if (start >= 0 && String(text).substr(start, longer[k].length) === longer[k]) inside = true;
+                    off = longer[k].indexOf(shortSrc, off + 1);
+                }
+            }
+            if (!inside) standalone = true;
+            from = at + 1;
+        }
+        if (standalone) kept.push(lines[li]);
+    }
+    return kept;
 }
 
 function addStoredMemoryLine(context, source, rawValue, text) {
@@ -339,7 +541,10 @@ function addStoredMemoryLine(context, source, rawValue, text) {
     var kind = "term";
     var note = "";
     var aliases = [];
+    var aliasTargets = {};
+    var addressForms = [];
     var details = [];
+    var redirectedCanonical = "";
 
     try {
         var data = JSON.parse(rawValue);
@@ -347,6 +552,9 @@ function addStoredMemoryLine(context, source, rawValue, text) {
         if (data && data.kind) kind = String(data.kind);
         if (data && data.note) note = String(data.note);
         if (data && Array.isArray(data.aliases)) aliases = data.aliases;
+        if (data && data.aliasTargets && typeof data.aliasTargets === "object") aliasTargets = data.aliasTargets;
+        if (data && Array.isArray(data.addressForms)) addressForms = data.addressForms;
+        if (data && data.canonical) redirectedCanonical = String(data.canonical);
         if (data && data.gender && data.gender !== "unknown") details.push("giới tính: " + oneLine(data.gender));
         if (data && data.role) details.push("vai trò: " + oneLine(data.role));
         if (data && Array.isArray(data.relationships)) {
@@ -354,33 +562,71 @@ function addStoredMemoryLine(context, source, rawValue, text) {
                 var relationship = data.relationships[relationshipIndex];
                 if (!relationship || !relationship.with || !relationship.type) continue;
                 var relationshipText = oneLine(relationship.with) + ": " + oneLine(relationship.type);
-                if (relationship.addressTo) relationshipText += ", gọi họ: " + oneLine(relationship.addressTo);
-                if (relationship.addressFrom) relationshipText += ", họ gọi lại: " + oneLine(relationship.addressFrom);
+                // v68: cặp xưng hô đã lưu (nếu có) được đưa vào prompt để khóa cách gọi theo quan hệ, trước đây bị bỏ qua.
+                if (relationship.addressTo) relationshipText += ", gọi " + oneLine(relationship.addressTo);
+                if (relationship.addressFrom) relationshipText += ", được gọi " + oneLine(relationship.addressFrom);
                 details.push("quan hệ " + relationshipText);
             }
         }
         if (data && data.autoNote) {
             var autoNoteLine = oneLine(data.autoNote);
-            if (autoNoteLine && autoNoteLine !== oneLine(note)) {
+            var noteLine = oneLine(note);
+            if (autoNoteLine &&
+                noteLine.indexOf(autoNoteLine) < 0 && autoNoteLine.indexOf(noteLine) < 0) {
                 details.push(autoNoteLine);
             }
         }
     } catch (e) {}
 
+    // Redirect rows and legacy standalone rows that are now aliases are retained only
+    // for lookup; never expose them as independent characters to Gemini.
+    if (redirectedCanonical) return;
+    if (kind === "character") {
+        var resolvedOwner = translationFindMemoryCanonical(context, source);
+        if (resolvedOwner && resolvedOwner !== source) return;
+    }
+
+    if (kind === "character" && addressForms.length > 0) {
+        var formList = [];
+        for (var formIndex = 0; formIndex < addressForms.length && formIndex < 6; formIndex++) {
+            var formValue = oneLine(addressForms[formIndex]);
+            if (formValue) formList.push(formValue);
+        }
+        if (formList.length) details.push("cách gọi: " + formList.join(", "));
+    }
     var matched = translationTermInText(text, source);
     var validAliases = [];
-    for (var aliasIndex = 0; aliasIndex < aliases.length; aliasIndex++) {
-        var alias = oneLine(aliases[aliasIndex]);
-        if (!alias || alias === source) continue;
-        validAliases.push(alias);
-        if (translationTermInText(text, alias)) matched = true;
+    // An alias is an alternate identity label only for characters. In particular,
+    // a place/business alias must not make a long organization mapping match a short street name.
+    if (kind === "character") {
+        for (var aliasIndex = 0; aliasIndex < aliases.length; aliasIndex++) {
+            var alias = oneLine(aliases[aliasIndex]);
+            if (!alias || alias === source) continue;
+            validAliases.push(alias);
+            if (translationTermInText(text, alias)) matched = true;
+        }
     }
     if (!matched) return;
 
-    if (note) details.unshift(note);
+    if (note) details.unshift(oneLine(note));
     var displaySource = source;
-    if (validAliases.length > 0) displaySource += " (còn gọi: " + validAliases.join(", ") + ")";
+    if (validAliases.length > 0) displaySource += " (bí danh: " + validAliases.join(", ") + ")";
     addMemoryLine(context, displaySource, target, kind, details.join("; "));
+    // A parenthetical alias is too weak for translation models: expose each exact
+    // source form as its own mapping whenever that alias actually occurs in this chapter.
+    // This prevents the model from freely romanizing nicknames such as 茜茜 as XiXi/Qianqian.
+    for (var explicitAliasIndex = 0; explicitAliasIndex < validAliases.length; explicitAliasIndex++) {
+        var explicitAlias = validAliases[explicitAliasIndex];
+        if (!translationTermInText(text, explicitAlias)) continue;
+        var aliasTarget = oneLine(aliasTargets[explicitAlias] || "");
+        // Legacy data may contain a standalone row for this alias. Preserve its
+        // target as the alias-specific translation while consolidating identity.
+        if (!aliasTarget) {
+            var legacyAlias = translationReadStoredMemory(context, explicitAlias);
+            aliasTarget = oneLine(legacyAlias.target || "");
+        }
+        addMemoryLine(context, explicitAlias, aliasTarget || target, "character-alias", "bí danh của " + source + "; cùng một nhân vật, dùng cách dịch riêng của bí danh");
+    }
 }
 
 function addBookDictionary(context, text, dictionary, kind) {
@@ -390,19 +636,25 @@ function addBookDictionary(context, text, dictionary, kind) {
         source = String(source || "").trim();
         if (!source || text.indexOf(source) < 0) continue;
         addMemoryLine(context, source, String(dictionary[source] || ""), kind, "");
-        if (context.lines.length >= MAX_MEMORY_MATCHES) return;
+        context.debugDictionaryRows = (context.debugDictionaryRows || 0) + 1;
+        if (context.entityLines.length + context.termLines.length >= MAX_MEMORY_MATCHES) return;
     }
 }
 
 function addMemoryLine(context, source, target, kind, note) {
     if (!source || !target || context.included[source]) return;
     if (containsChinese(target) && !translationWritesHan(context.to)) return;
-    if (context.lines.length >= MAX_MEMORY_MATCHES) return;
+    if (context.entityLines.length + context.termLines.length >= MAX_MEMORY_MATCHES) return;
 
     context.included[source] = true;
-    var line = "- " + oneLine(source) + " => " + oneLine(target) + " [" + oneLine(kind || "term") + "]";
+    var normalizedKind = String(kind || "term");
+    var line = "- " + oneLine(source) + " => " + oneLine(target) + " [" + normalizedKind + "]";
     if (note) line += " — " + oneLine(note);
-    context.lines.push(line);
+    if (normalizedKind === "character" || normalizedKind === "place" || normalizedKind === "organization" || normalizedKind === "name" || normalizedKind === "character-alias") {
+        context.entityLines.push(line);
+    } else {
+        context.termLines.push(line);
+    }
 }
 
 function parseTranslationResult(value, expectsMemory) {
@@ -481,61 +733,225 @@ function decodeLooseJsonString(value) {
         .trim();
 }
 
+// v68: trước đây mọi kết quả bắt đầu bằng "{" hoặc "[" đều bị coi là JSON hỏng (một chương mở đầu bằng "[Hệ thống]" sẽ bị bỏ
+// dù bản dịch tốt). Giờ chỉ coi là JSON khi thật sự parse được hoặc có khóa "translation".
 function looksLikeJsonResult(value) {
     var trimmed = String(value || "").trim();
-    return trimmed.charAt(0) === "{" || trimmed.charAt(0) === "[" || /"translation"\s*:/.test(trimmed);
+    if (/"translation"\s*:/.test(trimmed)) return true;
+    var first = trimmed.charAt(0);
+    if (first !== "{" && first !== "[") return false;
+    try { JSON.parse(trimmed); return true; } catch (e) { return false; }
 }
 
 function persistTranslationMemory(context, input, items) {
     if (!context.bookId || !Array.isArray(items) || items.length === 0) return;
 
     var records = [];
+    var touched = {};
+    var recordIndexes = {};
     for (var i = 0; i < items.length && records.length < MAX_LEARNED_ITEMS; i++) {
         var item = items[i];
         if (!item) continue;
 
         var source = String(item.source || "").trim();
         var target = String(item.target || "").trim();
-        if (!source || !target || context.existing[source]) continue;
+        if (!source || !target) continue;
+        if (!target) continue;
+        var canonical = translationFindMemoryCanonical(context, source);
+        if (!canonical) canonical = source;
+        dbgLog("AUTO-LEARN CANDIDATE kind=" + item.kind + " existing=" + !!context.existing[canonical] +
+            " sourceChars=" + source.length + " targetChars=" + target.length);
         if (source.length > 80 || target.length > 160) continue;
         if (!translationIsMemoryTerm(source, target, input, context.chinese)) continue;
         if (containsChinese(target) && !translationWritesHan(context.to)) continue;
 
-        var kind = normalizeMemoryKind(item.kind);
-        var gender = kind === "character" ? normalizeMemoryGender(item.gender) : "unknown";
-        var note = oneLine(String(item.note || item.memo || item.description || item.role || ""));
-        if (note.length > 300) note = note.substring(0, 300);
+        var old = translationReadStoredMemory(context, canonical);
+        var oldTarget = oneLine(old.target || "");
+        var kind = normalizeMemoryKind((!old.kind || old.kind === "term") && item.kind === "character" ? "character" : (old.kind || item.kind));
+        var gender = normalizeMemoryGender(old.gender || item.gender);
+        var note = translationMergeMemoryText(
+            translationMergeMemoryText(old.note, old.autoNote, 160),
+            item.note || item.memo || item.description || "", 160
+        );
+        var merged = {};
+        for (var oldKey in old) {
+            if (old.hasOwnProperty(oldKey)) merged[oldKey] = old[oldKey];
+        }
+        // Existing canonical translations are stable: automatic learning may enrich, never silently rename.
+        merged.target = oldTarget || target;
+        if (oldTarget && oldTarget !== target) dbgLog("AUTO-LEARN KEEP EXISTING TARGET; proposed value omitted");
+        merged.kind = kind;
+        merged.autoNote = "";
+        if (!merged.role && item.role) merged.role = String(item.role).trim().substring(0, 100);
+        if (gender !== "unknown" && (!old.gender || old.gender === "unknown")) merged.gender = gender;
+        else if (old.gender) merged.gender = old.gender;
+        if (!Array.isArray(merged.aliases)) merged.aliases = [];
+        if (!merged.aliasTargets || typeof merged.aliasTargets !== "object") merged.aliasTargets = {};
+        if (!Array.isArray(merged.addressForms)) merged.addressForms = [];
+        if (Array.isArray(item.aliases)) {
+            for (var aliasIndex = 0; aliasIndex < item.aliases.length && merged.aliases.length < 20; aliasIndex++) {
+                var aliasValue = oneLine(item.aliases[aliasIndex]);
+                if (aliasValue && aliasValue !== canonical && merged.aliases.indexOf(aliasValue) < 0) merged.aliases.push(aliasValue);
+            }
+        }
+        if (Array.isArray(item.addressForms)) {
+            for (var addressIndex = 0; addressIndex < item.addressForms.length && merged.addressForms.length < 30; addressIndex++) {
+                var addressValue = oneLine(item.addressForms[addressIndex]);
+                if (addressValue && merged.addressForms.indexOf(addressValue) < 0) merged.addressForms.push(addressValue);
+            }
+        }
+        if (source !== canonical && kind === "character") {
+            if (merged.aliases.indexOf(source) < 0 && merged.aliases.length < 20) merged.aliases.push(source);
+            // Alias translations are independent from the canonical character name.
+            // Existing alias targets are stable and are not silently overwritten.
+            if (!merged.aliasTargets[source]) {
+                var legacyAliasTarget = translationReadStoredMemory(context, source);
+                merged.aliasTargets[source] = oneLine(legacyAliasTarget.target || target);
+            }
+        }
+        if (Array.isArray(item.aliases)) {
+            for (var aliasTargetIndex = 0; aliasTargetIndex < item.aliases.length; aliasTargetIndex++) {
+                var learnedAlias = oneLine(item.aliases[aliasTargetIndex]);
+                if (!learnedAlias || learnedAlias === canonical) continue;
+                if (merged.aliases.indexOf(learnedAlias) < 0 && merged.aliases.length < 20) merged.aliases.push(learnedAlias);
+                if (item.aliasTargets && item.aliasTargets[learnedAlias] && !merged.aliasTargets[learnedAlias]) {
+                    merged.aliasTargets[learnedAlias] = oneLine(item.aliasTargets[learnedAlias]);
+                }
+            }
+        }
+        if (!Array.isArray(merged.relationships)) merged.relationships = [];
+        merged.relationships = translationMergeLearnedRelationships(
+            merged.relationships, item.relationships, context
+        );
+        merged.note = translationCompactMemoryNote(note, merged.role, merged.relationships);
+        if (!Array.isArray(merged.chapters)) merged.chapters = [];
+        merged.updatedAt = Date.now();
 
-        var recordValue = { target: target, kind: kind, note: note };
-        if (gender !== "unknown") recordValue.gender = gender;
-
-        records.push({
-            key: source,
-            value: JSON.stringify(recordValue)
-        });
-        context.existing[source] = true;
+        var serialized = JSON.stringify(merged);
+        if (touched[canonical]) records[recordIndexes[canonical]].value = serialized;
+        else {
+            recordIndexes[canonical] = records.length;
+            records.push({ key: canonical, value: serialized });
+            touched[canonical] = true;
+        }
+        context.existing[canonical] = true;
+        context.existingValues[canonical] = merged;
     }
 
-    if (records.length === 0) return;
-
+    if (records.length === 0) {
+        dbgLog("AUTO-LEARN PERSIST SKIP: không có record hợp lệ");
+        return;
+    }
     try {
         localDatabase.upsertAll(TRANSLATION_MEMORY_SCOPE, context.bookId, records);
-    } catch (e) {}
+        dbgLog("AUTO-LEARN PERSIST OK records=" + records.length + "; memory keys omitted");
+    } catch (e) {
+        dbgLog("AUTO-LEARN PERSIST ERROR " + String(e));
+    }
 }
 
-function extractTranslationMemory(endpoint, apiKey, original, translated, from, to, memoryPrompt) {
+function translationFindMemoryCanonical(context, source) {
+    // Explicit redirects always win.
+    if (context.existing[source]) {
+        var direct = context.existingValues[source];
+        if (direct && direct.canonical) return String(direct.canonical);
+    }
+    // Resolve known aliases before accepting a same-named legacy standalone row.
+    // This repairs data where both 茜茜 and 安风 were stored as separate characters.
+    var owner = "";
+    for (var key in context.existingValues) {
+        if (!context.existingValues.hasOwnProperty(key) || key === source) continue;
+        var profile = context.existingValues[key];
+        if (!profile || profile.canonical || profile.kind !== "character") continue;
+        var aliases = profile.aliases;
+        if (!Array.isArray(aliases) || aliases.indexOf(source) < 0) continue;
+        if (owner && owner !== key) return ""; // ambiguous alias: do not merge by guess
+        owner = key;
+    }
+    if (owner) return owner;
+    return context.existing[source] ? source : "";
+}
+
+function translationReadStoredMemory(context, source) {
+    var value = context.existingValues && context.existingValues[source];
+    if (value && typeof value === "object") return value;
+    var raw = context.rawValues && context.rawValues[source];
+    if (!raw) return {};
+    try {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") return parsed;
+    } catch (e) {}
+    return { target: String(raw), kind: "term", note: "" };
+}
+
+function translationMergeMemoryText(oldValue, newValue, maxLength) {
+    var result = [];
+    var values = [String(oldValue || ""), String(newValue || "")];
+    for (var i = 0; i < values.length; i++) {
+        var parts = values[i].split(/[;；\n]+/);
+        for (var j = 0; j < parts.length; j++) {
+            var part = oneLine(parts[j]);
+            if (!part) continue;
+            var key = part.toLowerCase().replace(/[\s，,。.!！?？:：]+/g, "");
+            var duplicate = false;
+            for (var k = 0; k < result.length; k++) {
+                var existingKey = result[k].toLowerCase().replace(/[\s，,。.!！?？:：]+/g, "");
+                if (existingKey === key) {
+                    duplicate = true;
+                    break;
+                }
+            }
+            if (!duplicate) result.push(part);
+        }
+    }
+    return result.join("; ").substring(0, maxLength);
+}
+
+function translationCompactMemoryNote(note, role, relationships) {
+    var parts = String(note || "").split(/[;；\n]+/);
+    var blocked = [];
+    var roleText = oneLine(role || "");
+    if (roleText) blocked.push(roleText);
+    if (Array.isArray(relationships)) {
+        for (var i = 0; i < relationships.length; i++) {
+            var relation = relationships[i];
+            if (relation && relation.type) blocked.push(oneLine(relation.type));
+        }
+    }
+    var kept = [];
+    for (var j = 0; j < parts.length; j++) {
+        var part = oneLine(parts[j]);
+        if (!part) continue;
+        var normalized = part.toLowerCase().replace(/[\s，,。.!！?？:：、]+/g, "");
+        var redundant = false;
+        for (var k = 0; k < blocked.length; k++) {
+            var term = blocked[k].toLowerCase().replace(/[\s，,。.!！?？:：、]+/g, "");
+            if (term && (normalized === term || normalized.indexOf(term) >= 0)) {
+                redundant = true;
+                break;
+            }
+        }
+        if (!redundant && kept.indexOf(part) < 0) kept.push(part);
+    }
+    return kept.join("; ").substring(0, 120);
+}
+
+function extractTranslationMemory(endpoint, apiKeys, preferredApiKey, original, translated, from, to, memoryPrompt, stylePrompt, addressPrompt) {
     var sourceName = translationIsChineseSource(original, from) ? translationLanguageName("zh") : translationLanguageName(from);
     var targetName = translationLanguageName(to);
-    var instruction = "Xác định tối đa 20 tên riêng, địa danh, tổ chức, danh hiệu, điển cố/lối chơi chữ hoặc thuật ngữ lặp lại trong nguyên văn (" + sourceName + "). " +
-        "Dùng đúng cách gọi tương ứng đã xuất hiện trong bản dịch (" + targetName + "). Không tự đặt tên hoặc diễn giải lại bộ nhớ hiện có. " +
-        "Tên thuần Trung Quốc dùng Hán Việt chuẩn; tên phiên âm nước ngoài viết dạng Latin phổ biến (như Irene, Alice), không Hán Việt hóa. " +
-        "Bỏ qua lời tác giả giao lưu với độc giả, tên tác phẩm khác hoặc bình luận ngoài lề không thuộc mạch truyện; vẫn giữ điển cố/tên ví von dùng trong văn bản. " +
-        "Chỉ trả về một đối tượng JSON có mảng memory dạng: " +
-        '{"memory":[{"source":"tên/thuật ngữ đúng như nguyên văn","target":"cách dịch trong bản dịch","kind":"character|place|organization|term","gender":"male|female|unknown","note":"cực ngắn (tối đa ~12 từ) vai vế, quan hệ, xưng hô hoặc sắc thái dịch; để trống nếu không cần"}]}. ' +
-        "Với character, điền gender (male|female|unknown) và không lặp lại giới tính trong note; chỉ ghi note khi có vai vế, quan hệ hoặc xưng hô cần nhớ. " +
-        "Với place, organization, term đã tự rõ nghĩa thì để note là chuỗi rỗng \"\"; chỉ ghi note khi dễ nhầm ngữ cảnh dịch. Bỏ qua tiểu sử hay tình tiết truyện. " +
-        "Mỗi source phải là chuỗi con chính xác trong NGUYÊN VĂN, viết đúng như nguyên văn. Không lấy từ thông thường. Nếu không chắc chắn thì bỏ qua mục đó.";
-    if (memoryPrompt) instruction += "\n\n" + memoryPrompt;
+    var instruction = "Xác định tối đa 20 tên riêng, địa danh, tổ chức, danh hiệu hoặc thuật ngữ thực sự ổn định trong nguyên văn (" + sourceName + "). " +
+        "Dùng bản dịch để nhận diện tên tương ứng; thực thể dùng để nhận diện danh tính, thuật ngữ dùng để giữ cách dịch của khái niệm có nghĩa chuyên biệt. Không biến thành tố cấu tạo của tên riêng thành thuật ngữ chỉ vì nó lặp lại. Chỉ học những mục phù hợp với quy tắc dịch của truyện. " +
+        "Khi nguồn là tiếng Trung và đích là tiếng Việt, tên thuần Trung Quốc dùng Hán Việt chuẩn; tên người nước ngoài được phiên âm bằng chữ Hán thì dùng dạng Latin phổ biến nếu xác định được danh tính. Với cặp ngôn ngữ khác, theo quy ước của ngôn ngữ đích. " +
+        "Bỏ qua lời tác giả giao lưu với độc giả, tên tác phẩm khác hoặc bình luận ngoài lề không thuộc mạch truyện. " +
+        "Chỉ trả về JSON dạng: " +
+        '{"memory":[{"source":"tên chính đúng như nguyên văn","target":"tên/thuật ngữ tương ứng, không kèm cách xưng hô","kind":"character|place|organization|term","aliases":["bí danh/tên khác thực sự của cùng nhân vật"],"aliasTargets":{"bí danh":"bản dịch riêng của bí danh"},"gender":"male|female|unknown","role":"vai trò ngắn","relationships":[{"with":"tên nguyên văn của người kia","type":"quan hệ"}],"note":"ghi chú nhận diện ngắn, không ghi cách xưng hô"}]}. ' +
+        "PHÂN BIỆT BẮT BUỘC: aliases chỉ chứa tên khác, biệt hiệu hoặc tên giả thực sự của cùng một nhân vật. Cách gọi theo quan hệ, vai vế hoặc chức danh không phải bí danh; nếu xác định được người được gọi, gắn thông tin vào đúng nhân vật thay vì tạo hồ sơ mới. Chỉ liên kết hai cách gọi khi có bằng chứng rõ; nếu chưa chắc, không gộp. " +
+        "Với character, aliasTargets lưu bản dịch riêng của từng bí danh; target chỉ lưu tên chính. Không đưa đại từ, danh xưng hoặc cách xưng hô vào target, aliases hay note. Không biến cách gọi xuất hiện trong một câu thành tên chuẩn toàn truyện. " +
+        "Với place, lưu cách dịch tên địa danh đã có căn cứ; không tự thêm hoặc bỏ thành tố địa lý theo một công thức chung. Chỉ tách một địa danh nằm trong tên tổ chức thành mục riêng khi nó cũng được nhắc đến độc lập trong nguyên văn; giữ tên tổ chức là một thực thể riêng. " +
+        "Với character, điền gender khi có bằng chứng; role và relationships chỉ ghi khi nguyên văn chứng minh rõ, không suy đoán. Note chỉ là một cụm ngắn chứa thông tin quan trọng chưa có ở role/relationships/aliases; không lặp vai trò, quan hệ, không viết diễn giải dài; không có gì bổ sung thì để rỗng. Mỗi source phải là chuỗi con chính xác trong NGUYÊN VĂN. Không lấy từ thông thường; không chắc thì bỏ qua.";
+    if (memoryPrompt) instruction += "\n\nBỘ NHỚ HIỆN TẠI (chỉ dùng để nhận diện, không ép cách xưng hô):\n" + memoryPrompt;
+    if (stylePrompt) instruction += "\n\nBỐI CẢNH / THỂ LOẠI TRUYỆN:\n" + stylePrompt;
+    if (addressPrompt) instruction += "\n\nYÊU CẦU XƯNG HÔ ĐÃ CHỌN:\n" + addressPrompt;
     var request = {
         systemInstruction: { parts: [{ text: instruction }] },
         contents: [{ role: "user", parts: [{ text: "NGUYÊN VĂN:\n" + original + "\n\nBẢN DỊCH:\n" + translated }] }],
@@ -547,24 +963,81 @@ function extractTranslationMemory(endpoint, apiKey, original, translated, from, 
     };
     applyGeminiSafetySettings(request);
     applyGeminiThinking(request, endpoint);
+    dbgLog("AUTO-LEARN REQUEST modelEndpoint=" + endpoint + " temp=0 systemChars=" + instruction.length +
+        " userChars=" + ("NGUYÊN VĂN:\n" + original + "\n\nBẢN DỊCH:\n" + translated).length +
+        " bodyChars=" + JSON.stringify(request).length);
+    dbgLog("AUTO-LEARN PROMPT=MEMORY_ANALYSIS_PROMPT systemChars=" + instruction.length +
+        " sourceChars=" + String(original || "").length + " translationChars=" + String(translated || "").length +
+        "; source and translation payloads omitted");
 
-    try {
-        var response = fetchGemini(endpoint, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "x-goog-api-key": apiKey
-            },
-            body: JSON.stringify(request),
-            timeout: 30000
-        });
-        if (!response.ok) return [];
-        var data = JSON.parse(response.text());
-        var result = parseTranslationJson(stripCodeFence(extractText(data)));
-        return result && Array.isArray(result.memory) ? result.memory : [];
-    } catch (e) {
-        return [];
+    var keys = [];
+    if (preferredApiKey) keys.push(String(preferredApiKey));
+    for (var keyIndex = 0; apiKeys && keyIndex < apiKeys.length; keyIndex++) {
+        var candidate = String(apiKeys[keyIndex] || "");
+        if (candidate && keys.indexOf(candidate) < 0) keys.push(candidate);
     }
+    for (var i = 0; i < keys.length; i++) {
+        try {
+            dbgLog("AUTO-LEARN API ATTEMPT " + maskApiKey(keys[i], i));
+            var response = fetchGemini(endpoint, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "x-goog-api-key": keys[i]
+                },
+                body: JSON.stringify(request),
+                timeout: 30000
+            });
+            if (!response.ok) {
+                dbgLog("AUTO-LEARN API FAIL status=" + response.status + " key=" + maskApiKey(keys[i], i) + " error=" + readApiError(response));
+                continue;
+            }
+            var rawResponse = extractText(JSON.parse(response.text()));
+            dbgLog("AUTO-LEARN RESPONSE payload omitted; chars=" + String(rawResponse || "").length);
+            var result = parseTranslationJson(stripCodeFence(rawResponse));
+            if (result && Array.isArray(result.memory)) {
+                dbgLog("AUTO-LEARN PARSE SUCCESS items=" + result.memory.length);
+                return result.memory;
+            }
+            dbgLog("AUTO-LEARN PARSE FAILED: JSON không có mảng memory hợp lệ");
+        } catch (e) {
+            dbgLog("AUTO-LEARN EXCEPTION " + String(e));
+        }
+    }
+    dbgLog("AUTO-LEARN FAILED: không có key trả về JSON memory hợp lệ");
+    return [];
+}
+
+
+function translationMergeLearnedRelationships(oldRelationships, newRelationships, context) {
+    var result = [];
+    var input = [];
+    if (Array.isArray(oldRelationships)) input = input.concat(oldRelationships);
+    if (Array.isArray(newRelationships)) input = input.concat(newRelationships);
+    for (var i = 0; i < input.length; i++) {
+        var rel = input[i];
+        if (!rel || typeof rel !== "object") continue;
+        var withName = String(rel.with || "").trim();
+        var type = String(rel.type || "").trim();
+        if (!withName || !type || withName.length > 80 || type.length > 80) continue;
+        var clean = {
+            with: withName,
+            type: type,
+            addressTo: String(rel.addressTo || "").trim().substring(0, 40),
+            addressFrom: String(rel.addressFrom || "").trim().substring(0, 40)
+        };
+        var key = clean.with + "|" + clean.type;
+        var found = false;
+        for (var j = 0; j < result.length; j++) {
+            if (result[j].with + "|" + result[j].type !== key) continue;
+            if (!result[j].addressTo && clean.addressTo) result[j].addressTo = clean.addressTo;
+            if (!result[j].addressFrom && clean.addressFrom) result[j].addressFrom = clean.addressFrom;
+            found = true;
+            break;
+        }
+        if (!found && result.length < 30) result.push(clean);
+    }
+    return result;
 }
 
 function normalizeMemoryKind(value) {
@@ -590,7 +1063,7 @@ function shouldRepairChinese(translated, original, from, to) {
     return true;
 }
 
-function repairRemainingChinese(endpoint, apiKey, draft, to, memoryPrompt, maxOutputTokens) {
+function repairRemainingChinese(endpoint, apiKeys, preferredApiKey, draft, to, baseInstruction, maxOutputTokens) {
     var previous = String(draft || "");
     var matches = previous.match(/[\u3400-\u9fff\uf900-\ufaff]+/g) || [];
     var seen = {};
@@ -607,18 +1080,17 @@ function repairRemainingChinese(endpoint, apiKey, draft, to, memoryPrompt, maxOu
         });
         if (items.length >= MAX_CHINESE_REPAIR_FRAGMENTS) break;
     }
-
     if (items.length === 0) return previous;
+    dbgLog("CHINESE REPAIR detectedFragments=" + items.length + "; fragment text omitted");
 
     var replacements = translateChineseFragmentsOnce(
-        endpoint,
-        apiKey,
-        items,
-        to,
-        memoryPrompt,
-        maxOutputTokens
+        endpoint, apiKeys, preferredApiKey, items, to, baseInstruction, maxOutputTokens
     );
-    if (!replacements) return previous;
+    if (!replacements) {
+        dbgLog("CHINESE REPAIR FAILED: không nhận được replacements hợp lệ");
+        return previous;
+    }
+    dbgLog("CHINESE REPAIR replacementsReceived=" + Object.keys(replacements).length + "; replacement text omitted");
 
     items.sort(function (a, b) { return b.fragment.length - a.fragment.length; });
     var repaired = previous;
@@ -628,6 +1100,8 @@ function repairRemainingChinese(endpoint, apiKey, draft, to, memoryPrompt, maxOu
         if (!replacement || countChinese(replacement) > 0) continue;
         repaired = replaceChineseFragment(repaired, item.fragment, replacement);
     }
+    dbgLog("CHINESE REPAIR RESULT changed=" + (repaired !== previous) + " chars=" + repaired.length);
+    dbgLog("CHINESE REPAIR OUTPUT chars=" + repaired.length + " han=" + countChinese(repaired));
     return repaired;
 }
 
@@ -654,60 +1128,60 @@ function chineseFragmentContext(text, fragment) {
     return value.substring(start, end);
 }
 
-function translateChineseFragmentsOnce(endpoint, apiKey, items, to, memoryPrompt, maxOutputTokens) {
-    var instruction = "Dịch mọi cụm tiếng Trung được cung cấp sang " + translationLanguageName(to) + " tự nhiên để chèn vào bản dịch văn học hiện có. " +
-        "Chỉ dùng ngữ cảnh của từng mục để xác định nghĩa, tên riêng và cách xưng hô; không dịch hoặc trả lại phần ngữ cảnh. " +
-        "Chỉ trả về một đối tượng JSON hợp lệ, không dùng Markdown, theo đúng cấu trúc: " +
-        '{"items":[{"id":"0","translation":"phần thay thế đã dịch"}]}. ' +
-        "Trả về mỗi id đầu vào đúng một lần. Mỗi translation chỉ được chứa phần thay thế cho cụm tương ứng.";
-    if (memoryPrompt) instruction += "\n\n" + memoryPrompt;
-
+function translateChineseFragmentsOnce(endpoint, apiKeys, preferredApiKey, items, to, baseInstruction, maxOutputTokens) {
+    var taskInstruction = "\n\nCHẾ ĐỘ TÁC VỤ PHỤ — SỬA CỤM CHỮ HÁN CÒN SÓT: " +
+        "Các quy tắc dịch, phong cách, tên riêng, thuật ngữ, bộ nhớ và xưng hô trong chỉ dẫn nền vẫn có hiệu lực. " +
+        "Chỉ dịch trường fragment trong từng item sang " + translationLanguageName(to) + "; dùng context để hiểu đúng chủ thể và vị trí. " +
+        "Không viết lại phần context, không đổi các từ tiếng Việt đã có, không tự thay tên đã được bộ nhớ quy định. " +
+        "Chỉ trả về JSON hợp lệ theo cấu trúc {\"items\":[{\"id\":\"0\",\"translation\":\"...\"}]}; mỗi id đúng một lần.";
+    var instruction = String(baseInstruction || "") + taskInstruction;
     var request = {
         systemInstruction: { parts: [{ text: instruction }] },
-        contents: [{
-            role: "user",
-            parts: [{ text: JSON.stringify({ items: items }) }]
-        }],
+        contents: [{ role: "user", parts: [{ text: JSON.stringify({ items: items }) }] }],
         generationConfig: {
             temperature: 0,
-            maxOutputTokens: Math.min(maxOutputTokens || 4096, 4096)
+            maxOutputTokens: Math.min(maxOutputTokens || 4096, 4096),
+            responseMimeType: "application/json"
         }
     };
     applyGeminiSafetySettings(request);
     applyGeminiThinking(request, endpoint);
     var body = JSON.stringify(request);
-
-    try {
-        var response = fetchGemini(endpoint, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "x-goog-api-key": apiKey
-            },
-            body: body,
-            timeout: 30000
-        });
-        if (!response.ok) return "";
-
-        var data = JSON.parse(response.text());
-        var output = stripCodeFence(extractText(data)).trim();
-        if (!output) return null;
-
-        var parsed = JSON.parse(output);
-        if (!parsed || !Array.isArray(parsed.items)) return null;
-
-        var replacements = {};
-        for (var index = 0; index < parsed.items.length; index++) {
-            var translatedItem = parsed.items[index];
-            if (!translatedItem || translatedItem.id === undefined) continue;
-            var id = String(translatedItem.id);
-            var translation = String(translatedItem.translation || "").trim();
-            if (translation) replacements[id] = translation;
-        }
-        return replacements;
-    } catch (e) {
-        return null;
+    var keys = [];
+    if (preferredApiKey) keys.push(String(preferredApiKey));
+    for (var keyIndex = 0; apiKeys && keyIndex < apiKeys.length; keyIndex++) {
+        var candidate = String(apiKeys[keyIndex] || "");
+        if (candidate && keys.indexOf(candidate) < 0) keys.push(candidate);
     }
+    for (var i = 0; i < keys.length; i++) {
+        try {
+            var response = fetchGemini(endpoint, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "x-goog-api-key": keys[i]
+                },
+                body: body,
+                timeout: 30000
+            });
+            if (!response.ok) continue;
+            var data = JSON.parse(response.text());
+            var output = stripCodeFence(extractText(data)).trim();
+            if (!output) continue;
+            var parsed = JSON.parse(output);
+            if (!parsed || !Array.isArray(parsed.items)) continue;
+            var replacements = {};
+            for (var index = 0; index < parsed.items.length; index++) {
+                var translatedItem = parsed.items[index];
+                if (!translatedItem || translatedItem.id === undefined) continue;
+                var id = String(translatedItem.id);
+                var translation = String(translatedItem.translation || "").trim();
+                if (translation) replacements[id] = translation;
+            }
+            return replacements;
+        } catch (e) {}
+    }
+    return null;
 }
 
 function containsChinese(value) {
@@ -786,8 +1260,7 @@ function maskApiKey(apiKey, keyIndex) {
     var key = String(apiKey || "").trim();
     var idx = (typeof keyIndex === "number" && keyIndex >= 0) ? ("Key #" + (keyIndex + 1)) : "Key";
     if (!key) return idx;
-    if (key.length <= 10) return idx + " (" + key + ")";
-    return idx + " (" + key.substring(0, 6) + "..." + key.substring(key.length - 4) + ")";
+    return idx;
 }
 
 function extractApiProjectInfo(errorData, rawText) {
@@ -889,7 +1362,7 @@ function normalizeModel(model) {
     return models[selected] ? selected : "gemini-3.5-flash-lite";
 }
 
-function buildInstruction(text, from, to, source, style, customInstruction, memoryPrompt) {
+function buildInstruction(text, from, to, source, style, customInstruction, memoryPrompt, addressPrompt, tonePrompt) {
     var chineseSource = translationIsChineseSource(text, from);
     var sourceLanguage = translationLanguageName(from);
     var targetLanguage = translationLanguageName(to);
@@ -913,13 +1386,19 @@ function buildInstruction(text, from, to, source, style, customInstruction, memo
         sourcePrompt = "Dịch tiêu đề, thẻ và mô tả ngắn một cách súc tích.";
     }
     var template = readConfig("system_prompt", translationDefaultSystemPrompt());
+    dbgLog("PROMPT TEMPLATE chars=" + template.length + " hasMemoryPlaceholder=" + (template.indexOf("{memory_prompt}") >= 0) +
+        " hasAddressPlaceholder=" + (template.indexOf("{address_prompt}") >= 0) +
+        " hasTonePlaceholder=" + (template.indexOf("{tone_prompt}") >= 0));
     var values = {
         source_language: sourceLanguage,
         target_language: targetLanguage,
-        style_prompt: stylePrompt ? "PHONG CÁCH DỊCH TRUYỆN:\n" + stylePrompt : "",
-        source_prompt: sourcePrompt,
-        custom_instruction: customInstruction ? "YÊU CẦU RIÊNG:\n" + customInstruction : "",
-        memory_prompt: memoryPrompt || ""
+        style_prompt: stylePrompt ? "\n\nBỐI CẢNH / QUY ƯỚC THỂ LOẠI:\n" + stylePrompt + "\n" : "",
+        // v67: mỗi sắc thái đã có tiêu đề riêng, bỏ nhãn bọc ngoài để khỏi lặp tiêu đề.
+        tone_prompt: tonePrompt ? "\n\n" + tonePrompt + "\n" : "",
+        source_prompt: sourcePrompt ? "\n\nYÊU CẦU THEO LOẠI NỘI DUNG:\n" + sourcePrompt + "\n" : "",
+        custom_instruction: customInstruction ? "\n\nYÊU CẦU RIÊNG CỦA TRUYỆN:\n" + customInstruction + "\n" : "",
+        address_prompt: addressPrompt ? "\n\nYÊU CẦU XƯNG HÔ ĐÃ CHỌN:\n" + addressPrompt + "\n" : "",
+        memory_prompt: memoryPrompt ? "\n\nBỘ NHỚ DỊCH:\n" + memoryPrompt + "\n" : ""
     };
     for (var key in values) {
         if (values.hasOwnProperty(key)) {
@@ -945,11 +1424,12 @@ function loadTranslationStylePrompt(style) {
     try {
         var stored = localDatabase.get(TRANSLATION_PROMPT_SCOPE, TRANSLATION_PROMPT_TABLE, selected);
         if (stored !== null && stored !== undefined) {
-            return String(stored).trim();
+            return String(stored || "").trim();
         }
     } catch (e) {}
     var prompts = translationDefaultPrompts();
-    return prompts[selected] || prompts["tu-nhien"];
+    var fallbackStyle = selected || "tu-nhien";
+    return String(prompts[selected] || prompts["tu-nhien"] || "").trim();
 }
 
 function extractText(data) {
@@ -987,9 +1467,10 @@ function stripCodeFence(text) {
 function dbgLog(msg) {
     try {
         if (readConfig("enable_debug_log", "false") !== "true") return;
-        var arr = JSON.parse(localStorage.getItem("dbg_log") || "[]");
-        arr.push(String(Date.now()) + " " + msg);
-        if (arr.length > 20) arr = arr.slice(arr.length - 20);
-        localStorage.setItem("dbg_log", JSON.stringify(arr));
-    } catch (e) {}
+        var line = new Date().toISOString() + " [" + (translationDebugRunId || "NO-RUN") + "] " + String(msg || "");
+        debugLogAppend(line);
+    } catch (e) {
+        // Logging must never interrupt translation.
+    }
 }
+

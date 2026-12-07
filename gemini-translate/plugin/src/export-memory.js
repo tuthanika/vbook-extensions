@@ -35,9 +35,15 @@ function execute() {
         }
     }
 
+    var bookName = "";
+    if (typeof info.name === "string" || typeof info.name === "number") bookName = String(info.name);
+    else if (info.name && typeof info.name === "object") {
+        bookName = String(info.name.title || info.name.name || info.name.text || info.name.value || "");
+    }
+
     var jsonText = JSON.stringify({
         bookId: bookId,
-        bookName: info.name ? String(info.name) : "",
+        bookName: bookName,
         count: rows.length,
         memory: entries
     }, null, 2);

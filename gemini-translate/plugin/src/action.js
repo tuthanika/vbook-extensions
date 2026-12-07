@@ -4,7 +4,7 @@ function execute() {
     var actions = {
         reload_prompts: {
             name: "Nạp lại prompt mặc định",
-            description: "Cập nhật lại prompt thể loại, preset xưng hô và prompt lách theo bản extension mới; giữ nguyên API key, cấu hình và bộ nhớ dịch theo truyện.",
+            description: "Cập nhật lại prompt thể loại, yêu cầu xưng hô và prompt lách theo bản extension mới; giữ nguyên API key, cấu hình và bộ nhớ dịch theo truyện.",
             script: "reload-prompts.js"
         },
         restore_defaults: {
@@ -13,15 +13,6 @@ function execute() {
             script: "reset-defaults.js"
         }
     };
-    try {
-        if (localConfig.getItem(translationConfigKey("enable_debug_log")) === "true") {
-            actions.show_log = {
-                name: "Xem nhật ký dịch",
-                description: "Hiện tối đa 20 dòng log gần nhất",
-                script: "show-log.js"
-            };
-        }
-    } catch (e) {}
     try {
         var book = localBook.getInfo();
         if (book && book.id) {

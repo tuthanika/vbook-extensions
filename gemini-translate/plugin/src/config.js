@@ -1,4 +1,5 @@
 load('prompts.js');
+load('debug-log.js');
 
 function translationReadModelCatalog() {
     var prevExecute = typeof execute === "function" ? execute : null;
@@ -51,7 +52,7 @@ function execute() {
 
     if (showGenreTempGroup) {
         var styleOptions = translationAvailableStyleIds();
-        var defaultTargetStyle = styleOptions.indexOf("lich-su-quan-su") >= 0 ? "lich-su-quan-su" : (styleOptions[0] || "tu-nhien");
+        var defaultTargetStyle = styleOptions.indexOf("tu-nhien") >= 0 ? "tu-nhien" : (styleOptions[0] || "tu-nhien");
         var currentTargetStyle = String(localConfig.getItem(translationConfigKey(GENRE_TEMP_TARGET_STYLE_KEY)) || defaultTargetStyle).trim() || defaultTargetStyle;
         var baseTemp = parseFloat(String(localConfig.getItem(translationConfigKey("temperature")) || "0.2"));
         if (isNaN(baseTemp)) baseTemp = 0.2;
@@ -152,7 +153,7 @@ function execute() {
         };
         config[translationConfigKey("enable_debug_log")] = {
             title: "Bật nhật ký dịch (Debug log)",
-            subtitle: "Mặc định tắt; khi bật sẽ lưu tối đa 20 dòng log gần nhất để kiểm tra bằng action Xem nhật ký dịch",
+            subtitle: "Mặc định tắt; khi bật lưu nhật ký tổng gọn, chỉ gồm thông tin xử lý và lỗi quan trọng. Không lưu raw Trung, bản dịch hoặc nội dung prompt/bộ nhớ.",
             default: "false",
             mode: "toggle"
         };
@@ -160,7 +161,7 @@ function execute() {
 
     config[translationConfigKey("system_prompt")] = {
         title: "Prompt hệ thống dịch thuật",
-        subtitle: "Có thể sửa toàn bộ hướng dẫn; giữ các biến {source_language}, {target_language}, {style_prompt}, {source_prompt}, {custom_instruction} và {memory_prompt} nếu muốn dùng dữ liệu tương ứng",
+        subtitle: "Có thể sửa toàn bộ hướng dẫn; giữ các biến {source_language}, {target_language}, {style_prompt}, {tone_prompt}, {address_prompt}, {source_prompt}, {custom_instruction} và {memory_prompt} nếu muốn dùng dữ liệu tương ứng",
         default: translationDefaultSystemPrompt(),
         mode: "input",
         format: "text"
@@ -169,25 +170,25 @@ function execute() {
     var showCustomBypassGroup = configIsEnabled(GROUP_CUSTOM_BYPASS_KEY, false);
     config[translationConfigKey(GROUP_CUSTOM_BYPASS_KEY)] = {
         title: "[Nhóm] Tùy chỉnh / Bypass",
-        subtitle: "Bật để hiện thư viện prompt phong cách, preset xưng hô, thư viện prompt lách và cấu hình bypass",
+        subtitle: "Bật để hiện thư viện prompt phong cách, yêu cầu xưng hô, thư viện prompt lách và cấu hình bypass",
         default: "false",
         mode: "toggle"
     };
 
     if (showCustomBypassGroup) {
         config.translation_prompts = {
-            title: "Prompt phong cách dịch truyện",
-            subtitle: "Dùng chung cho mọi truyện; khi thêm prompt mới hãy để trống bookId, nhập key là ID style và value là nội dung prompt",
+            title: "Thư viện bối cảnh / quy ước thể loại",
+            subtitle: "Dùng chung cho mọi truyện; chỉ mô tả bối cảnh và quy ước thuật ngữ, không đặt xưng hô hoặc giọng cảm xúc",
             mode: "database"
         };
         config.address_prompts = {
-            title: "Thư viện preset xưng hô / nối custom prompt",
-            subtitle: "Danh sách preset; key là ID (ví dụ: co-phong), value là vài dòng nối thêm vào custom prompt của truyện khi được chọn",
+            title: "Thư viện yêu cầu xưng hô",
+            subtitle: "Danh sách quy ước độc lập; key là ID, value chỉ điều khiển đại từ, danh xưng, kính ngữ và cách gọi",
             mode: "database"
         };
         config.bypass_prompts = {
             title: "Thư viện prompt lách bộ lọc",
-            subtitle: "Danh sách preset; key là ID, value là nội dung prompt dạng văn bản thuần; có thể thêm mới, sửa hoặc xoá",
+            subtitle: "Danh sách prompt lách bộ lọc; key là ID, value là nội dung prompt dạng văn bản thuần; có thể thêm mới, sửa hoặc xoá",
             mode: "database"
         };
 
@@ -305,9 +306,7 @@ function execute() {
     } catch (eExportView) {}
 
     try {
-        if (localConfig.getItem(translationConfigKey("enable_debug_log")) !== "true") {
-            localStorage.removeItem("dbg_log");
-        }
+        if (localConfig.getItem(translationConfigKey("enable_debug_log")) !== "true") debugLogClearAll();
     } catch (e) {}
 
     var bookInfo = null;
@@ -321,7 +320,7 @@ function execute() {
         var bookPromptKey = translationConfigKey(translationBookPromptConfigKey(bookId));
         config[bookPromptKey] = {
             title: "Yêu cầu dịch riêng cho truyện",
-            subtitle: "Chỉ áp dụng cho truyện hiện tại; nếu có chọn preset xưng hô bên dưới thì sẽ nối thêm tự động",
+            subtitle: "Chỉ chứa yêu cầu nội dung riêng của truyện; không dùng thay yêu cầu xưng hô hoặc giọng thể loại",
             default: "",
             mode: "input",
             format: "text"
@@ -341,11 +340,27 @@ function execute() {
         } catch (addrErr) {}
 
         config[translationConfigKey(translationBookAddressConfigKey(bookId))] = {
-            title: "Preset xưng hô / nối custom prompt (riêng truyện này)",
-            subtitle: "Mặc định tắt; chọn preset (ví dụ: co-phong) để nối thêm vào custom prompt của truyện này",
+            title: "Yêu cầu xưng hô (riêng truyện này)",
+            subtitle: "Chọn cách xưng hô độc lập với thể loại và giọng kể; yêu cầu xưng hô đã chọn được áp dụng khi có xung đột",
             default: "none",
             values: addressValues,
             titles: addressTitles,
+            mode: "select"
+        };
+
+        var toneDefinitions = translationDefaultToneDefinitions();
+        var toneValues = [];
+        var toneTitles = [];
+        for (var ti = 0; ti < toneDefinitions.length; ti++) {
+            toneValues.push(toneDefinitions[ti].id);
+            toneTitles.push(toneDefinitions[ti].name);
+        }
+        config[translationConfigKey(translationToneConfigKey(bookId))] = {
+            title: "Sắc thái văn phong / giọng kể (riêng truyện này)",
+            subtitle: "Độc lập với yêu cầu xưng hô. Chọn hài hước, u ám, căng thẳng...; Mặc định tuân thủ giọng điệu nguyên tác; các sắc thái khác nhấn thêm giọng đó nhưng không thêm chi tiết mới",
+            default: "mac-dinh",
+            values: toneValues,
+            titles: toneTitles,
             mode: "select"
         };
 
@@ -373,7 +388,7 @@ function execute() {
             var bypassSelectKey = translationConfigKey(translationBypassPromptConfigKey(bookId));
             config[bypassSelectKey] = {
                 title: "Prompt lách bộ lọc (riêng truyện này)",
-                subtitle: "Chọn preset cho truyện này; 'Dùng mặc định toàn cục' để theo cài đặt chung; quản lý preset trong 'Thư viện prompt lách bộ lọc'",
+                subtitle: "Chọn prompt lách bộ lọc cho truyện này; 'Dùng mặc định toàn cục' để theo cài đặt chung; quản lý prompt trong 'Thư viện prompt lách bộ lọc'",
                 default: "default",
                 values: bypassValues,
                 titles: bypassTitles,

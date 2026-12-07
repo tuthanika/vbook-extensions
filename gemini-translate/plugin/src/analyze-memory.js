@@ -1,5 +1,6 @@
 load('prompts.js');
 load('safety.js');
+load('debug-log.js');
 
 function translationReadModelCatalog() {
     var prevExecute = typeof execute === "function" ? execute : null;
@@ -381,7 +382,7 @@ function analysisParseMemoryValue(value) {
         var parsed = JSON.parse(raw);
         if (parsed && parsed.target) return parsed;
     } catch (e) {}
-    return { target: raw, kind: "term", note: "", aliases: [], relationships: [], chapters: [] };
+    return { target: raw, kind: "term", note: "", aliases: [], addressForms: [], relationships: [], chapters: [] };
 }
 
 function analysisBuildMemoryContext(memory, text) {
@@ -389,21 +390,38 @@ function analysisBuildMemoryContext(memory, text) {
     for (var source in memory) {
         if (!memory.hasOwnProperty(source)) continue;
         var data = memory[source] || {};
+        if (data.canonical) continue;
         var aliases = Array.isArray(data.aliases) ? data.aliases : [];
+        var addressForms = Array.isArray(data.addressForms) ? data.addressForms : [];
+        var isCharacter = String(data.kind || "") === "character";
         var matched = translationTermInText(text, source);
-        for (var aliasIndex = 0; !matched && aliasIndex < aliases.length; aliasIndex++) {
-            if (translationTermInText(text, String(aliases[aliasIndex]))) matched = true;
+        if (isCharacter) {
+            for (var aliasIndex = 0; !matched && aliasIndex < aliases.length; aliasIndex++) {
+                if (translationTermInText(text, String(aliases[aliasIndex]))) matched = true;
+            }
+            for (var addressIndex = 0; !matched && addressIndex < addressForms.length; addressIndex++) {
+                if (translationTermInText(text, String(addressForms[addressIndex]))) matched = true;
+            }
         }
         if (!matched) continue;
 
         var line = "- " + source;
-        if (aliases.length > 0) line += " (còn gọi: " + aliases.join(", ") + ")";
+        if (isCharacter && aliases.length > 0) {
+            var aliasLabels = [];
+            var aliasTargets = data.aliasTargets && typeof data.aliasTargets === "object" ? data.aliasTargets : {};
+            for (var aliasLabelIndex = 0; aliasLabelIndex < aliases.length; aliasLabelIndex++) {
+                var aliasLabel = String(aliases[aliasLabelIndex]);
+                aliasLabels.push(aliasTargets[aliasLabel] ? aliasLabel + " => " + aliasTargets[aliasLabel] : aliasLabel);
+            }
+            line += " (bí danh: " + aliasLabels.join(", ") + ")";
+        }
+        if (isCharacter && addressForms.length > 0) line += " (cách gọi: " + addressForms.join(", ") + ")";
         line += " => " + String(data.target || "") + " [" + String(data.kind || "term") + "]";
         var details = [];
         if (data.gender && data.gender !== "unknown") details.push("giới tính " + data.gender);
         if (data.role) details.push(String(data.role));
-        if (data.note) details.push(String(data.note));
-        if (data.autoNote) details.push(String(data.autoNote));
+        var consolidatedNote = analysisMergeText(data.note, data.autoNote, 500);
+        if (consolidatedNote) details.push(consolidatedNote);
         if (Array.isArray(data.relationships)) {
             for (var relationshipIndex = 0; relationshipIndex < data.relationships.length; relationshipIndex++) {
                 var relationship = data.relationships[relationshipIndex];
@@ -432,9 +450,30 @@ function analysisBuildFallbackNote(entity) {
 
 function analysisMergeEntities(bookId, memory, entities, text, position, chinese, chineseTarget) {
     if (!Array.isArray(entities) || entities.length === 0) return 0;
-    var records = [];
-    var touched = {};
 
+    // First pass: collect explicit character alias ownership before writing anything.
+    // This makes the result independent of whether Gemini lists the nickname before or after the real name.
+    var aliasOwners = {};
+    var ambiguousAliases = {};
+    for (var ownerIndex = 0; ownerIndex < entities.length; ownerIndex++) {
+        var ownerEntity = entities[ownerIndex];
+        if (!ownerEntity || analysisNormalizeKind(ownerEntity.kind) !== "character") continue;
+        var ownerSource = analysisOneLine(ownerEntity.source);
+        if (!ownerSource) continue;
+        var ownerAliases = Array.isArray(ownerEntity.aliases) ? ownerEntity.aliases : [];
+        for (var ownerAliasIndex = 0; ownerAliasIndex < ownerAliases.length; ownerAliasIndex++) {
+            var ownerAlias = analysisOneLine(ownerAliases[ownerAliasIndex]);
+            if (!ownerAlias || ownerAlias === ownerSource) continue;
+            if (chinese && !analysisContainsChinese(ownerAlias)) continue;
+            // If two characters share an alias, do not guess which person it identifies.
+            if (aliasOwners[ownerAlias] && aliasOwners[ownerAlias] !== ownerSource) ambiguousAliases[ownerAlias] = true;
+            else if (!ambiguousAliases[ownerAlias]) aliasOwners[ownerAlias] = ownerSource;
+        }
+    }
+
+    // Group multiple records for the same person under one canonical source name.
+    var groups = {};
+    var groupOrder = [];
     for (var index = 0; index < entities.length; index++) {
         var entity = entities[index];
         if (!entity) continue;
@@ -442,30 +481,111 @@ function analysisMergeEntities(bookId, memory, entities, text, position, chinese
         var target = analysisOneLine(entity.target);
         if (!source || !target) continue;
         if (analysisContainsChinese(target) && !chineseTarget) continue;
-
-        var canonical = analysisFindCanonical(memory, source);
-        if (!canonical && !translationIsMemoryTerm(source, target, text, chinese)) continue;
+        var kind = analysisNormalizeKind(entity.kind);
+        var canonical = kind === "character" && aliasOwners[source] && !ambiguousAliases[source]
+            ? aliasOwners[source]
+            : analysisFindCanonical(memory, source);
         if (!canonical) canonical = source;
-        if (touched[canonical]) continue;
+        if (!groups[canonical]) {
+            groups[canonical] = { items: [], source: canonical };
+            groupOrder.push(canonical);
+        }
+        groups[canonical].items.push(entity);
+    }
 
-        var old = memory[canonical] || {};
+    var records = [];
+    for (var groupIndex = 0; groupIndex < groupOrder.length; groupIndex++) {
+        var canonicalName = groupOrder[groupIndex];
+        var group = groups[canonicalName];
+        var old = memory[canonicalName] || {};
+        var primary = null;
+        for (var primaryIndex = 0; primaryIndex < group.items.length; primaryIndex++) {
+            if (analysisOneLine(group.items[primaryIndex].source) === canonicalName) {
+                primary = group.items[primaryIndex];
+                break;
+            }
+        }
+        if (!primary) primary = group.items[0];
+
         var merged = {};
-        var extractedNote = analysisBuildFallbackNote(entity);
-        merged.target = analysisOneLine(old.target) || target;
-        merged.kind = analysisNormalizeKind(old.kind || entity.kind);
-        merged.note = analysisOneLine(old.note || "");
-        merged.aliases = analysisMergeAliases(old.aliases, entity.aliases, canonical, text, chinese);
-        if (source !== canonical && merged.aliases.indexOf(source) < 0) merged.aliases.push(source);
-        merged.gender = analysisMergeSingle(old.gender, entity.gender, "unknown");
-        merged.role = analysisMergeText(old.role, entity.role, 400);
-        merged.relationships = analysisMergeRelationships(old.relationships, entity.relationships, canonical, chineseTarget);
-        merged.autoNote = analysisMergeText(old.autoNote, extractedNote, 500);
+        var mergedAliases = Array.isArray(old.aliases) ? old.aliases.slice(0) : [];
+        var mergedAliasTargets = old.aliasTargets && typeof old.aliasTargets === "object" ? old.aliasTargets : {};
+        var mergedAddressForms = Array.isArray(old.addressForms) ? old.addressForms.slice(0) : [];
+        var mergedRelationships = Array.isArray(old.relationships) ? old.relationships.slice(0) : [];
+        var mergedNote = analysisMergeText(old.note, old.autoNote, 500);
+        var mergedRole = analysisOneLine(old.role || "");
+        var mergedGender = analysisMergeSingle(old.gender, primary.gender, "unknown");
+        var targetValue = analysisOneLine(old.target) || analysisOneLine(primary.target);
+        var kindValue = analysisNormalizeKind(old.kind || primary.kind);
+
+        for (var itemIndex = 0; itemIndex < group.items.length; itemIndex++) {
+            var item = group.items[itemIndex];
+            var itemSource = analysisOneLine(item.source);
+            var itemNote = analysisBuildFallbackNote(item);
+            mergedNote = analysisMergeText(mergedNote, itemNote, 500);
+            mergedRole = analysisMergeText(mergedRole, item.role, 400);
+            mergedGender = analysisMergeSingle(mergedGender, item.gender, "unknown");
+            if (itemSource !== canonicalName && kindValue === "character" && mergedAliases.indexOf(itemSource) < 0) mergedAliases.push(itemSource);
+            mergedAliases = analysisMergeAliases(mergedAliases, item.aliases, canonicalName, text, chinese);
+            if (item.aliasTargets && typeof item.aliasTargets === "object") {
+                for (var aliasTargetName in item.aliasTargets) {
+                    if (!item.aliasTargets.hasOwnProperty(aliasTargetName)) continue;
+                    var aliasTargetValue = analysisOneLine(item.aliasTargets[aliasTargetName]);
+                    if (aliasTargetName && aliasTargetValue && !mergedAliasTargets[aliasTargetName]) mergedAliasTargets[aliasTargetName] = aliasTargetValue;
+                }
+            }
+            mergedAddressForms = analysisMergeAddressForms(mergedAddressForms, item.addressForms, canonicalName, text, chinese);
+            mergedRelationships = analysisMergeRelationships(mergedRelationships, item.relationships, canonicalName, chineseTarget);
+        }
+
+        // If an earlier run created a separate row for a now-confirmed alias, absorb its
+        // useful facts and leave a redirect row so it no longer appears as a second character.
+        var redirectAliases = [];
+        if (kindValue === "character") {
+            for (var aliasIndex = 0; aliasIndex < mergedAliases.length; aliasIndex++) {
+                var aliasName = analysisOneLine(mergedAliases[aliasIndex]);
+                if (!aliasName || aliasName === canonicalName || !memory[aliasName]) continue;
+                var oldAlias = memory[aliasName];
+                if (oldAlias.canonical && oldAlias.canonical !== canonicalName) continue;
+                mergedNote = analysisMergeText(mergedNote, oldAlias.note, 500);
+                mergedRole = analysisMergeText(mergedRole, oldAlias.role, 400);
+                mergedRelationships = analysisMergeRelationships(mergedRelationships, oldAlias.relationships, canonicalName, chineseTarget);
+                if (oldAlias.gender && oldAlias.gender !== "unknown" && mergedGender === "unknown") mergedGender = oldAlias.gender;
+                redirectAliases.push(aliasName);
+            }
+        }
+
+        merged.target = targetValue;
+        merged.kind = kindValue;
+        merged.note = mergedNote;
+        merged.autoNote = "";
+        merged.aliases = mergedAliases.slice(0, 20);
+        merged.aliasTargets = mergedAliasTargets;
+        merged.addressForms = mergedAddressForms.slice(0, 30);
+        merged.gender = mergedGender || "unknown";
+        merged.role = mergedRole;
+        merged.relationships = mergedRelationships;
         merged.chapters = analysisMergeChapters(old.chapters, position);
         merged.updatedAt = Date.now();
 
-        memory[canonical] = merged;
-        records.push({ key: canonical, value: JSON.stringify(merged) });
-        touched[canonical] = true;
+        memory[canonicalName] = merged;
+        records.push({ key: canonicalName, value: JSON.stringify(merged) });
+
+        for (var redirectIndex = 0; redirectIndex < redirectAliases.length; redirectIndex++) {
+            var redirectName = redirectAliases[redirectIndex];
+            var redirect = {
+                target: targetValue,
+                kind: "character",
+                canonical: canonicalName,
+                aliases: [],
+                addressForms: [],
+                note: "",
+                relationships: [],
+                chapters: []
+            };
+            memory[redirectName] = redirect;
+            records.push({ key: redirectName, value: JSON.stringify(redirect) });
+        }
     }
 
     if (records.length === 0) return 0;
@@ -477,15 +597,36 @@ function analysisMergeEntities(bookId, memory, entities, text, position, chinese
 }
 
 function analysisFindCanonical(memory, source) {
-    if (memory[source]) return source;
+    if (memory[source] && memory[source].canonical) return memory[source].canonical;
+    var owner = "";
     for (var key in memory) {
-        if (!memory.hasOwnProperty(key)) continue;
-        var aliases = memory[key] && Array.isArray(memory[key].aliases) ? memory[key].aliases : [];
-        for (var index = 0; index < aliases.length; index++) {
-            if (String(aliases[index]) === source) return key;
+        if (!memory.hasOwnProperty(key) || key === source) continue;
+        var profile = memory[key];
+        if (!profile || profile.canonical || String(profile.kind || "") !== "character") continue;
+        var aliases = Array.isArray(profile.aliases) ? profile.aliases : [];
+        if (aliases.indexOf(source) < 0) continue;
+        if (owner && owner !== key) return "";
+        owner = key;
+    }
+    if (owner) return owner;
+    return memory[source] ? source : "";
+}
+
+
+function analysisMergeAddressForms(oldForms, newForms, source, text, chinese) {
+    var result = [];
+    var lists = [Array.isArray(oldForms) ? oldForms : [], Array.isArray(newForms) ? newForms : []];
+    for (var listIndex = 0; listIndex < lists.length; listIndex++) {
+        for (var index = 0; index < lists[listIndex].length; index++) {
+            var form = analysisOneLine(lists[listIndex][index]);
+            if (!form || form === source) continue;
+            if (chinese && !analysisContainsChinese(form)) continue;
+            if (listIndex === 1 && !translationTermInText(text, form)) continue;
+            if (result.indexOf(form) < 0) result.push(form);
+            if (result.length >= 30) return result;
         }
     }
-    return "";
+    return result;
 }
 
 function analysisMergeAliases(oldAliases, newAliases, source, text, chinese) {
@@ -514,7 +655,7 @@ function analysisSanitizeAddressTerm(value, selfName, otherName, chineseTarget) 
 
 function analysisMergeRelationships(oldRelationships, newRelationships, selfName, chineseTarget) {
     var result = [];
-    var seen = {};
+    var indexByKey = {};
     var lists = [
         Array.isArray(oldRelationships) ? oldRelationships : [],
         Array.isArray(newRelationships) ? newRelationships : []
@@ -527,14 +668,22 @@ function analysisMergeRelationships(oldRelationships, newRelationships, selfName
             var type = analysisOneLine(item.type);
             if (!withName || !type) continue;
             var key = withName.toLowerCase() + "|" + type.toLowerCase();
-            if (seen[key]) continue;
-            seen[key] = true;
-            result.push({
-                with: withName,
-                type: type,
-                addressTo: analysisSanitizeAddressTerm(item.addressTo, selfName, withName, chineseTarget),
-                addressFrom: analysisSanitizeAddressTerm(item.addressFrom, selfName, withName, chineseTarget)
-            });
+            var addressTo = analysisSanitizeAddressTerm(item.addressTo, selfName, withName, chineseTarget);
+            var addressFrom = analysisSanitizeAddressTerm(item.addressFrom, selfName, withName, chineseTarget);
+            if (indexByKey[key] === undefined) {
+                indexByKey[key] = result.length;
+                result.push({
+                    with: withName,
+                    type: type,
+                    addressTo: addressTo,
+                    addressFrom: addressFrom
+                });
+            } else {
+                // Preserve established non-empty values; enrich only missing directional forms.
+                var existing = result[indexByKey[key]];
+                if (!existing.addressTo && addressTo) existing.addressTo = addressTo;
+                if (!existing.addressFrom && addressFrom) existing.addressFrom = addressFrom;
+            }
             if (result.length >= 20) return result;
         }
     }
@@ -556,11 +705,26 @@ function analysisMergeSingle(oldValue, newValue, fallback) {
 }
 
 function analysisMergeText(oldValue, newValue, maxLength) {
-    var oldText = analysisOneLine(oldValue || "");
-    var newText = analysisOneLine(newValue || "");
-    if (!oldText) return newText.substring(0, maxLength);
-    if (!newText || oldText.indexOf(newText) >= 0) return oldText.substring(0, maxLength);
-    return (oldText + "; " + newText).substring(0, maxLength);
+    var result = [];
+    var values = [String(oldValue || ""), String(newValue || "")];
+    for (var i = 0; i < values.length; i++) {
+        var parts = values[i].split(/[;；\n]+/);
+        for (var j = 0; j < parts.length; j++) {
+            var part = analysisOneLine(parts[j]);
+            if (!part) continue;
+            var key = part.toLowerCase().replace(/[\s，,。.!！?？:：]+/g, "");
+            var duplicate = false;
+            for (var k = 0; k < result.length; k++) {
+                var existingKey = result[k].toLowerCase().replace(/[\s，,。.!！?？:：]+/g, "");
+                if (existingKey === key) {
+                    duplicate = true;
+                    break;
+                }
+            }
+            if (!duplicate) result.push(part);
+        }
+    }
+    return result.join("; ").substring(0, maxLength);
 }
 
 function analysisNormalizeKind(value) {
@@ -694,10 +858,7 @@ function analysisLog(message, traceLogs) {
     }
     try {
         if (analysisReadConfig("enable_debug_log", "false") === "true") {
-            var arr = JSON.parse(localStorage.getItem("dbg_log") || "[]");
-            arr.push(String(Date.now()) + " " + line);
-            if (arr.length > 20) arr = arr.slice(arr.length - 20);
-            localStorage.setItem("dbg_log", JSON.stringify(arr));
+            debugLogAppend(String(Date.now()) + " " + line, "autolearn");
         }
     } catch (e) {}
 }
