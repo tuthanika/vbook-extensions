@@ -288,6 +288,11 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
         if (!response.ok) {
             var rawErr = analysisApiError(response);
             lastError = "[" + keyLabel + "] " + rawErr;
+            if (response.status === 429) {
+                translationReportApiKeyStatus(apiKeys[keyIndex], "quota", lastError);
+            } else if (response.status === 401) {
+                translationReportApiKeyStatus(apiKeys[keyIndex], "invalid", lastError);
+            }
             analysisLog(
                 "Ch." + chapter.position + " (" + (blockIndex + 1) + "/" + blockCount + ") " + lastError +
                 (retryableStatuses[response.status] ? " -> chuyển key" : ""),
@@ -297,6 +302,7 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
             return { entities: [], error: lastError };
         }
 
+        translationReportApiKeyStatus(apiKeys[keyIndex], "ok");
         var responseText = response.text();
         var data;
         try {
@@ -734,7 +740,7 @@ function analysisNormalizeKind(value) {
 }
 
 function analysisReadApiKeys() {
-    var raw = analysisReadConfig("api_key", "").trim();
+    var raw = String(translationReadApiKeyValue() || "").trim();
     if (!raw) return [];
     var values;
     try {

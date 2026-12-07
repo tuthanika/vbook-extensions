@@ -25,6 +25,7 @@ function execute() {
     initializeTranslationPrompts();
     initializeAddressPrompts();
     initializeBypassPrompts();
+    translationMigrateApiKeyConfig();
 
     var config = {};
     config[translationConfigKey("api_key")] = {
@@ -32,7 +33,8 @@ function execute() {
         subtitle: "Danh sách API key; tự chuyển key khi hết quota",
         default: "",
         mode: "list",
-        format: "text"
+        format: "text",
+        provider: "gemini"
     };
     config[translationConfigKey("temperature")] = {
         title: "Temperature (gốc)",
@@ -341,7 +343,7 @@ function execute() {
 
         config[translationConfigKey(translationBookAddressConfigKey(bookId))] = {
             title: "Yêu cầu xưng hô (riêng truyện này)",
-            subtitle: "Chọn cách xưng hô độc lập với thể loại và giọng kể; yêu cầu xưng hô đã chọn được áp dụng khi có xung đột",
+            subtitle: "Chọn quy ước xưng hô độc lập với thể loại và giọng kể; AI đọc nguyên tác/ngữ cảnh trước và áp dụng preset khi phù hợp",
             default: "none",
             values: addressValues,
             titles: addressTitles,
