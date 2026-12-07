@@ -32,20 +32,28 @@ function execute() {
     // The app reruns config.js when this dynamic value changes.
     // Keep the selected section in a single setting and show only that section's fields.
     var sectionKey = translationConfigKey("advanced_settings_section");
+    var sectionIds = ["basic", "genre_temp", "gemini", "prompts", "memory", "name_filter"];
+    var sectionLabels = ["Cơ bản", "Tùy chỉnh Temp", "Gemini", "Prompts", "Bộ nhớ dịch", "Lọc Name"];
     config[sectionKey] = {
         title: "Tùy chỉnh nâng cao",
         subtitle: "Chọn nhóm cài đặt muốn xem và chỉnh sửa",
-        default: "basic",
-        values: ["basic", "genre_temp", "gemini", "prompts", "memory", "name_filter"],
-        titles: ["Cơ bản", "Temp tuỳ chỉnh", "Gemini", "Prompt", "Bộ nhớ dịch", "Lọc Name"],
+        default: sectionLabels[0],
+        values: sectionLabels,
         mode: "select"
     };
     var activeSection = "basic";
     try {
-        activeSection = String(localConfig.getItem(sectionKey) || "basic").trim() || "basic";
+        var savedSection = String(localConfig.getItem(sectionKey) || "").trim();
+        var savedSectionIndex = sectionIds.indexOf(savedSection);
+        if (savedSectionIndex >= 0) {
+            // Migrate older stored IDs (basic, genre_temp, ...) to the visible labels.
+            activeSection = sectionIds[savedSectionIndex];
+            try { localConfig.setItem(sectionKey, sectionLabels[savedSectionIndex]); } catch (sectionWriteErr) {}
+        } else {
+            savedSectionIndex = sectionLabels.indexOf(savedSection);
+            if (savedSectionIndex >= 0) activeSection = sectionIds[savedSectionIndex];
+        }
     } catch (sectionReadErr) {}
-    var validSections = ["basic", "genre_temp", "gemini", "prompts", "memory", "name_filter"];
-    if (validSections.indexOf(activeSection) < 0) activeSection = "basic";
 
     var bookInfo = null;
     try {
@@ -82,12 +90,6 @@ function execute() {
             default: "low",
             values: ["low", "minimal", "medium", "high", "default"],
             mode: "select"
-        };
-        config[translationConfigKey("enable_safety_filter")] = {
-            title: "Bật bộ lọc an toàn Gemini",
-            subtitle: "Mặc định tắt; khi tắt sẽ gửi BLOCK_NONE cho harassment, hate speech, sexually explicit và dangerous content",
-            default: "false",
-            mode: "toggle"
         };
     }
 
@@ -136,6 +138,12 @@ function execute() {
 
     // GEMINI
     if (activeSection === "gemini") {
+        config[translationConfigKey("enable_safety_filter")] = {
+            title: "Bật bộ lọc an toàn Gemini",
+            subtitle: "Mặc định tắt; khi tắt sẽ gửi BLOCK_NONE cho harassment, hate speech, sexually explicit và dangerous content",
+            default: "false",
+            mode: "toggle"
+        };
         config[translationConfigKey("retry_untranslated_chinese")] = {
             title: "Tự sửa phần tiếng Trung còn sót",
             subtitle: "Gom các cụm tiếng Trung còn sót và gọi Gemini đúng 1 lần; nếu lần sửa lỗi thì giữ nguyên bản dịch ban đầu",
