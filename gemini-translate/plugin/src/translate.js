@@ -1412,7 +1412,7 @@ function buildInstruction(text, from, to, source, style, customInstruction, memo
             ", kể cả tiêu đề, lời tác giả, lời nhắn, quảng cáo, ghi chú và thông báo hệ thống. ";
         if (chineseSource && !translationWritesHan(to)) {
             template += "Không để sót bất kỳ chữ Hán nào; tên riêng và thuật ngữ xử lý theo ngữ cảnh, bộ nhớ và YÊU CẦU RIÊNG " +
-                (to === "vi" ? "(dùng Hán Việt chuẩn cho tên riêng chưa có quy ước; danh từ chung như đường, phố, tòa nhà và danh xưng/chức danh theo quy ước đã chọn, giống nhau ở lời kể và lời thoại). " : "(phiên âm theo quy ước phổ biến của " + targetLanguage + "). ");
+                (to === "vi" ? "(dùng Hán Việt chuẩn cho tên riêng chưa có quy ước; còn lại theo quy ước đã chọn, nhất quán ở mọi nơi). " : "(phiên âm theo quy ước phổ biến của " + targetLanguage + "). ");
         } else {
             template += "Không để sót câu hoặc cụm từ nào bằng ngôn ngữ gốc. ";
         }
