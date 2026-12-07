@@ -38,8 +38,61 @@ function translationConfigGeneration() {
 }
 
 function translationConfigKey(key) {
+    // vBook recognizes this exact config key for API-key group linking.
+    // Keep it stable even when the rest of the extension config is versioned.
+    if (String(key) === "api_key") return "api_key";
     var generation = translationConfigGeneration();
     return generation > 0 ? "g" + generation + "_" + key : key;
+}
+
+function translationReadApiKeyValue() {
+    var value = null;
+    try {
+        value = localConfig.getItem("api_key");
+    } catch (e) {}
+    if (value !== null && value !== undefined) return String(value);
+
+    // Compatibility with keys saved by older releases before api_key became stable.
+    for (var generation = translationConfigGeneration(); generation > 0; generation--) {
+        try {
+            value = localConfig.getItem("g" + generation + "_api_key");
+            if (value !== null && value !== undefined) return String(value);
+        } catch (e2) {}
+    }
+    return "";
+}
+
+function translationMigrateApiKeyConfig() {
+    var current = null;
+    try {
+        current = localConfig.getItem("api_key");
+    } catch (e) {}
+    if (current !== null && current !== undefined) return false;
+
+    // Move the newest legacy value into the stable vBook-recognized key.
+    for (var generation = translationConfigGeneration(); generation > 0; generation--) {
+        try {
+            var legacy = localConfig.getItem("g" + generation + "_api_key");
+            if (legacy !== null && legacy !== undefined) {
+                localConfig.setItem("api_key", String(legacy));
+                return true;
+            }
+        } catch (e2) {}
+    }
+    return false;
+}
+
+function translationReportApiKeyStatus(apiKey, status, message) {
+    try {
+        if (typeof localConfig !== "undefined" &&
+            localConfig && typeof localConfig.reportApiKey === "function") {
+            if (message !== undefined && message !== null && String(message)) {
+                return localConfig.reportApiKey(String(apiKey || ""), status, String(message));
+            }
+            return localConfig.reportApiKey(String(apiKey || ""), status);
+        }
+    } catch (e) {}
+    return false;
 }
 
 function translationNextConfigGeneration() {

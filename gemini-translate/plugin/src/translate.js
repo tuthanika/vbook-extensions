@@ -283,10 +283,16 @@ function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, max
             var keyTag = maskApiKey(apiKeys[keyIndex], keyIndex);
             lastError = "[" + keyTag + "] " + readApiError(response);
             dbgLog("API FAIL status=" + response.status + " " + lastError);
+            if (response.status === 429) {
+                translationReportApiKeyStatus(apiKeys[keyIndex], "quota", lastError);
+            } else if (response.status === 401) {
+                translationReportApiKeyStatus(apiKeys[keyIndex], "invalid", lastError);
+            }
             if (response.status === 401 || response.status === 403 || response.status === 429) continue;
             return { text: "", keyIndex: keyIndex, error: lastError };
         }
 
+        translationReportApiKeyStatus(apiKeys[keyIndex], "ok");
         var data;
         try {
             data = JSON.parse(response.text());
@@ -989,10 +995,17 @@ function extractTranslationMemory(endpoint, apiKeys, preferredApiKey, original, 
                 timeout: 30000
             });
             if (!response.ok) {
-                dbgLog("AUTO-LEARN API FAIL status=" + response.status + " key=" + maskApiKey(keys[i], i) + " error=" + readApiError(response));
+                var apiError = readApiError(response);
+                dbgLog("AUTO-LEARN API FAIL status=" + response.status + " key=" + maskApiKey(keys[i], i) + " error=" + apiError);
+                if (response.status === 429) {
+                    translationReportApiKeyStatus(keys[i], "quota", apiError);
+                } else if (response.status === 401) {
+                    translationReportApiKeyStatus(keys[i], "invalid", apiError);
+                }
                 if (response.status === 401 || response.status === 403 || response.status === 429) continue;
                 break;
             }
+            translationReportApiKeyStatus(keys[i], "ok");
             var rawResponse = extractText(JSON.parse(response.text()));
             dbgLog("AUTO-LEARN RESPONSE payload omitted; chars=" + String(rawResponse || "").length);
             var result = parseTranslationJson(stripCodeFence(rawResponse));
@@ -1166,9 +1179,16 @@ function translateChineseFragmentsOnce(endpoint, apiKeys, preferredApiKey, items
                 timeout: 30000
             });
             if (!response.ok) {
+                var apiError = readApiError(response);
+                if (response.status === 429) {
+                    translationReportApiKeyStatus(keys[i], "quota", apiError);
+                } else if (response.status === 401) {
+                    translationReportApiKeyStatus(keys[i], "invalid", apiError);
+                }
                 if (response.status === 401 || response.status === 403 || response.status === 429) continue;
                 return null;
             }
+            translationReportApiKeyStatus(keys[i], "ok");
             var data = JSON.parse(response.text());
             var output = stripCodeFence(extractText(data)).trim();
             if (!output) continue;
@@ -1231,7 +1251,7 @@ function readBoolean(key, fallback) {
 }
 
 function readApiKeys() {
-    var raw = readConfig("api_key", "").trim();
+    var raw = String(translationReadApiKeyValue() || "").trim();
     if (!raw) return [];
 
     var values;
