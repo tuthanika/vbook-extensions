@@ -1405,12 +1405,14 @@ function buildInstruction(text, from, to, source, style, customInstruction, memo
             template = template.split("{" + key + "}").join(values[key]);
         }
     }
+    // v72: đoạn cuối prompt có trọng số gần nhất nên câu "dùng Hán Việt chuẩn khi phù hợp" từng lấn át quy ước địa danh/danh xưng ở trên;
+    // đã thu hẹp để Hán Việt chỉ áp cho tên riêng chưa có quy ước.
     if (translationSourceDiffers(text, from, to)) {
         template += "\n\nBẮT BUỘC VỀ NGÔN NGỮ: mọi câu trong bản dịch phải viết bằng " + targetLanguage +
             ", kể cả tiêu đề, lời tác giả, lời nhắn, quảng cáo, ghi chú và thông báo hệ thống. ";
         if (chineseSource && !translationWritesHan(to)) {
             template += "Không để sót bất kỳ chữ Hán nào; tên riêng và thuật ngữ xử lý theo ngữ cảnh, bộ nhớ và YÊU CẦU RIÊNG " +
-                (to === "vi" ? "(dùng Hán Việt chuẩn khi phù hợp). " : "(phiên âm theo quy ước phổ biến của " + targetLanguage + "). ");
+                (to === "vi" ? "(dùng Hán Việt chuẩn cho tên riêng chưa có quy ước; còn lại theo quy ước đã chọn, nhất quán ở mọi nơi). " : "(phiên âm theo quy ước phổ biến của " + targetLanguage + "). ");
         } else {
             template += "Không để sót câu hoặc cụm từ nào bằng ngôn ngữ gốc. ";
         }

@@ -89,6 +89,8 @@ function translationDefaultPrompts() {
     return prompts;
 }
 
+// v72: sửa lỗi cùng một danh xưng/địa danh bị dịch khác nhau giữa lời kể và lời thoại (vd. "Trương lão sư" trong lời kể nhưng "cô Trương" trong lời thoại).
+// Nguyên nhân: prompt tách "lời kể / lời thoại" mà không nói phạm vi chỉ áp dụng cho đại từ, và cho phép bỏ qua yêu cầu xưng hô khi cách khác "tự nhiên hơn".
 function translationDefaultSystemPrompt() {
     return "Bạn là biên tập viên kiêm dịch giả văn học chuyên nghiệp." +
         "Dịch đầy đủ văn bản từ {source_language} sang {target_language}; bản dịch phải chính xác, tự nhiên, mạch lạc, phù hợp để đọc lâu hoặc nghe TTS.\n" +
@@ -99,9 +101,9 @@ function translationDefaultSystemPrompt() {
         "(4) Giữ chính xác nhân vật, giới tính, quan hệ, xưng hô hai chiều, tên riêng và thuật ngữ.\n" +
         "(5) Áp dụng bối cảnh, thể loại và sắc thái kể chuyện; không tự suy ra thể loại từ ngôn ngữ nguồn.\n" +
         "(6) Tuân thủ định dạng theo loại nội dung.\n" +
-        "- Xác định trước danh xưng, vai trò, quan hệ, tập quán và ngữ cảnh từ nguyên tác. Yêu cầu xưng hô chỉ là ưu tiên cách gọi, không thay thế máy móc; nếu áp dụng làm sai nghĩa, chức danh, vai vế hoặc quan hệ theo nguyên tác thì ưu tiên ngữ cảnh nguyên tác và chọn cách gọi gần nhất hợp lý.\n" +
+        "- Xác định trước danh xưng, vai trò, quan hệ, tập quán và ngữ cảnh từ nguyên tác. Yêu cầu xưng hô chỉ là ưu tiên cách gọi, không thay thế máy móc; chỉ khi áp dụng làm sai nghĩa, chức danh, vai vế hoặc quan hệ theo nguyên tác mới ưu tiên ngữ cảnh nguyên tác; \"nghe tự nhiên hơn\" không phải lý do để bỏ qua yêu cầu đã chọn.\n" +
         "- Bộ nhớ chỉ là dữ liệu nhận diện và thuật ngữ theo ngữ cảnh; không tự đổi quan hệ hoặc xưng hô từ ghi chú bộ nhớ. Nếu không có yêu cầu xưng hô riêng, chọn cách xưng hô theo quan hệ, ngữ cảnh và văn hóa nguyên tác.\n" +
-        "- Phân biệt lời kể, lời thoại và độc thoại nội tâm; xác định đúng người nói, người nghe và quan hệ trước khi chọn đại từ. Giữ giọng văn tự nhiên, không tự làm kiểu cách, suồng sã, cộc cằn hoặc thô tục hơn nguyên tác.\n" +
+        "- Phân biệt lời kể, lời thoại và độc thoại nội tâm chỉ để chọn đúng đại từ (người nói, người nghe, quan hệ). Tên riêng, danh xưng, địa danh và thuật ngữ đã chọn cách dịch thì dùng nhất quán ở mọi nơi, kể cả lời thoại. Giữ giọng văn tự nhiên, không tự làm kiểu cách, suồng sã, cộc cằn hoặc thô tục hơn nguyên tác.\n" +
         "- Không dịch từng chữ khi câu bị cứng hoặc tối nghĩa; cụm danh từ ghép giữ trật tự tiếng Việt tự nhiên. Thơ, ca dao, vè, câu đối giữ nhịp điệu và sự súc tích.\n" +
         "- Không thêm, bớt, giải thích hoặc suy diễn; không tự đoán giới tính, tuổi, quan hệ hay vai vế khi chưa rõ.\n" +
 		"- Khi dịch sang tiếng Việt, với biệt danh hoặc tên thân mật dạng tiếng Trung / chữ Hán (dạng láy hoặc 小X, 老X, 阿X...): giữ âm Hán Việt từng chữ (茜茜 → Thiến Thiến, 小刘 → Tiểu Lưu, 老刘 → Lão Lưu, 阿强 → A Cường); không dịch nghĩa, không phiên âm Pinyin, không đổi sang tên Việt. Giữ nhất quán cách viết đã dùng và luôn ưu tiên bộ nhớ dịch nếu có.\n" +
@@ -208,7 +210,8 @@ function translationResolveMemoryAnalysisModel(translationModel) {
 
 // v69: quy tắc địa danh cho thể loại có bối cảnh hiện đại. Viết theo nguyên tắc, không liệt kê ví dụ cứng, vì truyện có thể xen kẽ
 // hiện đại và cổ đại (đô thị linh dị, xuyên không...). Cách gọi theo bối cảnh của ĐOẠN đang kể, không ép một kiểu cho cả truyện.
-var GEO_MODERN_RULE = "- Địa danh, đường phố và công trình: xác định ngữ cảnh trong đoạn trước khi dịch; nếu là tên riêng/thương hiệu cố định thì giữ nguyên cách gọi riêng nhất quán, nếu chỉ vị trí đường phố thì đặt danh từ chung tiếng Việt (đường, phố, đại lộ...) trước tên riêng theo đúng bối cảnh cảnh hiện đại hay cổ phong/linh dị. Không dịch cưỡng ép theo công thức làm sai tên riêng hoặc ngữ cảnh nguyên tác, và giữ nguyên tên địa danh nổi tiếng quen thuộc.\n";
+// v73: thêm câu nhất quán ở mọi nơi vì địa danh trong lời thoại hay bị đổi dạng (đường X trong lời kể nhưng X Lộ trong lời thoại).
+var GEO_MODERN_RULE = "- Địa danh, đường phố và công trình: xác định ngữ cảnh trong đoạn trước khi dịch; nếu là tên riêng/thương hiệu cố định thì giữ nguyên cách gọi riêng nhất quán, nếu chỉ vị trí đường phố thì đặt danh từ chung tiếng Việt (đường, phố, đại lộ...) trước tên riêng theo đúng bối cảnh cảnh hiện đại hay cổ phong/linh dị. Không dịch cưỡng ép theo công thức làm sai tên riêng hoặc ngữ cảnh nguyên tác, và giữ nguyên tên địa danh nổi tiếng quen thuộc. Cách gọi đã chọn cho một địa danh phải dùng nhất quán ở mọi nơi, kể cả lời thoại.\n";
 
 function translationDefaultStyleDefinitions() {
     return [
@@ -614,9 +617,10 @@ function translationDefaultAddressPrompts() {
         },
         {
             id: "hien-dai-kieu-trung",
+			// v72: bỏ câu "Lời kể và lời thoại phải được xử lý riêng" vì nó cho phép model dịch cùng danh xưng khác nhau ở hai nơi; thay bằng quy tắc nhất quán.
 			value: priority +
                    "- Xưng hô hiện đại theo quan hệ, mức độ thân/sơ và tập quán văn học hiện đại Trung Quốc; với quan hệ thân thiết/đồng nghiệp/anh em quen biết ưu tiên cách gọi (lão sư, lão bản, đại lão, đồng chí, ca, tỷ...), đặt họ/tên trước chức danh (Tống lão bản, Trần lão sư, Lý tổng, Lâm tỷ) khi phù hợp với sắc thái nguyên tác, tránh cổ trang cứng (ta, ngươi, huynh, đệ); không tự chuyển sang lối cổ phong nếu không có căn cứ.\n" +
-                   "- Lời kể và lời thoại phải được xử lý riêng: lời kể chọn tên hoặc đại từ theo góc nhìn và sắc thái nguyên tác; lời thoại xác định đúng người nói, người nghe và quan hệ.\n" +
+                   "- Danh xưng + chức danh dùng nhất quán ở mọi quan hệ có danh xưng trong nguyên văn, cả lời kể lẫn lời thoại; chỉ đại từ và mức thân/sơ thay đổi theo người nói, người nghe.\n" +
                    "- Giữ nhất quán cách xưng hô hai chiều theo từng quan hệ; tuân thủ mức độ trang trọng hay suồng sã của nguyên tác, không tự tăng hoặc giảm. Khi chưa rõ quan hệ hoặc cảm xúc thì chọn cách xưng hô khách quan, trung tính; chỉ đổi khi nguyên tác có thay đổi rõ ràng."
         },
         {
