@@ -697,7 +697,7 @@ function translationDefaultAddressPrompts() {
 			value: priority +
                    "- DANH HIỆU / BIỆT HIỆU / CHỨC DANH: luôn giữ dạng Hán Việt đặt sau họ/tên, không phụ thuộc mức độ thân/sơ, không dịch thành cô/thầy/ông chủ/anh/chị (Tống lão sư, Trần lão bản, Lý tổng, Lâm tỷ, đại lão, đồng chí). Một nhân vật đã có danh hiệu thì dùng đúng danh hiệu đó nhất quán trong cả lời kể lẫn lời thoại.\n" +
                    "- ĐẠI TỪ XƯNG HÔ: dùng cách gọi hiện đại, trung tính theo quan hệ (bố/con, anh/em, tôi/cậu...); tránh cổ trang cứng (ta, ngươi, huynh, đệ). Chỉ chuyển sang suồng sã/gay gắt (bố/mày...) khi nguyên tác có xung đột hoặc thay đổi thái độ rõ ràng, và trở lại trung tính khi hết.\n" +
-                   "- Giữ nhất quán cách xưng hô hai chiều theo từng quan hệ; tuân thủ mức độ trang trọng hay suồng sã của nguyên tác, không tự tăng hoặc giảm. Khi chưa rõ quan hệ hoặc cảm xúc thì chọn cách gọi khách quan, trung tính.\n" +
+                   "- Giữ nhất quán cách xưng hô hai chiều theo từng quan hệ; tuân thủ mức độ trang trọng hay suồng sã của nguyên tác, không tự tăng hoặc giảm. Khi chưa rõ quan hệ hoặc cảm xúc thì chọn cách gọi khách quan, trung tính."
         },
         {
             id: "hien-dai-tu-nhien",
