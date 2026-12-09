@@ -1,6 +1,7 @@
 load('prompts.js');
 load('safety.js');
 load('debug-log.js');
+load('provider.js');
 
 function translationReadModelCatalog() {
     var prevExecute = typeof execute === "function" ? execute : null;
@@ -12,7 +13,6 @@ function translationReadModelCatalog() {
     }
 }
 
-var ANALYSIS_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
 var ANALYSIS_TABLE = "translation_memory";
 var ANALYSIS_SCOPE = "";   // empty scope; table = bookId so config.js can display per-book
 var ANALYSIS_MAX_CHAPTERS = 30;
@@ -33,7 +33,7 @@ function execute() {
 
     var apiKeys = analysisReadApiKeys();
     if (apiKeys.length === 0) {
-        return Response.error("Vui lòng thêm Gemini API key trong cài đặt extension");
+        return Response.error("Vui lòng thêm " + translationProviderName() + " API key trong cài đặt extension");
     }
 
     var chapterLimit = analysisReadInteger("memory_analysis_chapters", 5, 1, ANALYSIS_MAX_CHAPTERS);
@@ -215,20 +215,16 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
     if (memoryContext) userText += "\n\nBỘ NHỚ HIỆN TẠI:\n" + memoryContext;
     userText += "\n\nNỘI DUNG CẦN PHÂN TÍCH:\n" + text;
 
-    var request = {
-        systemInstruction: { parts: [{ text: settings.instruction }] },
-        contents: [{ role: "user", parts: [{ text: userText }] }],
-        generationConfig: {
-            temperature: settings.temperature,
-            maxOutputTokens: 8192,
-            responseMimeType: "application/json"
-        }
-    };
-    applyGeminiSafetySettings(request);
+    var endpoint = translationBuildEndpoint(settings.model);
+    var request = translationBuildLlmRequest(endpoint, settings.instruction, userText, {
+        temperature: settings.temperature,
+        maxOutputTokens: 8192,
+        json: true
+    });
     var requestBody = JSON.stringify(request);
-    var endpoint = ANALYSIS_API_BASE + encodeURIComponent(settings.model) + ":generateContent";
     var lastError = "";
 	// Đổi false sẽ dừng ngay sau khi thử lại x lần, ví dụ đổi 503 thành false nếu lọc dịch lỗi sẽ thử 2 lần rồi dừng
+    var openaiParamsStripped = false;
     var retryableStatuses = { 401: true, 403: true, 429: true, 500: true, 503: true };
     var serverErrorRetries = 2;
 
@@ -239,12 +235,9 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
         for (var attempt = 0; attempt <= serverErrorRetries; attempt++) {
             fetchErr = "";
             try {
-                response = fetch(endpoint, {
+                response = fetch(translationEndpointUrl(endpoint), {
                     method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "x-goog-api-key": apiKeys[keyIndex]
-                    },
+                    headers: translationLlmHeaders(endpoint, apiKeys[keyIndex]),
                     body: requestBody,
                     timeout: 120000
                 });
@@ -254,6 +247,16 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
             }
 
             if (response && response.ok) break;
+            // Máy chủ OpenAI từ chối response_format (400): thử lại cùng key với body không có tham số tuỳ chọn.
+            if (response && response.status === 400 && !openaiParamsStripped && translationEndpointProtocol(endpoint) === "openai") {
+                var strippedBody = translationStripOptionalOpenAIParams(requestBody);
+                if (strippedBody) {
+                    requestBody = strippedBody;
+                    openaiParamsStripped = true;
+                    attempt--;
+                    continue;
+                }
+            }
             if (response && (response.status === 500 || response.status === 503) && attempt < serverErrorRetries) {
                 var retryMsg = "Ch." + chapter.position + " (" + (blockIndex + 1) + "/" + blockCount + ") [" + keyLabel + "] HTTP " + response.status + " -> thử lại lần " + (attempt + 1) + "/" + serverErrorRetries;
                 analysisLog(retryMsg, traceLogs);
@@ -263,7 +266,7 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
         }
 
         if (!response) {
-            lastError = "[" + keyLabel + "] " + (fetchErr || "Lỗi kết nối tới Gemini API");
+            lastError = "[" + keyLabel + "] " + (fetchErr || ("Lỗi kết nối tới " + translationProviderName() + " API"));
             analysisLog(
                 "Ch." + chapter.position + " (" + (blockIndex + 1) + "/" + blockCount + ") " + lastError + " -> chuyển key",
                 traceLogs
@@ -294,9 +297,15 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
         try {
             data = JSON.parse(responseText);
         } catch (e2) {
-            var jsonErr = "[" + keyLabel + "] Gemini trả về dữ liệu không hợp lệ";
+            var jsonErr = "[" + keyLabel + "] " + translationProviderName() + " trả về dữ liệu không hợp lệ";
             analysisLog("Ch." + chapter.position + " " + jsonErr + ": " + String(e2), traceLogs);
             return { entities: [], error: jsonErr };
+        }
+        var bodyError = translationLlmBodyError(data);
+        if (bodyError) {
+            var bodyErr = "[" + keyLabel + "] " + bodyError;
+            analysisLog("Ch." + chapter.position + " " + bodyErr, traceLogs);
+            return { entities: [], error: bodyErr };
         }
         var parsed = analysisParseEntities(analysisExtractText(data));
         if (parsed.error) {
@@ -310,7 +319,7 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
         );
         return parsed;
     }
-    return { entities: [], error: lastError || "Không có Gemini API key khả dụng" };
+    return { entities: [], error: lastError || ("Không có " + translationProviderName() + " API key khả dụng") };
 }
 
 function analysisParseEntities(value) {
@@ -350,7 +359,7 @@ function analysisParseEntities(value) {
         if (discovered.length > 0) entities = discovered;
         else return { entities: [], error: "" };
     }
-    if (!entities) return { entities: [], error: "Gemini trả về JSON không thể phân tích" };
+    if (!entities) return { entities: [], error: translationProviderName() + " trả về JSON không thể phân tích" };
     return { entities: entities.slice(0, ANALYSIS_MAX_ENTITIES), error: "" };
 }
 
@@ -726,7 +735,7 @@ function analysisNormalizeKind(value) {
 }
 
 function analysisReadApiKeys() {
-    var raw = String(translationReadApiKeyValue() || "").trim();
+    var raw = String(translationReadActiveApiKeyValue() || "").trim();
     if (!raw) return [];
     var values;
     try {
@@ -757,6 +766,7 @@ function analysisReadInteger(key, fallback, min, max) {
 }
 
 function analysisExtractText(data) {
+    if (translationApiProtocol() === "openai") return translationOpenAIExtractText(data);
     if (!data || !data.candidates || data.candidates.length === 0) return "";
     var content = data.candidates[0].content;
     if (!content || !content.parts) return "";
@@ -812,14 +822,14 @@ function analysisApiError(response) {
     } catch (e) {
         data = null;
     }
-    var statusLabel = "Gemini HTTP " + response.status;
+    var statusLabel = translationProviderName() + " HTTP " + response.status;
     if (response.status === 503) statusLabel += " (Service Unavailable - quá tải)";
     else if (response.status === 500) statusLabel += " (Internal Error)";
     else if (response.status === 429) statusLabel += " (Hết quota / Rate limit)";
     else if (response.status === 403) statusLabel += " (Bị từ chối / Project bị khóa)";
     else if (response.status === 401) statusLabel += " (API key không hợp lệ)";
 
-    var message = data && data.error && data.error.message ? analysisOneLine(data.error.message) : "";
+    var message = translationErrorMessage(data, text);
     var extra = analysisExtractProjectInfo(data, text);
     var result = statusLabel;
     if (extra) result += " [" + extra + "]";

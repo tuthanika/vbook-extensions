@@ -1,5 +1,6 @@
 load('prompts.js');
 load('debug-log.js');
+load('provider.js');
 
 function translationReadModelCatalog() {
     var prevExecute = typeof execute === "function" ? execute : null;
@@ -19,21 +20,27 @@ function execute() {
 
     var config = {};
 
+    // Giao thức máy chủ đang chọn quyết định ô API key và các mục hiển thị bên dưới (mặc định gemini như trước).
+    var protocol = translationApiProtocol();
+    translationSyncCustomModelCache();
+    var aiName = protocol === "openai" ? "AI" : "Gemini";
+
     // API key remains visible outside the advanced-settings menu.
+    // Dùng chế độ nhóm key của vBook (vBook quản lý nhiều nhà cung cấp); mặc định liên kết nhóm Gemini, vẫn nhập thủ công cho OpenAI được.
     config[translationConfigKey("api_key")] = {
-        title: "Gemini API keys",
-        subtitle: "Danh sách API key; có thể nhập thủ công hoặc liên kết nhiều nhóm Gemini của vBook",
+        title: "API keys",
+        subtitle: "Danh sách API key; có thể nhập thủ công hoặc liên kết nhóm key của vBook (mặc định nhóm Gemini)",
         default: "",
         mode: "list",
         format: "text",
-        provider: "gemini"
+        provider: ["gemini", "openai", "cf"]
     };
 
     // The app reruns config.js when this dynamic value changes.
     // Keep the selected section in a single setting and show only that section's fields.
     var sectionKey = translationConfigKey("advanced_settings_section");
-    var sectionIds = ["basic", "genre_temp", "gemini", "prompts", "memory", "name_filter"];
-    var sectionLabels = ["Cơ bản", "Tùy chỉnh Temp", "Gemini", "Prompts", "Bộ nhớ dịch", "Lọc Name"];
+    var sectionIds = ["basic", "genre_temp", "server", "prompts", "memory", "name_filter"];
+    var sectionLabels = ["Cơ bản", "Tùy chỉnh Temp", "Server", "Prompts", "Bộ nhớ dịch", "Lọc Name"];
     config[sectionKey] = {
         title: "Tùy chỉnh nâng cao",
         subtitle: "Chọn nhóm cài đặt muốn xem và chỉnh sửa",
@@ -44,6 +51,8 @@ function execute() {
     var activeSection = "basic";
     try {
         var savedSection = String(localConfig.getItem(sectionKey) || "").trim();
+        // Mục "Gemini" cũ đã đổi tên thành "Server"; giữ lựa chọn đã lưu của người dùng.
+        if (savedSection === "gemini" || savedSection === "Gemini") savedSection = "server";
         var savedSectionIndex = sectionIds.indexOf(savedSection);
         if (savedSectionIndex >= 0) {
             // Migrate older stored IDs (basic, genre_temp, ...) to the visible labels.
@@ -85,10 +94,11 @@ function execute() {
             mode: "input",
             format: "number"
         };
+        // Gemini gửi thinkingConfig, OpenAI gửi reasoning_effort. "none" = tắt suy nghĩ nếu model tắt được (không thì dùng mặc định của model); "default" = không gửi tham số. OpenAI mặc định "default".
         config[translationConfigKey("thinking_level")] = {
-            title: "Mức suy nghĩ (Gemini 3 trở lên): low nhanh, high kỹ nhưng rất chậm, default theo model; Gemma 4 chỉ high là bật",
-            default: "low",
-            values: ["low", "minimal", "medium", "high", "default"],
+            title: "Mức suy nghĩ: low nhanh, high kỹ nhưng rất chậm, default theo model (không gửi tham số), none tắt suy nghĩ (model không tắt được thì dùng mặc định của model); Gemma 4 chỉ high là bật",
+            default: protocol === "openai" ? "default" : "low",
+            values: ["low", "minimal", "medium", "high", "default", "none"],
             mode: "select"
         };
     }
@@ -136,35 +146,61 @@ function execute() {
 
     }
 
-    // GEMINI
-    if (activeSection === "gemini") {
-        config[translationConfigKey("enable_safety_filter")] = {
-            title: "Bật bộ lọc an toàn Gemini",
-            subtitle: "Mặc định tắt; khi tắt sẽ gửi BLOCK_NONE cho harassment, hate speech, sexually explicit và dangerous content",
-            default: "false",
-            mode: "toggle"
+    // SERVER
+    if (activeSection === "server") {
+        config[translationConfigKey(API_PROTOCOL_KEY)] = {
+            title: "Giao thức máy chủ",
+            subtitle: "Mặc định Gemini (Google). Chọn OpenAI để dùng máy chủ tương thích OpenAI Chat Completions (OpenAI, OpenRouter, DeepSeek, proxy tự dựng...).",
+            default: "gemini",
+            values: ["gemini", "openai"],
+            titles: ["Gemini (Google)", "OpenAI (tương thích)"],
+            mode: "select"
         };
+
+        if (protocol === "openai") {
+            config[translationConfigKey(OPENAI_BASE_URL_KEY)] = {
+                title: "URL giao thức tương thích OpenAI",
+                subtitle: "Ví dụ " + OPENAI_DEFAULT_BASE_URL + " ; tự nối /chat/completions nên không cần ghi phần này (ghi sẵn cũng được)",
+                default: OPENAI_DEFAULT_BASE_URL,
+                mode: "input",
+                format: "text"
+            };
+            config[translationConfigKey(OPENAI_CUSTOM_MODELS_KEY)] = {
+                title: "Model tuỳ chỉnh",
+                subtitle: "Mỗi dòng một model (xuống dòng để thêm nhiều model); tự nối vào danh sách model có sẵn. Mở lại màn chọn model để thấy danh sách mới",
+                default: "",
+                mode: "input",
+                format: "text"
+            };
+        } else {
+            config[translationConfigKey("enable_safety_filter")] = {
+                title: "Bật bộ lọc an toàn Gemini",
+                subtitle: "Mặc định tắt; khi tắt sẽ gửi BLOCK_NONE cho harassment, hate speech, sexually explicit và dangerous content",
+                default: "false",
+                mode: "toggle"
+            };
+        }
         config[translationConfigKey("retry_untranslated_chinese")] = {
             title: "Tự sửa phần tiếng Trung còn sót",
-            subtitle: "Gom các cụm tiếng Trung còn sót và gọi Gemini đúng 1 lần; nếu lần sửa lỗi thì giữ nguyên bản dịch ban đầu",
+            subtitle: "Gom các cụm tiếng Trung còn sót và gọi " + aiName + " đúng 1 lần; nếu lần sửa lỗi thì giữ nguyên bản dịch ban đầu",
             default: "true",
             mode: "toggle"
         };
         config[translationConfigKey("translate_table_of_content")] = {
-            title: "Dùng Gemini dịch mục lục",
-            subtitle: "Tắt: dùng QT (Trung → Việt), sau đó Baidu; ngôn ngữ Baidu không hỗ trợ sẽ dùng Gemini",
+            title: "Dùng " + aiName + " dịch mục lục",
+            subtitle: "Tắt: dùng QT (Trung → Việt), sau đó Baidu; ngôn ngữ Baidu không hỗ trợ sẽ dùng " + aiName,
             default: "false",
             mode: "toggle"
         };
         config[translationConfigKey("translate_detail")] = {
-            title: "Dùng Gemini dịch chi tiết",
-            subtitle: "Tắt: dùng QT (Trung → Việt), sau đó Baidu; ngôn ngữ Baidu không hỗ trợ sẽ dùng Gemini",
+            title: "Dùng " + aiName + " dịch chi tiết",
+            subtitle: "Tắt: dùng QT (Trung → Việt), sau đó Baidu; ngôn ngữ Baidu không hỗ trợ sẽ dùng " + aiName,
             default: "false",
             mode: "toggle"
         };
         config[translationConfigKey("translate_discovery")] = {
-            title: "Dùng Gemini dịch khám phá",
-            subtitle: "Tắt: dùng QT (Trung → Việt), sau đó Baidu; ngôn ngữ Baidu không hỗ trợ sẽ dùng Gemini",
+            title: "Dùng " + aiName + " dịch khám phá",
+            subtitle: "Tắt: dùng QT (Trung → Việt), sau đó Baidu; ngôn ngữ Baidu không hỗ trợ sẽ dùng " + aiName,
             default: "false",
             mode: "toggle"
         };
@@ -241,7 +277,7 @@ function execute() {
         };
         config[translationConfigKey(AUTO_MEMORY_USE_TRANSLATION_MODEL_KEY)] = {
             title: "Tự động học dùng chung model đang dịch",
-            subtitle: "Mặc định tắt (dùng model chuyên phân tích tên); bật để dùng chính model đang dịch chương",
+            subtitle: "Mặc định tắt (dùng model chuyên phân tích tên); bật để dùng chính model đang dịch chương. ",
             default: "false",
             mode: "toggle"
         };

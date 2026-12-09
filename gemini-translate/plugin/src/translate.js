@@ -2,6 +2,7 @@ load('baidu.js');
 load('prompts.js');
 load('safety.js');
 load('debug-log.js');
+load('provider.js');
 
 function translationReadModelCatalog() {
     var prevExecute = typeof execute === "function" ? execute : null;
@@ -13,7 +14,6 @@ function translationReadModelCatalog() {
     }
 }
 
-var GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
 var TRANSLATION_MEMORY_TABLE = "translation_memory";
 var TRANSLATION_MEMORY_SCOPE = "";
 var MAX_MEMORY_ROWS = 2000;
@@ -41,8 +41,9 @@ function execute(text, from, to, source, model, style) {
     var apiKeys = readApiKeys();
     if (apiKeys.length === 0) {
         dbgLog("ERROR Không có API key khả dụng");
-        return Response.error("Vui lòng thêm Gemini API key trong cài đặt extension");
+        return Response.error("Vui lòng thêm " + translationProviderName() + " API key trong cài đặt extension");
     }
+    translationSyncCustomModelCache();
     translationDebugRunId = "T" + Date.now().toString(36);
     dbgLog("========== BẮT ĐẦU LƯỢT DỊCH " + translationDebugRunId + " ==========");
     dbgLog("INPUT source=" + source + " from=" + from + " to=" + to + " chars=" + text.length +
@@ -71,7 +72,8 @@ function execute(text, from, to, source, model, style) {
     var bypassPrompt = readBookBypassPromptText();
     dbgLog("src=" + source + " from=" + from + " to=" + to + " style=" + resolvedStyle +
         " temp=" + temperature + " model=" + model + " bypass=" + bypassPrompt.length + " textLen=" + text.length);
-    var endpoint = GEMINI_API_BASE + encodeURIComponent(model) + ":generateContent";
+    // Endpoint theo giao thức đang chọn (Gemini hoặc OpenAI); model tuỳ chỉnh đi qua normalizeModel.
+    var endpoint = translationBuildEndpoint(model);
     var memoryContext = loadTranslationMemory(text, from, to, source);
     var learnMemory = memoryContext.enabled && readBoolean("auto_translation_memory", true);
     var systemInstruction = buildInstruction(
@@ -143,14 +145,14 @@ function execute(text, from, to, source, model, style) {
             );
         }
             if (translationIsUntranslated(finalText, text, from, to)) {
-            return Response.error("Gemini trả về bản dịch vẫn giống nguyên văn. Hãy thử lại hoặc đổi model.");
+            return Response.error(translationProviderName() + " trả về bản dịch vẫn giống nguyên văn. Hãy thử lại hoặc đổi model.");
         }
         learnMemory = false;
     }
 
     if (learnMemory) {
         var memoryModel = translationResolveMemoryAnalysisModel(model);
-        var memoryEndpoint = GEMINI_API_BASE + encodeURIComponent(memoryModel) + ":generateContent";
+        var memoryEndpoint = translationBuildEndpoint(memoryModel);
         dbgLog("AUTO-LEARN START model=" + memoryModel + " endpoint=" + memoryEndpoint +
             " sourceChars=" + text.length + " translationChars=" + finalText.length);
         dbgLog("AUTO-LEARN CONTEXT styleChars=" + loadTranslationStylePrompt(resolvedStyle).length +
@@ -244,21 +246,12 @@ function buildBookToneInstruction() {
 function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, maxOutputTokens, bypassPrompt) {
     var fullText = bypassPrompt ? bypassPrompt + "\n\n---\n\n" + text : text;
 
-    var request = {
-        systemInstruction: {
-            parts: [{ text: systemInstruction }]
-        },
-        contents: [{
-            role: "user",
-            parts: [{ text: fullText }]
-        }],
-        generationConfig: {
-            temperature: temperature,
-            maxOutputTokens: maxOutputTokens
-        }
-    };
-    applyGeminiSafetySettings(request);
-    applyGeminiThinking(request, endpoint);
+    // Body dựng theo giao thức đang chọn (Gemini generateContent hoặc OpenAI chat/completions).
+    var request = translationBuildLlmRequest(endpoint, systemInstruction, fullText, {
+        temperature: temperature,
+        maxOutputTokens: maxOutputTokens,
+        thinking: true
+    });
     var requestBody = JSON.stringify(request);
     dbgLog("GEMINI REQUEST endpoint=" + endpoint + " systemPrompt=SYSTEM_PROMPT" +
         " systemChars=" + systemInstruction.length + " userContentChars=" + fullText.length +
@@ -271,10 +264,7 @@ function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, max
         dbgLog("API ATTEMPT key=" + maskApiKey(apiKeys[keyIndex], keyIndex));
         var response = fetchGemini(endpoint, {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "x-goog-api-key": apiKeys[keyIndex]
-            },
+            headers: translationLlmHeaders(endpoint, apiKeys[keyIndex]),
             body: requestBody,
             timeout: 120000
         });
@@ -282,6 +272,8 @@ function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, max
         if (!response.ok) {
             var keyTag = maskApiKey(apiKeys[keyIndex], keyIndex);
             lastError = "[" + keyTag + "] " + readApiError(response);
+            // OpenAI: ghi rõ tên model đã gửi để đối chiếu khi máy chủ báo "no such model".
+            if (translationEndpointProtocol(endpoint) === "openai") lastError += " (model gửi đi: " + endpoint.model + ")";
             dbgLog("API FAIL status=" + response.status + " " + lastError);
             if (response.status === 429) {
                 translationReportApiKeyStatus(apiKeys[keyIndex], "quota", lastError);
@@ -297,7 +289,13 @@ function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, max
         try {
             data = JSON.parse(response.text());
         } catch (e2) {
-            return { text: "", keyIndex: keyIndex, error: "Gemini trả về dữ liệu không hợp lệ" };
+            return { text: "", keyIndex: keyIndex, error: translationProviderName() + " trả về dữ liệu không hợp lệ" };
+        }
+
+        // Máy chủ tương thích OpenAI đôi khi trả HTTP 200 kèm thân lỗi.
+        var bodyError = translationLlmBodyError(data);
+        if (bodyError) {
+            return { text: "", keyIndex: keyIndex, error: "[" + maskApiKey(apiKeys[keyIndex], keyIndex) + "] " + bodyError };
         }
 
         if (blockedReason(data) === "MAX_TOKENS") {
@@ -318,18 +316,18 @@ function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, max
             return {
                 text: "",
                 keyIndex: keyIndex,
-                error: reason ? "Gemini không thể dịch: " + reason : "Gemini không trả về bản dịch"
+                error: reason ? translationProviderName() + " không thể dịch: " + reason : translationProviderName() + " không trả về bản dịch"
             };
         }
 
         var finalText = parseTranslationResult(stripCodeFence(translated), false).translation;
         if (!finalText) {
-            return { text: "", keyIndex: keyIndex, error: "Gemini không trả về bản dịch hợp lệ" };
+            return { text: "", keyIndex: keyIndex, error: translationProviderName() + " không trả về bản dịch hợp lệ" };
         }
         return { text: finalText, keyIndex: keyIndex, error: "" };
     }
 
-    return { text: "", keyIndex: -1, error: lastError || "Không có Gemini API key khả dụng" };
+    return { text: "", keyIndex: -1, error: lastError || ("Không có " + translationProviderName() + " API key khả dụng") };
 }
 
 function shouldUseGemini(source) {
@@ -958,17 +956,13 @@ function extractTranslationMemory(endpoint, apiKeys, preferredApiKey, original, 
     if (memoryPrompt) instruction += "\n\nBỘ NHỚ HIỆN TẠI (chỉ dùng để nhận diện, không ép cách xưng hô):\n" + memoryPrompt;
     if (stylePrompt) instruction += "\n\nBỐI CẢNH / THỂ LOẠI TRUYỆN:\n" + stylePrompt;
     if (addressPrompt) instruction += "\n\nYÊU CẦU XƯNG HÔ ĐÃ CHỌN:\n" + addressPrompt;
-    var request = {
-        systemInstruction: { parts: [{ text: instruction }] },
-        contents: [{ role: "user", parts: [{ text: "NGUYÊN VĂN:\n" + original + "\n\nBẢN DỊCH:\n" + translated }] }],
-        generationConfig: {
-            temperature: 0,
-            maxOutputTokens: 2048,
-            responseMimeType: "application/json"
-        }
-    };
-    applyGeminiSafetySettings(request);
-    applyGeminiThinking(request, endpoint);
+    var request = translationBuildLlmRequest(endpoint, instruction,
+        "NGUYÊN VĂN:\n" + original + "\n\nBẢN DỊCH:\n" + translated, {
+        temperature: 0,
+        maxOutputTokens: 2048,
+        json: true,
+        thinking: true
+    });
     dbgLog("AUTO-LEARN REQUEST modelEndpoint=" + endpoint + " temp=0 systemChars=" + instruction.length +
         " userChars=" + ("NGUYÊN VĂN:\n" + original + "\n\nBẢN DỊCH:\n" + translated).length +
         " bodyChars=" + JSON.stringify(request).length);
@@ -987,10 +981,7 @@ function extractTranslationMemory(endpoint, apiKeys, preferredApiKey, original, 
             dbgLog("AUTO-LEARN API ATTEMPT " + maskApiKey(keys[i], i));
             var response = fetchGemini(endpoint, {
                 method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "x-goog-api-key": keys[i]
-                },
+                headers: translationLlmHeaders(endpoint, keys[i]),
                 body: JSON.stringify(request),
                 timeout: 30000
             });
@@ -1149,17 +1140,12 @@ function translateChineseFragmentsOnce(endpoint, apiKeys, preferredApiKey, items
         "Không viết lại phần context, không đổi các từ tiếng Việt đã có, không tự thay tên đã được bộ nhớ quy định. " +
         "Chỉ trả về JSON hợp lệ theo cấu trúc {\"items\":[{\"id\":\"0\",\"translation\":\"...\"}]}; mỗi id đúng một lần.";
     var instruction = String(baseInstruction || "") + taskInstruction;
-    var request = {
-        systemInstruction: { parts: [{ text: instruction }] },
-        contents: [{ role: "user", parts: [{ text: JSON.stringify({ items: items }) }] }],
-        generationConfig: {
-            temperature: 0,
-            maxOutputTokens: Math.min(maxOutputTokens || 4096, 4096),
-            responseMimeType: "application/json"
-        }
-    };
-    applyGeminiSafetySettings(request);
-    applyGeminiThinking(request, endpoint);
+    var request = translationBuildLlmRequest(endpoint, instruction, JSON.stringify({ items: items }), {
+        temperature: 0,
+        maxOutputTokens: Math.min(maxOutputTokens || 4096, 4096),
+        json: true,
+        thinking: true
+    });
     var body = JSON.stringify(request);
     var keys = [];
     if (preferredApiKey) keys.push(String(preferredApiKey));
@@ -1171,10 +1157,7 @@ function translateChineseFragmentsOnce(endpoint, apiKeys, preferredApiKey, items
         try {
             var response = fetchGemini(endpoint, {
                 method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "x-goog-api-key": keys[i]
-                },
+                headers: translationLlmHeaders(endpoint, keys[i]),
                 body: body,
                 timeout: 30000
             });
@@ -1190,7 +1173,7 @@ function translateChineseFragmentsOnce(endpoint, apiKeys, preferredApiKey, items
             }
             translationReportApiKeyStatus(keys[i], "ok");
             var data = JSON.parse(response.text());
-            var output = stripCodeFence(extractText(data)).trim();
+            var output = translationExtractJsonText(stripCodeFence(extractText(data)).trim());
             if (!output) continue;
             var parsed = JSON.parse(output);
             if (!parsed || !Array.isArray(parsed.items)) continue;
@@ -1251,7 +1234,7 @@ function readBoolean(key, fallback) {
 }
 
 function readApiKeys() {
-    var raw = String(translationReadApiKeyValue() || "").trim();
+    var raw = String(translationReadActiveApiKeyValue() || "").trim();
     if (!raw) return [];
 
     var values;
@@ -1272,10 +1255,29 @@ function readApiKeys() {
 
 var SERVER_ERROR_RETRIES = 2;
 
+// Tên giữ nguyên cho gọn diff; hàm này dùng cho cả hai giao thức (endpoint là object từ translationBuildEndpoint).
 function fetchGemini(endpoint, options) {
-    var response = fetch(endpoint, options);
+    var url = translationEndpointUrl(endpoint);
+    var response = fetch(url, options);
     for (var attempt = 0; attempt < SERVER_ERROR_RETRIES && (response.status === 500 || response.status === 503); attempt++) {
-        response = fetch(endpoint, options);
+        response = fetch(url, options);
+    }
+    // Máy chủ OpenAI từ chối response_format/reasoning_effort (400): thử lại 1 lần không có chúng.
+    if (response.status === 400 && translationEndpointProtocol(endpoint) === "openai") {
+        var strippedBody = translationStripOptionalOpenAIParams(options.body);
+        if (strippedBody) {
+            var retryOptions = {};
+            for (var optionKey in options) {
+                if (options.hasOwnProperty(optionKey)) retryOptions[optionKey] = options[optionKey];
+            }
+            retryOptions.body = strippedBody;
+            var retryResponse = fetch(url, retryOptions);
+            if (retryResponse.ok) {
+                translationOpenAIOptionalParamsRejected = true;
+                dbgLog("OPENAI máy chủ từ chối response_format/reasoning_effort; đã thử lại không có và sẽ bỏ chúng ở các request sau");
+            }
+            response = retryResponse;
+        }
     }
     return response;
 }
@@ -1320,14 +1322,14 @@ function readApiError(response) {
     } catch (e) {
         errorData = null;
     }
-    var statusLabel = "Gemini HTTP " + response.status;
+    var statusLabel = translationProviderName() + " HTTP " + response.status;
     if (response.status === 503) statusLabel += " (Service Unavailable - quá tải)";
     else if (response.status === 500) statusLabel += " (Internal Error)";
     else if (response.status === 429) statusLabel += " (Hết quota / Rate limit)";
     else if (response.status === 403) statusLabel += " (Bị từ chối / Project bị khóa)";
     else if (response.status === 401) statusLabel += " (API key không hợp lệ)";
 
-    var message = errorData && errorData.error && errorData.error.message ? oneLine(errorData.error.message) : "";
+    var message = translationErrorMessage(errorData, errorText);
     var extra = extractApiProjectInfo(errorData, errorText);
     var result = statusLabel;
     if (extra) result += " [" + extra + "]";
@@ -1343,16 +1345,28 @@ function readNumber(key, fallback, min, max) {
     return value;
 }
 
-var THINKING_LEVELS = { minimal: true, low: true, medium: true, high: true };
+var THINKING_LEVELS = { none: true, minimal: true, low: true, medium: true, high: true };
 
 function applyGeminiThinking(request, endpoint) {
-    var level = readConfig("thinking_level", "low");
+    // thinkingConfig chỉ có ở Gemini; giao thức OpenAI dùng reasoning_effort (dựng trong translationBuildLlmRequest).
+    if (translationEndpointProtocol(endpoint) === "openai") return request;
+    var level = translationThinkingLevel();
     if (!THINKING_LEVELS[level]) return request;
-    if (/\/models\/gemma-/.test(String(endpoint || ""))) {
+    var url = String(endpoint || "");
+    // "none" = tắt suy nghĩ khi model hỗ trợ; model không tắt được (Gemini 3 trở lên, 2.5 Pro) thì không gửi gì để dùng suy nghĩ mặc định.
+    var none = level === "none";
+    if (/\/models\/gemma-/.test(url)) {
         level = level === "high" ? "high" : "minimal";
-    } else if (/\/models\/gemini-4-/.test(String(endpoint || ""))) {
+    } else if (/\/models\/gemini-4-/.test(url)) {
+        if (none) return request;
         if (level === "minimal") level = "low";
-    } else if (!/\/models\/gemini-[3-9]/.test(String(endpoint || ""))) {
+    } else if (/\/models\/gemini-[3-9]/.test(url)) {
+        if (none) return request;
+    } else {
+        if (none && /\/models\/gemini-2\.5-flash/.test(url)) {
+            request.generationConfig = request.generationConfig || {};
+            request.generationConfig.thinkingConfig = { thinkingBudget: 0 };
+        }
         return request;
     }
     request.generationConfig = request.generationConfig || {};
@@ -1383,7 +1397,21 @@ function normalizeModel(model) {
         "gemini-3.5-flash": "gemini-3.6-flash"
     };
     if (retired[selected]) return retired[selected];
-    return models[selected] ? selected : "gemini-3.5-flash-lite";
+    // Model tuỳ chỉnh (giao thức OpenAI) được nối vào danh sách nên phải được chấp nhận nguyên văn.
+    var customModels = translationCustomModelIds();
+    if (selected && customModels.indexOf(selected) >= 0) return selected;
+    // Chọn nhầm mục có sẵn (vd gemma-4-26b-a4b-it) trong khi model tuỳ chỉnh là tên đầy đủ (vd @cf/google/gemma-4-26b-a4b-it):
+    // máy chủ OpenAI cần tên đầy đủ nên dùng model tuỳ chỉnh có phần đuôi trùng thay vì gửi tên ngắn.
+    if (selected && customModels.length > 0) {
+        for (var ci = 0; ci < customModels.length; ci++) {
+            var tail = "/" + selected;
+            var candidate = customModels[ci];
+            if (candidate.length > tail.length && candidate.substring(candidate.length - tail.length) === tail) return candidate;
+        }
+    }
+    if (models[selected]) return selected;
+    if (customModels.length > 0) return customModels[0];
+    return "gemini-3.5-flash-lite";
 }
 
 function buildInstruction(text, from, to, source, style, customInstruction, memoryPrompt, addressPrompt, tonePrompt) {
@@ -1459,6 +1487,7 @@ function loadTranslationStylePrompt(style) {
 }
 
 function extractText(data) {
+    if (translationApiProtocol() === "openai") return translationOpenAIExtractText(data);
     if (!data || !data.candidates || data.candidates.length === 0) return "";
     var content = data.candidates[0].content;
     if (!content || !content.parts) return "";
@@ -1475,6 +1504,7 @@ function extractText(data) {
 }
 
 function blockedReason(data) {
+    if (translationApiProtocol() === "openai") return translationOpenAIFinishReason(data);
     if (data && data.promptFeedback && data.promptFeedback.blockReason) {
         return String(data.promptFeedback.blockReason);
     }
