@@ -1,0 +1,28 @@
+{
+  "metadata": {
+    "name": "Gemini-End",
+    "author": "tuthanika",
+    "version": 1,
+    "source": "https://ai.google.dev",
+    "description": "Dịch nội dung bằng Google Gemini API; prompt chia trục (thể loại, đại từ, danh hiệu, độ tự do câu chữ, giọng kể)",
+    "locale": "global",
+    "regexp": "",
+    "type": "translate",
+    "nsfw": false,
+    "encrypt": false
+  },
+  "script": {
+    "config": "config.js",
+    "action": "action.js",
+    "language": "language.js",
+    "model": "model.js",
+    "style": "style.js",
+    "translate": "translate.js"
+  },
+  "config": {
+    "support_auto_detect": true,
+    "max_line": 200,
+    "max_length": 12000,
+    "support_url": "https://aistudio.google.com/app/apikey"
+  }
+}
