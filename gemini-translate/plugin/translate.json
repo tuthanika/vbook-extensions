@@ -1,0 +1,18 @@
+{
+  "metadata": {
+    "author": "tuthanika",
+    "description": ""
+  },
+  "data": [ 
+    {
+      "name": "Gemini-End",
+      "author": "tuthanika",
+      "version": 1,
+      "source": "https://ai.google.dev",
+      "path": "https://raw.githubusercontent.com/tuthanika/vbook-extensions/gemini-end/gemini-translate/plugin/plugin.zip",
+      "icon": "https://raw.githubusercontent.com/tuthanika/vbook-extensions/gemini-end/gemini-translate/icon.png",
+      "description": "Dịch nội dung bằng Google Gemini API",
+      "type": "translate"
+    }
+  ]
+}
