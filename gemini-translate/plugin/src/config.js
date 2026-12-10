@@ -374,7 +374,7 @@ function execute() {
             }
             config[translationConfigKey(translationToneConfigKey(bookId))] = {
                 title: "Sắc thái văn phong / giọng kể (riêng truyện này)",
-                subtitle: "Độc lập với yêu cầu xưng hô. Chọn hài hước, u ám, căng thẳng...; Mặc định tuân thủ giọng điệu nguyên tác; các sắc thái khác nhấn thêm giọng đó nhưng không thêm chi tiết mới",
+                subtitle: "Độc lập với yêu cầu xưng hô. Chọn hài hước, u ám, căng thẳng...; Mặc định tuân thủ giọng điệu nguyên tác; các sắc thái khác nhấn thêm giọng đó nhưng không thêm chi tiết mới; Làm mượt cho phép viết lại câu chữ cho trôi chảy kiểu truyện mạng, vẫn giữ nguyên nội dung, danh xưng và độ thô/trang trọng",
                 default: "mac-dinh",
                 values: toneValues,
                 titles: toneTitles,
