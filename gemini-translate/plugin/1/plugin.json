@@ -1,0 +1,29 @@
+{
+  "metadata": {
+    "name": "Gemini End",
+    "author": "tuthanika",
+    "version": 1,
+    "source": "https://generativelanguage.googleapis.com",
+    "description": "Engine dịch AI đa nhà cung cấp (Gemini, OpenAI-compatible) với kiến trúc prompt tách lớp và bộ nhớ dịch thông minh.",
+    "locale": "vi",
+    "type": "translate"
+  },
+  "script": {
+    "config": "config.js",
+    "action": "action.js",
+    "language": "language.js",
+    "model": "model.js",
+    "style": "style.js",
+    "translate": "translate.js"
+  },
+  "config": {
+    "support_auto_detect": true,
+    "api_key": {
+      "title": "API Keys",
+      "subtitle": "Liên kết nhóm API key trong vBook (Gemini, OpenAI, OpenRouter...) hoặc nhập thủ công",
+      "mode": "list",
+      "default": "[]",
+      "provider": ["gemini", "openai", "openrouter", "deepseek", "groq"]
+    }
+  }
+}
