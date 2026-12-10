@@ -1284,7 +1284,10 @@ function maskApiKey(apiKey, keyIndex) {
     var key = String(apiKey || "").trim();
     var idx = (typeof keyIndex === "number" && keyIndex >= 0) ? ("Key #" + (keyIndex + 1)) : "Key";
     if (!key) return idx;
-    return idx;
+    // Hiện 4 ký tự cuối để nhận diện key trong log (số thứ tự #N chỉ là vị trí trong danh sách đang dùng, có thể lệch khi key được ưu tiên đưa lên đầu).
+    // Chỉ lộ 4 ký tự cuối; không đủ để dùng lại key.
+    var tail = key.length > 8 ? key.slice(-4) : "";
+    return tail ? idx + " (…" + tail + ")" : idx;
 }
 
 function extractApiProjectInfo(errorData, rawText) {
