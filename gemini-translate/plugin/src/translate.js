@@ -552,6 +552,11 @@ function addStoredMemoryLine(context, source, rawValue, text) {
         var resolvedOwner = translationFindMemoryCanonical(context, source);
         if (resolvedOwner && resolvedOwner !== source) return;
     }
+    // Gemini-End: mục nhân vật là cụm họ/tên + danh hiệu hoặc từ thân tộc (周老师 -> "thầy Chu") không được ép bằng bộ nhớ; do quy tắc xưng hô quyết định.
+    if (kind === "character" && translationIsTitleForm(source)) {
+        dbgLog("MEMORY TITLE FORM SKIPPED source=" + source);
+        return;
+    }
 
     if (kind === "character" && addressForms.length > 0) {
         var formList = [];
@@ -563,6 +568,8 @@ function addStoredMemoryLine(context, source, rawValue, text) {
     }
     var matched = translationTermInText(text, source);
     var validAliases = [];
+    var aliasLineItems = [];
+    var unresolvedAliases = [];
     // An alias is an alternate identity label only for characters. In particular,
     // a place/business alias must not make a long organization mapping match a short street name.
     if (kind === "character") {
@@ -570,29 +577,38 @@ function addStoredMemoryLine(context, source, rawValue, text) {
             var alias = oneLine(aliases[aliasIndex]);
             if (!alias || alias === source) continue;
             validAliases.push(alias);
-            if (translationTermInText(text, alias)) matched = true;
+            if (!translationTermInText(text, alias)) continue;
+            matched = true;
+            // Gemini-End: cách gọi họ/tên + danh hiệu hoặc từ thân tộc (周老师, 梁姨...) do quy tắc xưng hô quyết định, không ép bằng bộ nhớ.
+            if (translationIsTitleForm(alias)) continue;
+            var aliasTarget = oneLine(aliasTargets[alias] || "");
+            // Legacy data may contain a standalone row for this alias; its target is the alias-specific translation.
+            if (!aliasTarget) {
+                var legacyAlias = translationReadStoredMemory(context, alias);
+                aliasTarget = oneLine(legacyAlias.target || "");
+            }
+            // Gemini-End: không còn dùng target của tên chính thay cho bí danh; biệt danh 老X/小X/阿X mất tiền tố (老周 -> "Chu") bị loại.
+            if (aliasTarget && translationAliasTargetValid(alias, aliasTarget, context.to)) {
+                aliasLineItems.push({ source: alias, target: aliasTarget });
+            } else {
+                unresolvedAliases.push(alias);
+                if (aliasTarget) dbgLog("MEMORY ALIAS TARGET REJECTED source=" + alias + "; target omitted");
+            }
         }
     }
     if (!matched) return;
 
     if (note) details.unshift(oneLine(note));
+    if (unresolvedAliases.length > 0) {
+        details.push("bí danh " + unresolvedAliases.join(", ") + " chưa có bản dịch riêng: dịch theo quy tắc biệt danh, không thay bằng tên chính");
+    }
     var displaySource = source;
     if (validAliases.length > 0) displaySource += " (bí danh: " + validAliases.join(", ") + ")";
     addMemoryLine(context, displaySource, target, kind, details.join("; "));
     // A parenthetical alias is too weak for translation models: expose each exact
     // source form as its own mapping whenever that alias actually occurs in this chapter.
-    // This prevents the model from freely romanizing nicknames such as 茜茜 as XiXi/Qianqian.
-    for (var explicitAliasIndex = 0; explicitAliasIndex < validAliases.length; explicitAliasIndex++) {
-        var explicitAlias = validAliases[explicitAliasIndex];
-        if (!translationTermInText(text, explicitAlias)) continue;
-        var aliasTarget = oneLine(aliasTargets[explicitAlias] || "");
-        // Legacy data may contain a standalone row for this alias. Preserve its
-        // target as the alias-specific translation while consolidating identity.
-        if (!aliasTarget) {
-            var legacyAlias = translationReadStoredMemory(context, explicitAlias);
-            aliasTarget = oneLine(legacyAlias.target || "");
-        }
-        addMemoryLine(context, explicitAlias, aliasTarget || target, "character-alias", "bí danh của " + source + "; cùng một nhân vật, dùng cách dịch riêng của bí danh");
+    for (var itemIndex = 0; itemIndex < aliasLineItems.length; itemIndex++) {
+        addMemoryLine(context, aliasLineItems[itemIndex].source, aliasLineItems[itemIndex].target, "character-alias", "bí danh của " + source + "; cùng một nhân vật, dùng cách dịch riêng của bí danh");
     }
 }
 
@@ -773,7 +789,9 @@ function persistTranslationMemory(context, input, items) {
             // Existing alias targets are stable and are not silently overwritten.
             if (!merged.aliasTargets[source]) {
                 var legacyAliasTarget = translationReadStoredMemory(context, source);
-                merged.aliasTargets[source] = oneLine(legacyAliasTarget.target || target);
+                var candidateAliasTarget = oneLine(legacyAliasTarget.target || target);
+                if (translationAliasTargetValid(source, candidateAliasTarget, context.to)) merged.aliasTargets[source] = candidateAliasTarget;
+                else dbgLog("AUTO-LEARN ALIAS TARGET REJECTED source=" + source + "; target omitted");
             }
         }
         if (Array.isArray(item.aliases)) {
@@ -782,7 +800,9 @@ function persistTranslationMemory(context, input, items) {
                 if (!learnedAlias || learnedAlias === canonical) continue;
                 if (merged.aliases.indexOf(learnedAlias) < 0 && merged.aliases.length < 20) merged.aliases.push(learnedAlias);
                 if (item.aliasTargets && item.aliasTargets[learnedAlias] && !merged.aliasTargets[learnedAlias]) {
-                    merged.aliasTargets[learnedAlias] = oneLine(item.aliasTargets[learnedAlias]);
+                    var learnedAliasTarget = oneLine(item.aliasTargets[learnedAlias]);
+                    if (translationAliasTargetValid(learnedAlias, learnedAliasTarget, context.to)) merged.aliasTargets[learnedAlias] = learnedAliasTarget;
+                    else dbgLog("AUTO-LEARN ALIAS TARGET REJECTED source=" + learnedAlias + "; target omitted");
                 }
             }
         }
@@ -913,7 +933,7 @@ function extractTranslationMemory(endpoint, apiKeys, preferredApiKey, original, 
         "Chỉ trả về JSON dạng: " +
         '{"memory":[{"source":"tên chính đúng như nguyên văn","target":"tên/thuật ngữ tương ứng, không kèm cách xưng hô","kind":"character|place|organization|term","aliases":["bí danh/tên khác thực sự của cùng nhân vật"],"aliasTargets":{"bí danh":"bản dịch riêng của bí danh"},"gender":"male|female|unknown","role":"vai trò ngắn","relationships":[{"with":"tên nguyên văn của người kia","type":"quan hệ"}],"note":"ghi chú nhận diện ngắn, không ghi cách xưng hô"}]}. ' +
         "PHÂN BIỆT BẮT BUỘC: aliases chỉ chứa tên khác, biệt hiệu hoặc tên giả thực sự của cùng một nhân vật. Cách gọi theo quan hệ, vai vế hoặc chức danh không phải bí danh; nếu xác định được người được gọi, gắn thông tin vào đúng nhân vật thay vì tạo hồ sơ mới. Chỉ liên kết hai cách gọi khi có bằng chứng rõ; nếu chưa chắc, không gộp. " +
-        "Với character, aliasTargets lưu bản dịch riêng của từng bí danh; target chỉ lưu tên chính. Không đưa đại từ, danh xưng hoặc cách xưng hô vào target, aliases hay note. Không biến cách gọi xuất hiện trong một câu thành tên chuẩn toàn truyện. " +
+        "Với character, aliasTargets lưu bản dịch riêng của từng bí danh; target chỉ lưu tên chính. Không đưa đại từ, danh xưng hoặc cách xưng hô (kể cả dạng họ/tên + danh hiệu hoặc từ thân tộc như 周老师, 李总, 林姐, 梁姨) vào target, aliases, aliasTargets hay note. Ngoại lệ: biệt danh tiền tố 老X, 小X, 阿X và dạng láy là bí danh thật; ghi đầy đủ cả tiền tố vào aliases và aliasTargets bằng âm Hán Việt (老周 → Lão Chu, 小刘 → Tiểu Lưu, 阿强 → A Cường), không rút về tên chính và không dùng target của tên chính thay cho bí danh. Không biến cách gọi xuất hiện trong một câu thành tên chuẩn toàn truyện. " +
         "Với place, lưu cách dịch tên địa danh đã có căn cứ; không tự thêm hoặc bỏ thành tố địa lý theo một công thức chung. Chỉ tách một địa danh nằm trong tên tổ chức thành mục riêng khi nó cũng được nhắc đến độc lập trong nguyên văn; giữ tên tổ chức là một thực thể riêng. " +
         "Với character, điền gender khi có bằng chứng; role và relationships chỉ ghi khi nguyên văn chứng minh rõ, không suy đoán. Note chỉ là một cụm ngắn chứa thông tin quan trọng chưa có ở role/relationships/aliases; không lặp vai trò, quan hệ, không viết diễn giải dài; không có gì bổ sung thì để rỗng. Mỗi source phải là chuỗi con chính xác trong NGUYÊN VĂN. Không lấy từ thông thường; không chắc thì bỏ qua.";
     if (memoryPrompt) instruction += "\n\nBỘ NHỚ HIỆN TẠI (chỉ dùng để nhận diện, không ép cách xưng hô):\n" + memoryPrompt;

@@ -2,7 +2,7 @@
   "metadata": {
     "name": "Gemini-End",
     "author": "tuthanika",
-    "version": 1,
+    "version": 2,
     "source": "https://ai.google.dev",
     "description": "Dịch nội dung bằng Google Gemini API; prompt chia trục (thể loại, đại từ, danh hiệu, độ tự do câu chữ, giọng kể)",
     "locale": "global",

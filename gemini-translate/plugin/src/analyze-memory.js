@@ -79,7 +79,8 @@ function execute() {
                 block,
                 chapter.position,
                 translationIsChineseSource(block, languages.from),
-                translationIsChineseLanguage(languages.to)
+                translationIsChineseLanguage(languages.to),
+                languages.to
             );
             analyzedBlocks++;
         }
@@ -440,7 +441,7 @@ function analysisBuildFallbackNote(entity) {
     return note;
 }
 
-function analysisMergeEntities(bookId, memory, entities, text, position, chinese, chineseTarget) {
+function analysisMergeEntities(bookId, memory, entities, text, position, chinese, chineseTarget, targetLanguage) {
     if (!Array.isArray(entities) || entities.length === 0) return 0;
 
     // First pass: collect explicit character alias ownership before writing anything.
@@ -523,7 +524,8 @@ function analysisMergeEntities(bookId, memory, entities, text, position, chinese
                 for (var aliasTargetName in item.aliasTargets) {
                     if (!item.aliasTargets.hasOwnProperty(aliasTargetName)) continue;
                     var aliasTargetValue = analysisOneLine(item.aliasTargets[aliasTargetName]);
-                    if (aliasTargetName && aliasTargetValue && !mergedAliasTargets[aliasTargetName]) mergedAliasTargets[aliasTargetName] = aliasTargetValue;
+                    // Gemini-End: bỏ bản dịch biệt danh 老X/小X/阿X đã mất tiền tố (老周 -> Chu) để không ép model dịch sai.
+                    if (aliasTargetName && aliasTargetValue && !mergedAliasTargets[aliasTargetName] && translationAliasTargetValid(aliasTargetName, aliasTargetValue, targetLanguage)) mergedAliasTargets[aliasTargetName] = aliasTargetValue;
                 }
             }
             mergedAddressForms = analysisMergeAddressForms(mergedAddressForms, item.addressForms, canonicalName, text, chinese);
