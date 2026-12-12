@@ -233,7 +233,7 @@ function execute() {
         };
         config.title_prompts = {
             title: "Danh hiệu & chức danh",
-            subtitle: "Key là ID; value chỉ điều khiển cách dịch danh hiệu, biệt hiệu, chức danh, kính ngữ (lão sư, tổng, tước vị...)",
+            subtitle: "Key là ID; value chỉ điều khiển cách dịch danh hiệu, chức danh, kính ngữ và cách gọi người ngoài/người lớn tuổi (lão sư, tổng, thúc, di hoặc thầy, chú, dì...)",
             mode: "database"
         };
         config.freedom_prompts = {
@@ -285,6 +285,14 @@ function execute() {
 
     // LỌC NAME
     if (activeSection === "name_filter") {
+        config[translationConfigKey("memory_guard_mode")] = {
+            title: "Chế độ bảo vệ bộ nhớ dịch",
+            subtitle: "A: chỉ nhờ prompt học, code không chặn gì (mặc định, an toàn cho tên; log ghi dòng chế độ B sẽ bỏ qua). B: thêm lưới hẹp, không đưa vào prompt dịch những dòng có nguồn dạng họ/tên + danh hiệu hoặc từ thân tộc VÀ bản dịch bắt đầu bằng từ xưng hô tiếng Việt (chú, dì, thầy...). Dữ liệu không bị xóa. Áp dụng cho cả tự học và Lọc Name",
+            default: "prompt",
+            values: ["prompt", "prompt_guard"],
+            titles: ["A. Chỉ prompt (mặc định)", "B. Prompt + lưới an toàn"],
+            mode: "select"
+        };
         config[translationConfigKey("memory_analysis_chapters")] = {
             title: "Số chương phân tích",
             subtitle: "Action sẽ đọc từ chương đang đọc và các chương kế sau, tối đa theo số lượng này",
@@ -298,6 +306,10 @@ function execute() {
         try {
             var existingPrompt = localConfig.getItem(promptConfigKey);
             if (existingPrompt === null || existingPrompt === undefined || String(existingPrompt).trim() === "") {
+                localConfig.setItem(promptConfigKey, defaultAnalysisPrompt);
+            } else if (translationIsPreviousDefaultText(existingPrompt, PREVIOUS_ANALYSIS_PROMPT_HASHES) &&
+                translationHashText(existingPrompt) !== translationHashText(defaultAnalysisPrompt)) {
+                // Prompt phân tích đang là bản mặc định cũ (chưa bị sửa tay) nên được thay bằng bản mới.
                 localConfig.setItem(promptConfigKey, defaultAnalysisPrompt);
             }
         } catch (promptInitErr) {}
@@ -369,7 +381,7 @@ function execute() {
             // Gemini-End: 4 trục độc lập. "Theo thể loại" lấy giá trị mặc định do prompt thể loại đang chọn chỉ định (dòng @dai-tu=, @danh-hieu=, @tu-do=, @giong=).
             var axisTitles = {
                 pronoun: ["Đại từ xưng hô (riêng truyện này)", "Chỉ điều khiển đại từ và cách gọi quan hệ (bố/con, anh/em, ta/ngươi...); 'Theo thể loại' lấy theo thể loại đang dịch. Quản lý trong 'Thư viện prompt'"],
-                title: ["Danh hiệu & chức danh (riêng truyện này)", "Chỉ điều khiển cách dịch danh hiệu, biệt hiệu, chức danh (Tống lão sư, Lý tổng...); độc lập với đại từ xưng hô"],
+                title: ["Danh hiệu & cách gọi người ngoài (riêng truyện này)", "Kiểu Trung: Chu lão sư, Trần thúc, Lương di...; Kiểu Việt: thầy Chu, chú Trần, dì Lương...; độc lập với đại từ xưng hô. Quản lý trong 'Thư viện prompt'"],
                 freedom: ["Độ tự do câu chữ (riêng truyện này)", "Sát nguyên tác: chỉ chỉnh khi câu cứng; Cân bằng: tự nhiên như truyện mạng nhưng bám nhịp từng câu; Làm mượt: được viết lại câu cho trôi chảy. Luôn giữ nguyên nội dung"],
                 tone: ["Giọng kể (riêng truyện này)", "Chọn hài hước, u ám, căng thẳng...; Mặc định tuân thủ giọng điệu nguyên tác; các giọng khác nhấn thêm giọng đó nhưng không thêm chi tiết mới"]
             };

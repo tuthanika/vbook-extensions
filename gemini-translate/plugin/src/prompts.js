@@ -269,21 +269,21 @@ function translationDefaultPronounDefinitions() {
  },
  {
   "id": "hien-dai-trung-tinh",
-  "name": "Hiện đại trung tính (bố/con, anh/em, tôi/cậu)",
-  "description": "Mặc định trung tính; chỉ suồng sã khi nguyên tác có xung đột",
-  "value": "- Dùng cách gọi hiện đại, trung tính theo quan hệ (bố/con, anh/em, tôi/cậu...); tránh cổ trang cứng (ta, ngươi, huynh, đệ) và không tự chuyển sang lối cổ phong nếu không có căn cứ.\n- Chỉ chuyển sang suồng sã/gay gắt (bố/mày...) khi nguyên tác có xung đột hoặc thay đổi thái độ rõ ràng, và trở lại trung tính khi hết.\n- Từ thân tộc dùng với người ngoài hoặc người lớn tuổi (姨/阿姨, 叔/叔叔, 伯/伯伯, 婶, 爷爷, 奶奶...): dùng từ thân tộc tiếng Việt đặt trước tên (dì Lương, chú Trần, bác Vương, ông Lý), không đảo ra sau tên (không viết Lương dì)."
+  "name": "Hiện đại ổn định (bố/con, anh/em, tôi/cậu)",
+  "description": "Giữ ổn định cặp đại từ theo quan hệ; chỉ đổi khi nguyên tác có xung đột rõ",
+  "value": "- Dùng cách gọi hiện đại, trung tính theo quan hệ (bố/con, anh/em, tôi/cậu...); tránh cổ trang cứng (ta, ngươi, huynh, đệ) và không tự chuyển sang lối cổ phong nếu không có căn cứ.\n- Giữ ổn định cặp đại từ đã dùng cho từng quan hệ, không đổi theo cảm xúc nhất thời; chỉ chuyển sang suồng sã/gay gắt (bố/mày...) khi nguyên tác có xung đột hoặc thay đổi thái độ rõ ràng, và trở lại trung tính khi hết."
  },
  {
   "id": "hien-dai-linh-hoat",
-  "name": "Hiện đại linh hoạt theo thân/sơ",
-  "description": "Theo mức thân/sơ và tập quán văn học hiện đại Trung Quốc",
-  "value": "- Xưng hô hiện đại theo quan hệ, mức độ thân/sơ và tập quán văn học hiện đại Trung Quốc; tránh cổ trang cứng (ta, ngươi, huynh, đệ) và không tự chuyển sang lối cổ phong nếu không có căn cứ.\n- Mức độ thân/sơ và đại từ linh hoạt theo người nói, người nghe và sắc thái ngữ cảnh.\n- Từ thân tộc dùng với người ngoài hoặc người lớn tuổi (姨/阿姨, 叔/叔叔, 伯/伯伯, 婶, 爷爷, 奶奶...): dùng từ thân tộc tiếng Việt đặt trước tên (dì Lương, chú Trần, bác Vương, ông Lý), không đảo ra sau tên (không viết Lương dì)."
+  "name": "Hiện đại theo thân/sơ (tôi/anh sang mày/tao)",
+  "description": "Đổi đại từ theo mức thân/sơ và sắc thái từng cuộc thoại",
+  "value": "- Xưng hô hiện đại theo quan hệ và tập quán văn học hiện đại Trung Quốc; tránh cổ trang cứng (ta, ngươi, huynh, đệ) và không tự chuyển sang lối cổ phong nếu không có căn cứ.\n- Đại từ đổi theo mức thân/sơ và sắc thái của từng cuộc thoại: thân thiết hoặc suồng sã dùng cặp thân mật (tớ/cậu, tao/mày...), xa cách hoặc trang trọng dùng tôi/anh/chị, và trở lại khi quan hệ hoặc không khí trở lại; nhất quán trong cùng một cuộc thoại."
  },
  {
   "id": "hien-dai-tu-nhien",
   "name": "Hiện đại tự nhiên",
   "description": "tôi/anh/chị/em/cậu/tớ",
-  "value": "- Xưng hô hiện đại tự nhiên theo tuổi và quan hệ (tôi, anh, chị, em, cậu, tớ, ông, bà,...), không dùng xưng hô cổ trang.\n- Lời kể ngôi thứ ba tự nhiên theo tuổi, giới tính và ngữ cảnh (anh ấy, cô ấy, ông ấy, bà ấy... hoặc 'hắn' khi sắc thái xa cách/phản diện phù hợp); suy nghĩ gián tiếp lẫn độc thoại trực tiếp giữ 'mình' hoặc 'tôi'.\n- Từ thân tộc dùng với người ngoài hoặc người lớn tuổi (姨/阿姨, 叔/叔叔, 伯/伯伯, 婶, 爷爷, 奶奶...): dùng từ thân tộc tiếng Việt đặt trước tên (dì Lương, chú Trần, bác Vương, ông Lý), không đảo ra sau tên (không viết Lương dì)."
+  "value": "- Xưng hô hiện đại tự nhiên theo tuổi và quan hệ (tôi, anh, chị, em, cậu, tớ, ông, bà,...), không dùng xưng hô cổ trang.\n- Lời kể ngôi thứ ba tự nhiên theo tuổi, giới tính và ngữ cảnh (anh ấy, cô ấy, ông ấy, bà ấy... hoặc 'hắn' khi sắc thái xa cách/phản diện phù hợp); suy nghĩ gián tiếp lẫn độc thoại trực tiếp giữ 'mình' hoặc 'tôi'."
  },
  {
   "id": "quy-toc-ky-si",
@@ -316,15 +316,15 @@ function translationDefaultTitleDefinitions() {
     return [
  {
   "id": "han-viet-co-dinh",
-  "name": "Hán Việt cố định sau họ/tên (Tống lão sư)",
-  "description": "Luôn giữ lão sư/lão bản/tổng/tỷ, không đổi thành thầy/cô",
-  "value": "- Danh hiệu, chức danh đứng sau họ/tên trong nguyên văn (周老师, 陈老板, 李总, 林姐, 大佬, 同志...): luôn giữ dạng Hán Việt, không phụ thuộc mức độ thân/sơ, không dịch thành thầy/cô/ông chủ/anh/chị (Chu lão sư, Trần lão bản, Lý tổng, Lâm tỷ, đại lão, đồng chí).\n- Không thuộc nhóm này: biệt danh tiền tố 老X/小X/阿X (giữ thứ tự Lão Chu, Tiểu Lưu, A Cường theo quy tắc biệt danh) và từ thân tộc dùng với người ngoài (姨, 叔, 伯, 婶, 爷爷, 奶奶...; theo phần ĐẠI TỪ XƯNG HÔ).\n- Một nhân vật đã có danh hiệu thì dùng đúng danh hiệu đó nhất quán trong cả lời kể lẫn lời thoại."
+  "name": "Kiểu Trung (Hán Việt toàn phần)",
+  "description": "Chu lão sư, Lý tổng, Trần thúc, Lương di, Tô lão: giữ Hán Việt, đặt sau họ/tên",
+  "value": "- Cách gọi người ngoài và danh hiệu kiểu Trung Quốc: giữ Hán Việt toàn phần, đặt sau họ/tên, không phụ thuộc mức độ thân/sơ, không Việt hóa thành thầy/cô/ông/bà/chú/bác/dì/anh/chị/ông chủ.\n- Ví dụ: 周老师 → Chu lão sư; 周师傅 → Chu sư phụ; 陈老板 → Trần lão bản; 李总 → Lý tổng; 林姐 → Lâm tỷ; 王哥 → Vương ca; 陈叔 → Trần thúc; 王伯 → Vương bá; 张婶 → Trương thẩm; 梁姨 → Lương di; 梁阿姨 → Lương a di; 苏老 → Tô lão; 大佬 → đại lão; 同志 → đồng chí.\n- Dạng không kèm tên (叔叔, 阿姨, 老师...) cũng giữ Hán Việt tương ứng (thúc thúc, a di, lão sư).\n- Biệt danh tiền tố 老X/小X/阿X giữ thứ tự Lão Chu, Tiểu Lưu, A Cường theo quy tắc biệt danh.\n- Một nhân vật đã có cách gọi thì dùng đúng cách gọi đó nhất quán trong cả lời kể lẫn lời thoại."
  },
  {
-  "id": "han-viet-theo-than-thiet",
-  "name": "Hán Việt theo mức thân thiết",
-  "description": "Có thể dùng lão sư/lão bản/ca/tỷ khi quan hệ thân thiết",
-  "value": "- Với quan hệ thân thiết, đồng nghiệp hoặc người quen biết có thể dùng cách gọi phù hợp sắc thái nguyên tác (lão sư, lão bản, đại lão, đồng chí, ca, tỷ...), đặt họ/tên trước chức danh (Tống lão bản, Trần lão sư, Lý tổng, Lâm tỷ) khi hợp ngữ cảnh.\n- Không thuộc nhóm này: biệt danh tiền tố 老X/小X/阿X (Lão Chu, Tiểu Lưu, A Cường) và từ thân tộc dùng với người ngoài (姨, 叔, 伯, 婶, 爷爷, 奶奶...; theo phần ĐẠI TỪ XƯNG HÔ).\n- Danh xưng và chức danh dùng nhất quán trong cả lời kể lẫn lời thoại ở các quan hệ có danh xưng trong nguyên văn."
+  "id": "thuan-viet",
+  "name": "Kiểu Việt (thầy/cô, chú, dì, ông, bà)",
+  "description": "Thầy Chu, chú Trần, dì Lương: từ xưng hô tiếng Việt đặt trước tên",
+  "value": "- Cách gọi người ngoài và danh hiệu kiểu Việt Nam: dùng từ xưng hô tiếng Việt đặt trước tên (thầy/cô, giám đốc, ông chủ, anh, chị, chú, bác, thím, dì, ông, bà + tên).\n- Ví dụ: 周老师 → thầy/cô Chu; 陈老板 → ông chủ Trần; 李总 → giám đốc Lý; 林姐 → chị Lâm; 王哥 → anh Vương; 陈叔 → chú Trần; 王伯 → bác Vương; 张婶 → thím Trương; 梁姨 → dì Lương.\n- Chọn thầy hay cô, anh hay chị... theo giới tính đã biết từ nguyên tác hoặc bộ nhớ; chưa rõ thì giữ dạng Hán Việt (Chu lão sư), không đoán.\n- Dạng không kèm tên (叔叔, 阿姨, 老师...) dùng chú, dì, thầy/cô tương ứng. Biệt danh tiền tố 老X/小X/阿X giữ Lão/Tiểu/A theo quy tắc biệt danh.\n- Một nhân vật đã có cách gọi thì dùng đúng cách gọi đó nhất quán trong cả lời kể lẫn lời thoại."
  },
  {
   "id": "co-phong",
@@ -361,12 +361,6 @@ function translationDefaultTitleDefinitions() {
   "name": "Hàn Quốc",
   "description": "oppa/unnie/hyung/noona, tiền bối, chức danh + họ/tên",
   "value": "- Giữ cách gọi theo tuổi tác và cấp bậc (oppa, unnie, hyung, noona, tiền bối, hậu bối, giáo sư, giám đốc, trưởng phòng + họ/tên); không dùng lão sư, ca/tỷ, đại lão, tại hạ."
- },
- {
-  "id": "thuan-viet",
-  "name": "Dịch thuần Việt (thầy/cô, ông chủ)",
-  "description": "Danh hiệu dịch sang tiếng Việt quen thuộc",
-  "value": "- Danh hiệu, chức danh dịch sang tiếng Việt quen thuộc theo quan hệ (老师 → thầy/cô + tên, 老板 → ông chủ/sếp, 总 → giám đốc/tổng giám đốc), đặt danh từ chung trước tên; nhất quán trong cả lời kể lẫn lời thoại."
  }
 ];
 }
@@ -672,6 +666,7 @@ function translationInitLibrary(kind) {
 
 function initializePromptLibraries() {
     for (var i = 0; i < TRANSLATION_LIBRARY_KINDS.length; i++) translationInitLibrary(TRANSLATION_LIBRARY_KINDS[i]);
+    translationMigratePromptLibraries();
 }
 
 // Danh sách lựa chọn cho ô chọn theo truyện: mặc định theo thứ tự trong code, sau đó là mục người dùng tự thêm.
@@ -876,22 +871,85 @@ function translationAliasTargetValid(source, target, targetLanguage) {
     return value.split(/\s+/)[0].toLowerCase() === prefix;
 }
 
-// Cách gọi dạng họ/tên + danh hiệu hoặc từ thân tộc (周老师, 李总, 林姐, 梁姨...) do quy tắc xưng hô khi dịch quyết định;
-// không đưa vào bộ nhớ dưới dạng bản dịch cố định vì bộ nhớ có ưu tiên cao hơn xưng hô.
-var TRANSLATION_TITLE_SUFFIXES = ["老师", "老板", "师傅", "大哥", "大姐", "阿姨", "叔叔", "伯伯", "总", "哥", "姐", "姨", "叔", "伯", "婶"];
-function translationIsTitleForm(source) {
-    var text = String(source || "");
-    for (var i = 0; i < TRANSLATION_TITLE_SUFFIXES.length; i++) {
-        var suffix = TRANSLATION_TITLE_SUFFIXES[i];
-        if (text.length > suffix.length && text.substring(text.length - suffix.length) === suffix) return true;
-    }
-    return false;
+// ===== Cập nhật prompt mặc định mà không ghi đè bản người dùng đã sửa =====
+// Khởi tạo thư viện chỉ thêm mục còn thiếu nên khi ext đổi nội dung mặc định, mục đã lưu vẫn là bản cũ. Hàm này so băm (hash) nội dung đã lưu
+// với băm các bản mặc định cũ: trùng nghĩa là người dùng chưa sửa nên được thay bằng bản mới; khác nghĩa là đã sửa tay nên giữ nguyên.
+var PROMPT_LIBRARY_VERSION = 3;
+var PROMPT_LIBRARY_PREVIOUS_HASHES = {
+ "pronoun": {
+  "hien-dai-trung-tinh": [
+   1910089266,
+   3429369309
+  ],
+  "hien-dai-linh-hoat": [
+   2444121766,
+   4135467601
+  ],
+  "hien-dai-tu-nhien": [
+   3105828987
+  ]
+ },
+ "title": {
+  "han-viet-co-dinh": [
+   2455305847,
+   3377070319
+  ],
+  "thuan-viet": [
+   2095546395
+  ]
+ },
+ "freedom": {
+  "lam-muot": [
+   4189317315
+  ]
+ }
+};
+var PREVIOUS_ANALYSIS_PROMPT_HASHES = [
+ 474191609,
+ 1040283755
+];
+
+function translationHashText(text) {
+    var value = String(text === null || text === undefined ? "" : text).replace(/\r\n/g, "\n").replace(/^\s+|\s+$/g, "");
+    var hash = 5381;
+    for (var i = 0; i < value.length; i++) hash = (hash * 33 + value.charCodeAt(i)) % 4294967296;
+    return hash;
+}
+
+function translationIsPreviousDefaultText(text, hashes) {
+    if (!hashes || hashes.length === 0) return false;
+    return hashes.indexOf(translationHashText(text)) >= 0;
+}
+
+function translationMigratePromptLibraries() {
+    try {
+        var markKey = translationConfigKey("prompt_library_migrated_version");
+        if (String(localStorage.getItem(markKey) || "") === String(PROMPT_LIBRARY_VERSION)) return;
+        for (var k = 0; k < TRANSLATION_LIBRARY_KINDS.length; k++) {
+            var kind = TRANSLATION_LIBRARY_KINDS[k];
+            var previous = PROMPT_LIBRARY_PREVIOUS_HASHES[kind];
+            if (!previous) continue;
+            var table = translationLibraryTable(kind);
+            var defs = translationLibraryDefinitions(kind);
+            var updates = [];
+            for (var d = 0; d < defs.length; d++) {
+                var hashes = previous[defs[d].id];
+                if (!hashes) continue;
+                var stored = translationLibraryStoredValue(kind, defs[d].id);
+                if (stored === null) continue;
+                if (translationHashText(stored) === translationHashText(defs[d].value)) continue;
+                if (translationIsPreviousDefaultText(stored, hashes)) updates.push({ key: defs[d].id, value: String(defs[d].value) });
+            }
+            if (updates.length > 0) localDatabase.upsertAll(PROMPT_LIBRARY_SCOPE, table, updates);
+        }
+        localStorage.setItem(markKey, String(PROMPT_LIBRARY_VERSION));
+    } catch (e) {}
 }
 
 function translationDefaultAnalysisPromptTemplate() {
     return "Bạn là biên tập viên phân tích truyện để xây dựng bộ nhớ dịch từ {source_language} sang {target_language}.\n" +
         "- Chỉ trích xuất dữ liệu có căn cứ trực tiếp trong nguyên văn hoặc bộ nhớ hiện có; không suy đoán và không tạo mục chỉ vì một cách gọi xuất hiện thoáng qua.\n" +
-        "- Phân biệt tên chính, bí danh thực sự và cách gọi theo quan hệ/vai vế. Chỉ liên kết hai tên khi có bằng chứng rõ chúng cùng chỉ một nhân vật. Cách gọi theo vai vế không phải bí danh; nếu xác định được người được gọi thì gắn thông tin vào đúng nhân vật, không tạo hồ sơ mới. Dạng họ/tên + danh hiệu hoặc từ thân tộc (周老师, 李总, 林姐, 梁姨...) là cách gọi theo vai vế: không ghi vào aliases hay aliasTargets.\n" +
+        "- Phân biệt tên chính, bí danh thực sự và cách gọi theo quan hệ/vai vế. Chỉ liên kết hai tên khi có bằng chứng rõ chúng cùng chỉ một nhân vật. Cách gọi theo vai vế không phải bí danh; nếu xác định được người được gọi thì gắn thông tin vào đúng nhân vật, không tạo hồ sơ mới. Dạng họ/tên + danh hiệu hoặc từ thân tộc (周老师, 李总, 林姐, 陈叔, 梁姨...) là cách gọi theo vai vế: không ghi vào bất kỳ mục nào (nhân vật, bí danh, aliasTargets, thuật ngữ, note); ví dụ sai: 陈叔 → chú Trần hoặc Trần thúc, đúng: bỏ qua; chúng do quy tắc xưng hô khi dịch quyết định.\n" +
         "- aliases chỉ chứa tên khác hoặc biệt hiệu thực sự của cùng nhân vật. aliasTargets lưu bản dịch riêng của từng bí danh; không lấy target tên chính thay thế khi bí danh có cách dịch riêng.\n" +
         "- Trả về duy nhất một JSON hợp lệ, không Markdown, theo cấu trúc: " +
         '{"entities":[{"source":"tên/thuật ngữ đúng như nguyên văn","target":"cách dịch ổn định sang ngôn ngữ đích",' +
