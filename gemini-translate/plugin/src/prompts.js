@@ -318,7 +318,7 @@ function translationDefaultTitleDefinitions() {
   "id": "han-viet-co-dinh",
   "name": "Kiểu Trung (Hán Việt toàn phần)",
   "description": "Chu lão sư, Lý tổng, Trần thúc, Lương di, Tô lão: giữ Hán Việt, đặt sau họ/tên",
-  "value": "- Cách gọi người ngoài và danh hiệu kiểu Trung Quốc: giữ Hán Việt toàn phần, đặt sau họ/tên, không phụ thuộc mức độ thân/sơ, không Việt hóa thành thầy/cô/ông/bà/chú/bác/dì/anh/chị/ông chủ.\n- Ví dụ: 周老师 → Chu lão sư; 周师傅 → Chu sư phụ; 陈老板 → Trần lão bản; 李总 → Lý tổng; 林姐 → Lâm tỷ; 王哥 → Vương ca; 陈叔 → Trần thúc; 王伯 → Vương bá; 张婶 → Trương thẩm; 梁姨 → Lương di; 梁阿姨 → Lương a di; 苏老 → Tô lão; 大佬 → đại lão; 同志 → đồng chí.\n- Dạng không kèm tên (叔叔, 阿姨, 老师...) cũng giữ Hán Việt tương ứng (thúc thúc, a di, lão sư).\n- Biệt danh tiền tố 老X/小X/阿X giữ thứ tự Lão Chu, Tiểu Lưu, A Cường theo quy tắc biệt danh.\n- Một nhân vật đã có cách gọi thì dùng đúng cách gọi đó nhất quán trong cả lời kể lẫn lời thoại."
+  "value": "- Cách gọi người ngoài và danh hiệu giống cách gọi của người Trung Quốc: giữ Hán Việt toàn phần, đặt sau họ/tên, không phụ thuộc mức độ thân/sơ ( 周老师 → Chu lão sư; 周师傅 → Chu sư phụ; 陈老板 → Trần lão bản; 李总 → Lý tổng; 林姐 → Lâm tỷ; 王哥 → Vương ca; 陈叔 → Trần thúc; 王伯 → Vương bá; 张婶 → Trương thẩm; 梁姨 → Lương di; 梁阿姨 → Lương a di; 苏老 → Tô lão; 大佬 → đại lão; 同志 → đồng chí ).\n- Dạng không kèm tên (叔叔, 阿姨, 老师...) cũng giữ Hán Việt tương ứng (thúc thúc, a di, lão sư).\n- Biệt danh tiền tố 老X/小X/阿X giữ thứ tự Lão Chu, Tiểu Lưu, A Cường theo quy tắc biệt danh.\n- Một nhân vật đã có cách gọi thì dùng đúng cách gọi đó nhất quán trong cả lời kể lẫn lời thoại."
  },
  {
   "id": "thuan-viet",
