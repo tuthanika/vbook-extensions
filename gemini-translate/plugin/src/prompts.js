@@ -205,8 +205,8 @@ function translationDefaultBlockDefinitions() {
  {
   "id": "dia-danh-hien-dai",
   "name": "Địa danh hiện đại",
-  "description": "Đường phố, công trình, thương hiệu",
-  "value": "- Địa danh, đường phố và công trình: xác định ngữ cảnh trong đoạn trước khi dịch; nếu là tên riêng/thương hiệu cố định thì giữ nguyên cách gọi riêng nhất quán, nếu chỉ vị trí đường phố thì đặt danh từ chung tiếng Việt (đường, phố, đại lộ...) trước tên riêng theo đúng bối cảnh cảnh hiện đại hay cổ phong/linh dị. Không dịch cưỡng ép theo công thức làm sai tên riêng hoặc ngữ cảnh nguyên tác, và giữ nguyên tên địa danh nổi tiếng quen thuộc. Cách gọi đã chọn cho một địa danh phải dùng nhất quán ở mọi nơi, kể cả lời thoại."
+  "description": "Đường phố, công trình, thương hiệu: một công thức duy nhất",
+  "value": "- Tên đường phố, công trình và địa danh: dùng MỘT công thức nhất quán cho cùng loại, không đổi theo từng đoạn. Tên đường có hậu tố 路/街/大道/大街/巷/桥/广场... luôn dịch thành danh từ chung tiếng Việt đặt trước tên Hán Việt, bỏ hậu tố tiếng Trung (江汉路 → đường Giang Hán; 文化路 → đường Văn Hóa; 长安街 → phố Trường An; 解放大道 → đại lộ Giải Phóng; 人民广场 → quảng trường Nhân Dân); áp dụng cả với đường nổi tiếng, không giữ riêng dạng \"Giang Hán Lộ\".\n- Chỉ giữ nguyên cách gọi riêng khi là thương hiệu, tòa nhà hoặc khu thương mại có tên cố định (không phải tên đường), và chỉ giữ tên tiếng Việt quen thuộc của thành phố, quốc gia, danh thắng nổi tiếng (Bắc Kinh, Thượng Hải, Vạn Lý Trường Thành). Cách gọi đã chọn cho một địa danh phải dùng nhất quán ở mọi nơi, kể cả lời thoại."
  },
  {
   "id": "dia-danh-co-phong",
@@ -455,7 +455,7 @@ function translationDefaultStyleDefinitions() {
   "id": "tu-nhien",
   "name": "Tự nhiên",
   "description": "Dùng cho mọi ngôn ngữ nguồn và đích; mặc định khi chưa chọn thể loại cụ thể",
-  "rule": "@dai-tu=none\n@danh-hieu=none\n@tu-do=can-bang\n@giong=mac-dinh\nPHONG CÁCH TỰ NHIÊN (MỌI NGÔN NGỮ):\n- Viết bằng {target_language} chuẩn, tự nhiên như sách xuất bản trong ngôn ngữ đó; ưu tiên câu rõ nghĩa, đúng ngữ pháp và nhịp đọc trôi chảy.\n- Giữ bối cảnh văn hóa của nguyên tác: không bản địa hóa tên người, địa danh, món ăn, tiền tệ hay phong tục sang văn hóa của ngôn ngữ đích.\n- Tên riêng giữ nguyên hoặc phiên âm theo quy ước phổ biến của ngôn ngữ đích; một tên đã chọn cách viết phải nhất quán.\n- Thành ngữ, chơi chữ và tiếng lóng dịch theo ý tương đương; không dịch từng chữ khi làm câu tối nghĩa và không thêm giải thích.\n- Giữ đúng bối cảnh văn hóa của nguyên tác; với địa danh, đường phố và công trình, dùng danh từ chung tiếng Việt đặt trước tên riêng (đường XX, tòa nhà YY, thành phố ZZ), còn các địa danh nổi tiếng phổ biến thì giữ nguyên cách gọi quen thuộc."
+  "rule": "@dai-tu=none\n@danh-hieu=none\n@tu-do=can-bang\n@giong=mac-dinh\nPHONG CÁCH TỰ NHIÊN (MỌI NGÔN NGỮ):\n- Viết bằng {target_language} chuẩn, tự nhiên như sách xuất bản trong ngôn ngữ đó; ưu tiên câu rõ nghĩa, đúng ngữ pháp và nhịp đọc trôi chảy.\n- Giữ bối cảnh văn hóa của nguyên tác: không bản địa hóa tên người, địa danh, món ăn, tiền tệ hay phong tục sang văn hóa của ngôn ngữ đích.\n- Tên riêng giữ nguyên hoặc phiên âm theo quy ước phổ biến của ngôn ngữ đích; một tên đã chọn cách viết phải nhất quán.\n- Thành ngữ, chơi chữ và tiếng lóng dịch theo ý tương đương; không dịch từng chữ khi làm câu tối nghĩa và không thêm giải thích.\n- Giữ đúng bối cảnh văn hóa của nguyên tác; địa danh, đường phố và công trình dùng danh từ chung tiếng Việt đặt trước tên riêng (đường XX, tòa nhà YY, thành phố ZZ) theo một công thức duy nhất, không đổi theo từng đoạn; chỉ giữ cách gọi quen thuộc của địa danh nổi tiếng đã có tên tiếng Việt phổ biến."
  },
  {
   "id": "bien-tap",
@@ -874,8 +874,18 @@ function translationAliasTargetValid(source, target, targetLanguage) {
 // ===== Cập nhật prompt mặc định mà không ghi đè bản người dùng đã sửa =====
 // Khởi tạo thư viện chỉ thêm mục còn thiếu nên khi ext đổi nội dung mặc định, mục đã lưu vẫn là bản cũ. Hàm này so băm (hash) nội dung đã lưu
 // với băm các bản mặc định cũ: trùng nghĩa là người dùng chưa sửa nên được thay bằng bản mới; khác nghĩa là đã sửa tay nên giữ nguyên.
-var PROMPT_LIBRARY_VERSION = 3;
+var PROMPT_LIBRARY_VERSION = 4;
 var PROMPT_LIBRARY_PREVIOUS_HASHES = {
+ "genre": {
+  "tu-nhien": [
+   1486588162
+  ]
+ },
+ "block": {
+  "dia-danh-hien-dai": [
+   3247449752
+  ]
+ },
  "pronoun": {
   "hien-dai-trung-tinh": [
    1910089266,
@@ -906,7 +916,8 @@ var PROMPT_LIBRARY_PREVIOUS_HASHES = {
 };
 var PREVIOUS_ANALYSIS_PROMPT_HASHES = [
  474191609,
- 1040283755
+ 1040283755,
+ 2331361725
 ];
 
 function translationHashText(text) {
@@ -959,7 +970,7 @@ function translationDefaultAnalysisPromptTemplate() {
         '"note":"ghi chú nhận diện ngắn; không ghi cách xưng hô"}]}.\n' +
         "- source và aliases phải xuất hiện nguyên văn trong đoạn hoặc đã có trong bộ nhớ. target, role, type và note viết bằng {target_language}.\n" +
         "- Khi dịch từ tiếng Trung sang tiếng Việt, tên riêng thuần Trung Quốc dùng âm Hán Việt chuẩn; tên người nước ngoài được phiên âm bằng chữ Hán thì giữ dạng Latin phổ biến nếu xác định được danh tính. Với cặp ngôn ngữ khác, xử lý theo quy ước của ngôn ngữ đích, không áp dụng máy móc Hán Việt. Bỏ qua lời tác giả ngoài mạch truyện; giữ điển cố và tên ví von có ý nghĩa trong nội dung.\n" +
-        "- Phân loại theo chức năng trong ngữ cảnh: place là địa điểm/địa danh; organization là tổ chức hoặc cơ sở; term là khái niệm chuyên biệt. Không phân loại chỉ theo hình dạng chữ. Tên đường/phố chỉ tạo mục riêng khi tên đường đứng riêng trong đoạn, ngoài tên công trình; target viết theo bối cảnh của đoạn. Công trình có tên riêng trùng chữ với đường vẫn là mục riêng; không gộp công trình và đường thành một mục. Biệt danh thân mật của người Trung (láy như 茜茜, hoặc 小X, 老X, 阿X) ghi vào aliasTargets bằng âm Hán Việt từng chữ (茜茜 → Thiến Thiến, 小刘 → Tiểu Lưu, 老刘 → Lão Lưu, 阿强 → A Cường), không dịch nghĩa và không đổi sang âm khác. Phải giữ đủ tiền tố (老周 → Lão Chu, không phải Chu) và không dùng target của tên chính thay cho bí danh. Chỉ tách một thành phần thành mục riêng khi nó được nhắc đến hoặc nhận diện độc lập. Với địa danh, giữ cách dịch tên riêng đã có căn cứ; không tự thêm hoặc bỏ hậu tố địa lý theo công thức chung.\n" +
+        "- Phân loại theo chức năng trong ngữ cảnh: place là địa điểm/địa danh; organization là tổ chức hoặc cơ sở; term là khái niệm chuyên biệt. Không phân loại chỉ theo hình dạng chữ. Tên đường/phố chỉ tạo mục riêng khi tên đường đứng riêng trong đoạn, ngoài tên công trình; target tên đường theo một công thức duy nhất: danh từ chung tiếng Việt đặt trước tên Hán Việt, bỏ hậu tố 路/街 (江汉路 → đường Giang Hán, 文化路 → đường Văn Hóa), không giữ riêng dạng Giang Hán Lộ và không đổi theo từng đoạn. Công trình có tên riêng trùng chữ với đường vẫn là mục riêng; không gộp công trình và đường thành một mục. Biệt danh thân mật của người Trung (láy như 茜茜, hoặc 小X, 老X, 阿X) ghi vào aliasTargets bằng âm Hán Việt từng chữ (茜茜 → Thiến Thiến, 小刘 → Tiểu Lưu, 老刘 → Lão Lưu, 阿强 → A Cường), không dịch nghĩa và không đổi sang âm khác. Phải giữ đủ tiền tố (老周 → Lão Chu, không phải Chu) và không dùng target của tên chính thay cho bí danh. Chỉ tách một thành phần thành mục riêng khi nó được nhắc đến hoặc nhận diện độc lập. Với địa danh, giữ cách dịch tên riêng đã có căn cứ; không tự thêm hoặc bỏ hậu tố địa lý theo công thức chung.\n" +
         "- Note phải thật ngắn, chỉ ghi một thông tin quan trọng cần thiết cho nhận diện/dịch mà các trường khác chưa thể hiện. Không nhắc lại gender, role, relationships hoặc aliases; không viết câu giải thích dài. Không có thông tin bổ sung thì để note rỗng. Không lấy đại từ, từ thông thường hoặc dữ liệu mơ hồ; tối đa {max_entities} mục.";
 }
 
