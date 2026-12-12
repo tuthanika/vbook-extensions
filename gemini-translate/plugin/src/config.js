@@ -184,6 +184,14 @@ function execute() {
             mode: "input",
             format: "text"
         };
+        config[translationConfigKey("title_hints_mode")] = {
+            title: "Gợi ý cách gọi người ngoài theo đoạn",
+            subtitle: "Quét đoạn đang dịch, với các cụm họ + danh hiệu/thân tộc (张姨, 秦叔, 梁老师...) in sẵn bản dịch đúng theo kiểu Danh hiệu đang chọn (Kiểu Trung hoặc Kiểu Việt), ưu tiên hơn bộ nhớ cho đúng các cụm đó. Chỉ là gợi ý bổ sung, không chặn hay xóa gì; dùng khi model Việt hóa sai",
+            default: "on",
+            values: ["on", "off"],
+            titles: ["Bật (mặc định)", "Tắt"],
+            mode: "select"
+        };
         config.bypass_prompts = {
             title: "Thư viện prompt lách bộ lọc",
             subtitle: "Danh sách prompt lách bộ lọc; key là ID, value là nội dung prompt dạng văn bản thuần; có thể thêm mới, sửa hoặc xoá",

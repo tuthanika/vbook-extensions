@@ -3,6 +3,7 @@ load('prompts.js');
 load('safety.js');
 load('debug-log.js');
 load('memory-guard.js');
+load('title-hints.js');
 
 function translationReadModelCatalog() {
     var prevExecute = typeof execute === "function" ? execute : null;
@@ -67,6 +68,9 @@ function execute(text, from, to, source, model, style) {
     var resolvedAxes = translationResolveAxes(resolvedStyle, to);
     var addressPrompt = translationComposeAddressPrompt(resolvedAxes.axes.pronoun.text, resolvedAxes.axes.title.text);
     var addressPresetId = resolvedAxes.axes.pronoun.id + "+" + resolvedAxes.axes.title.id;
+    // Gemini-End: in sẵn bản dịch đúng của các cụm "họ + danh hiệu/thân tộc" trong đoạn theo kiểu Danh hiệu đang chọn (xem title-hints.js).
+    var titleHintLine = titleHintsBlock(text, resolvedAxes.axes.title.id, to);
+    if (titleHintLine) dbgLog("TITLE HINTS " + titleHintLine.slice(titleHintLine.indexOf(":") + 2));
     var tonePrompt = translationComposeStylePrompt(resolvedAxes.axes.freedom.text, resolvedAxes.axes.tone.text);
     var tonePresetId = resolvedAxes.axes.freedom.id + "+" + resolvedAxes.axes.tone.id;
     var toneStatus = tonePrompt.length > 0 ? "applied" : "empty";
@@ -78,6 +82,8 @@ function execute(text, from, to, source, model, style) {
     var endpoint = GEMINI_API_BASE + encodeURIComponent(model) + ":generateContent";
     var memoryContext = loadTranslationMemory(text, from, to, source);
     var learnMemory = memoryContext.enabled && readBoolean("auto_translation_memory", true);
+    var memoryForPrompt = memoryContext.prompt;
+    if (titleHintLine) memoryForPrompt = (memoryForPrompt ? memoryForPrompt + "\n" : "") + titleHintLine;
     var systemInstruction = buildInstruction(
         text,
         from,
@@ -85,7 +91,7 @@ function execute(text, from, to, source, model, style) {
         source,
         resolvedStyle,
         customInstruction,
-        memoryContext.prompt,
+        memoryForPrompt,
         addressPrompt,
         tonePrompt
     );

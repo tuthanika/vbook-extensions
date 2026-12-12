@@ -189,7 +189,7 @@ function translationDefaultSystemPrompt() {
  "{source_prompt}",
  "{tone_prompt}",
  "",
- "- Trước khi hoàn tất, tự kiểm tra im lặng: đủ nội dung chưa; tên, giới tính, quan hệ và xưng hô hai chiều có đúng không; câu chữ có đúng văn phong đã chọn không; có thêm hoặc bỏ thông tin không.",
+ "- Trước khi hoàn tất, tự kiểm tra im lặng: đủ nội dung chưa; tên, giới tính, quan hệ, xưng hô hai chiều và cách gọi người ngoài (danh hiệu, từ thân tộc) theo kiểu đã chọn có đúng không; câu chữ có đúng văn phong đã chọn không; có thêm hoặc bỏ thông tin không.",
  "- Chỉ trả về bản dịch, không giải thích, không thêm nhãn, dấu ngoặc kép hoặc hàng rào Markdown."
 ].join("\n");
 }
@@ -318,13 +318,13 @@ function translationDefaultTitleDefinitions() {
   "id": "han-viet-co-dinh",
   "name": "Kiểu Trung (Hán Việt toàn phần)",
   "description": "Chu lão sư, Lý tổng, Trần thúc, Lương di, Tô lão: giữ Hán Việt, đặt sau họ/tên",
-  "value": "- Cách gọi người ngoài và danh hiệu kiểu Trung Quốc: giữ Hán Việt toàn phần, đặt sau họ/tên, không phụ thuộc mức độ thân/sơ, không Việt hóa thành thầy/cô/ông/bà/chú/bác/dì/anh/chị/ông chủ.\n- Ví dụ: 周老师 → Chu lão sư; 周师傅 → Chu sư phụ; 陈老板 → Trần lão bản; 李总 → Lý tổng; 林姐 → Lâm tỷ; 王哥 → Vương ca; 陈叔 → Trần thúc; 王伯 → Vương bá; 张婶 → Trương thẩm; 梁姨 → Lương di; 梁阿姨 → Lương a di; 苏老 → Tô lão; 大佬 → đại lão; 同志 → đồng chí.\n- Dạng không kèm tên (叔叔, 阿姨, 老师...) cũng giữ Hán Việt tương ứng (thúc thúc, a di, lão sư).\n- Biệt danh tiền tố 老X/小X/阿X giữ thứ tự Lão Chu, Tiểu Lưu, A Cường theo quy tắc biệt danh.\n- Một nhân vật đã có cách gọi thì dùng đúng cách gọi đó nhất quán trong cả lời kể lẫn lời thoại."
+  "value": "- Cách gọi người ngoài và danh hiệu kiểu Trung Quốc: giữ Hán Việt toàn phần, đặt sau họ/tên, không phụ thuộc mức độ thân/sơ, không Việt hóa thành thầy/cô/ông/bà/chú/bác/dì/anh/chị/ông chủ.\n- Ví dụ: 周老师 → Chu lão sư; 周师傅 → Chu sư phụ; 陈老板 → Trần lão bản; 李总 → Lý tổng; 林姐 → Lâm tỷ; 王哥 → Vương ca; 陈叔 → Trần thúc; 王伯 → Vương bá; 张婶 → Trương thẩm; 梁姨 → Lương di; 梁阿姨 → Lương a di; 苏老 → Tô lão; 大佬 → đại lão; 同志 → đồng chí.\n- Dạng không kèm tên (叔叔, 阿姨, 老师...) cũng giữ Hán Việt tương ứng (thúc thúc, a di, lão sư).\n- Sai (Việt hóa): cô Trương, thầy Chu, chú Tần, dì Lương, bác Vương, ông chủ Trần. Đúng: Trương lão sư, Chu lão sư, Tần thúc, Lương di, Vương bá, Trần lão bản.\n- Biệt danh tiền tố 老X/小X/阿X giữ thứ tự Lão Chu, Tiểu Lưu, A Cường theo quy tắc biệt danh.\n- Một nhân vật đã có cách gọi thì dùng đúng cách gọi đó nhất quán trong cả lời kể lẫn lời thoại."
  },
  {
   "id": "thuan-viet",
   "name": "Kiểu Việt (thầy/cô, chú, dì, ông, bà)",
   "description": "Thầy Chu, chú Trần, dì Lương: từ xưng hô tiếng Việt đặt trước tên",
-  "value": "- Cách gọi người ngoài và danh hiệu kiểu Việt Nam: dùng từ xưng hô tiếng Việt đặt trước tên (thầy/cô, giám đốc, ông chủ, anh, chị, chú, bác, thím, dì, ông, bà + tên).\n- Ví dụ: 周老师 → thầy/cô Chu; 陈老板 → ông chủ Trần; 李总 → giám đốc Lý; 林姐 → chị Lâm; 王哥 → anh Vương; 陈叔 → chú Trần; 王伯 → bác Vương; 张婶 → thím Trương; 梁姨 → dì Lương.\n- Chọn thầy hay cô, anh hay chị... theo giới tính đã biết từ nguyên tác hoặc bộ nhớ; chưa rõ thì giữ dạng Hán Việt (Chu lão sư), không đoán.\n- Dạng không kèm tên (叔叔, 阿姨, 老师...) dùng chú, dì, thầy/cô tương ứng. Biệt danh tiền tố 老X/小X/阿X giữ Lão/Tiểu/A theo quy tắc biệt danh.\n- Một nhân vật đã có cách gọi thì dùng đúng cách gọi đó nhất quán trong cả lời kể lẫn lời thoại."
+  "value": "- Cách gọi người ngoài và danh hiệu kiểu Việt Nam: dùng từ xưng hô tiếng Việt đặt trước tên (thầy/cô, giám đốc, ông chủ, anh, chị, chú, bác, thím, dì, ông, bà + tên).\n- Ví dụ: 周老师 → thầy/cô Chu; 陈老板 → ông chủ Trần; 李总 → giám đốc Lý; 林姐 → chị Lâm; 王哥 → anh Vương; 陈叔 → chú Trần; 王伯 → bác Vương; 张婶 → thím Trương; 梁姨 → dì Lương.\n- Chọn thầy hay cô, anh hay chị... theo giới tính đã biết từ nguyên tác hoặc bộ nhớ; chưa rõ thì giữ dạng Hán Việt (Chu lão sư), không đoán.\n- Dạng không kèm tên (叔叔, 阿姨, 老师...) dùng chú, dì, thầy/cô tương ứng. Biệt danh tiền tố 老X/小X/阿X giữ Lão/Tiểu/A theo quy tắc biệt danh.\n- Sai (giữ Hán Việt): Trương lão sư, Tần thúc, Lương di, Vương bá, Trần lão bản. Đúng: thầy/cô Trương, chú Tần, dì Lương, bác Vương, ông chủ Trần.\n- Một nhân vật đã có cách gọi thì dùng đúng cách gọi đó nhất quán trong cả lời kể lẫn lời thoại."
  },
  {
   "id": "co-phong",
@@ -874,7 +874,7 @@ function translationAliasTargetValid(source, target, targetLanguage) {
 // ===== Cập nhật prompt mặc định mà không ghi đè bản người dùng đã sửa =====
 // Khởi tạo thư viện chỉ thêm mục còn thiếu nên khi ext đổi nội dung mặc định, mục đã lưu vẫn là bản cũ. Hàm này so băm (hash) nội dung đã lưu
 // với băm các bản mặc định cũ: trùng nghĩa là người dùng chưa sửa nên được thay bằng bản mới; khác nghĩa là đã sửa tay nên giữ nguyên.
-var PROMPT_LIBRARY_VERSION = 4;
+var PROMPT_LIBRARY_VERSION = 5;
 var PROMPT_LIBRARY_PREVIOUS_HASHES = {
  "genre": {
   "tu-nhien": [
@@ -902,10 +902,12 @@ var PROMPT_LIBRARY_PREVIOUS_HASHES = {
  "title": {
   "han-viet-co-dinh": [
    2455305847,
+   627284668,
    3377070319
   ],
   "thuan-viet": [
-   2095546395
+   2095546395,
+   792158294
   ]
  },
  "freedom": {
@@ -917,7 +919,8 @@ var PROMPT_LIBRARY_PREVIOUS_HASHES = {
 var PREVIOUS_ANALYSIS_PROMPT_HASHES = [
  474191609,
  1040283755,
- 2331361725
+ 2331361725,
+ 2544868036
 ];
 
 function translationHashText(text) {
