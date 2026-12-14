@@ -23,6 +23,29 @@ var MAX_CHINESE_REPAIR_FRAGMENTS = 40;
 var CHINESE_FRAGMENT_CONTEXT_LENGTH = 160;
 var translationDebugRunId = "";
 
+function splitChapterIntoChunks(text, maxChars) {
+    var sourceText = String(text || "");
+    if (!sourceText || sourceText.length <= maxChars) return [sourceText];
+
+    var lines = sourceText.split("\n");
+    var chunks = [];
+    var current = "";
+
+    for (var i = 0; i < lines.length; i++) {
+        var line = lines[i];
+        if (current.length > 0 && (current.length + line.length + 1) > maxChars) {
+            chunks.push(current);
+            current = line;
+        } else {
+            current = current.length > 0 ? (current + "\n" + line) : line;
+        }
+    }
+    if (current.length > 0) {
+        chunks.push(current);
+    }
+    return chunks.length > 0 ? chunks : [sourceText];
+}
+
 function execute(text, from, to, source, model, style) {
     text = text || "";
     from = from || "auto";
@@ -60,6 +83,8 @@ function execute(text, from, to, source, model, style) {
     var resolvedStyle = translationResolveStyle(style, chineseSource);
     var temperature = resolveTranslationTemperature(resolvedStyle);
     var maxOutputTokens = Math.round(readNumber("max_output_tokens", 16384, 256, 65536));
+    var enableChapterSplit = readBoolean("enable_chapter_split", false);
+    var splitMaxChars = Math.round(readNumber("split_max_chars", 8000, 1000, 100000));
     var customInstruction = buildBookCustomInstruction();
     // Gemini-End: xưng hô (đại từ + danh hiệu) và văn phong (độ tự do câu chữ + giọng kể) được ghép từ các thư viện riêng;
     // mỗi trục lấy theo lựa chọn riêng của truyện, nếu để "Theo thể loại" thì lấy theo chỉ thị của thể loại đang dịch.
@@ -73,7 +98,8 @@ function execute(text, from, to, source, model, style) {
     dbgLog("AXES style=" + resolvedStyle + " " + translationDescribeAxes(resolvedAxes) +
         (resolvedAxes.genre.missingBlocks.length > 0 ? " missingBlocks=" + resolvedAxes.genre.missingBlocks.join(",") : ""));
     dbgLog("src=" + source + " from=" + from + " to=" + to + " style=" + resolvedStyle +
-        " temp=" + temperature + " model=" + model + " bypass=" + bypassPrompt.length + " textLen=" + text.length);
+        " temp=" + temperature + " model=" + model + " bypass=" + bypassPrompt.length + " textLen=" + text.length +
+        " split=" + enableChapterSplit + " splitMaxChars=" + splitMaxChars);
     var endpoint = GEMINI_API_BASE + encodeURIComponent(model) + ":generateContent";
     var memoryContext = loadTranslationMemory(text, from, to, source);
     var learnMemory = memoryContext.enabled && readBoolean("auto_translation_memory", true);
@@ -105,16 +131,30 @@ function execute(text, from, to, source, model, style) {
     // context; it must not replace place/organization text with opaque placeholders.
     var requestText = text;
     var requestInstruction = systemInstruction;
+    var shouldSplit = enableChapterSplit && source === "chapterContent" && String(requestText).length > splitMaxChars;
+    var chunks = shouldSplit ? splitChapterIntoChunks(requestText, splitMaxChars) : [requestText];
     dbgLog("PRIMARY REQUEST model=" + model + " temperature=" + temperature + " maxOutputTokens=" + maxOutputTokens +
-        " endpoint=" + endpoint);
-    var result = callGemini(endpoint, apiKeys, requestInstruction, requestText, temperature, maxOutputTokens, bypassPrompt);
-    if (result.error) {
-        dbgLog("ERROR PRIMARY REQUEST " + result.error);
-        return Response.error(result.error);
+        " chunks=" + chunks.length + " endpoint=" + endpoint);
+
+    var translatedParts = [];
+    var apiKey = "";
+    var lastKeyIndex = -1;
+    for (var chunkIndex = 0; chunkIndex < chunks.length; chunkIndex++) {
+        if (chunks.length > 1) {
+            dbgLog("CHUNK " + (chunkIndex + 1) + "/" + chunks.length + " chars=" + chunks[chunkIndex].length);
+        }
+        var chunkResult = callGemini(endpoint, apiKeys, requestInstruction, chunks[chunkIndex], temperature, maxOutputTokens, bypassPrompt);
+        if (chunkResult.error) {
+            var prefix = chunks.length > 1 ? ("[Đoạn " + (chunkIndex + 1) + "/" + chunks.length + "] ") : "";
+            dbgLog("ERROR PRIMARY REQUEST " + prefix + chunkResult.error);
+            return Response.error(prefix + chunkResult.error);
+        }
+        lastKeyIndex = chunkResult.keyIndex;
+        apiKey = apiKeys[chunkResult.keyIndex];
+        translatedParts.push(chunkResult.text);
     }
-    var apiKey = apiKeys[result.keyIndex];
-    var finalText = result.text;
-    dbgLog("PRIMARY RESPONSE keyIndex=" + result.keyIndex + " chars=" + finalText.length + " han=" + countChinese(finalText));
+    var finalText = translatedParts.join("\n");
+    dbgLog("PRIMARY RESPONSE keyIndex=" + lastKeyIndex + " chunks=" + chunks.length + " chars=" + finalText.length + " han=" + countChinese(finalText));
     dbgLog("TRANSLATION OUTPUT CHECK chars=" + finalText.length + " han=" + countChinese(finalText));
 
     if (shouldRepairChinese(finalText, requestText, from, to)) {
@@ -131,14 +171,20 @@ function execute(text, from, to, source, model, style) {
             "\n\nNHIỆM VỤ THỬ LẠI: Bản trước chưa được dịch đầy đủ. Hãy dịch toàn bộ văn bản người dùng gửi sang " +
             translationLanguageName(to) + ". Giữ nguyên mọi quy tắc, tên riêng, thuật ngữ và xưng hô đã nêu ở trên. " +
             "Không chép lại nguyên văn và không giữ câu nào bằng ngôn ngữ gốc.";
-        var retry = callGemini(endpoint, apiKeys, retryInstruction, requestText, temperature, maxOutputTokens, bypassPrompt);
-        if (retry.error) {
-            dbgLog("ERROR RETRY REQUEST " + retry.error);
-            return Response.error(retry.error);
+        var retryParts = [];
+        for (var retryChunkIndex = 0; retryChunkIndex < chunks.length; retryChunkIndex++) {
+            var retry = callGemini(endpoint, apiKeys, retryInstruction, chunks[retryChunkIndex], temperature, maxOutputTokens, bypassPrompt);
+            if (retry.error) {
+                var retryPrefix = chunks.length > 1 ? ("[Đoạn " + (retryChunkIndex + 1) + "/" + chunks.length + "] ") : "";
+                dbgLog("ERROR RETRY REQUEST " + retryPrefix + retry.error);
+                return Response.error(retryPrefix + retry.error);
+            }
+            lastKeyIndex = retry.keyIndex;
+            apiKey = apiKeys[retry.keyIndex];
+            retryParts.push(retry.text);
         }
-        apiKey = apiKeys[retry.keyIndex];
-        finalText = retry.text;
-        dbgLog("RETRY RESPONSE keyIndex=" + retry.keyIndex + " chars=" + finalText.length + " han=" + countChinese(finalText));
+        finalText = retryParts.join("\n");
+        dbgLog("RETRY RESPONSE keyIndex=" + lastKeyIndex + " chars=" + finalText.length + " han=" + countChinese(finalText));
         dbgLog("RETRY OUTPUT CHECK chars=" + finalText.length + " han=" + countChinese(finalText));
         if (shouldRepairChinese(finalText, requestText, from, to)) {
             finalText = repairRemainingChinese(
@@ -265,7 +311,7 @@ function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, max
             return {
                 text: "",
                 keyIndex: keyIndex,
-                error: "Bản dịch bị cắt vì vượt số token đầu ra tối đa. Hãy tăng giới hạn này hoặc giảm mức suy nghĩ trong cài đặt."
+                error: "Bản dịch bị cắt vì vượt số token đầu ra tối đa. Hãy tăng giới hạn này, bật chia nhỏ chương hoặc giảm mức suy nghĩ trong cài đặt."
             };
         }
 
@@ -1455,4 +1501,3 @@ function dbgLog(msg) {
         // Logging must never interrupt translation.
     }
 }
-

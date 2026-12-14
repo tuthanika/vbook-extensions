@@ -137,6 +137,26 @@ function execute() {
 
     // GEMINI
     if (activeSection === "gemini") {
+        var enableChapterSplit = false;
+        try {
+            enableChapterSplit = String(localConfig.getItem(translationConfigKey("enable_chapter_split")) || "false") === "true";
+        } catch (splitCfgErr) {}
+
+        config[translationConfigKey("enable_chapter_split")] = {
+            title: "Tự chia nhỏ chương khi dài",
+            subtitle: "Mặc định tắt (gửi nguyên chương theo logic cũ); bật để cắt chương dài theo ranh giới dòng tránh lỗi vượt token đầu ra",
+            default: "false",
+            mode: "toggle"
+        };
+        if (enableChapterSplit) {
+            config[translationConfigKey("split_max_chars")] = {
+                title: "↳ Số ký tự tối đa mỗi lượt gửi",
+                subtitle: "Mặc định 8000; chương dài hơn ngưỡng này sẽ được tách thành nhiều lượt gọi API rồi ghép lại",
+                default: "8000",
+                mode: "input",
+                format: "number"
+            };
+        }
         config[translationConfigKey("enable_safety_filter")] = {
             title: "Bật bộ lọc an toàn Gemini",
             subtitle: "Mặc định tắt; khi tắt sẽ gửi BLOCK_NONE cho harassment, hate speech, sexually explicit và dangerous content",
