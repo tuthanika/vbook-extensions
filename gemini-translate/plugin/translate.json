@@ -7,7 +7,7 @@
     {
       "name": "Gemini-End",
       "author": "tuthanika",
-      "version": 5,
+      "version": 6,
       "source": "https://ai.google.dev",
       "path": "https://raw.githubusercontent.com/tuthanika/vbook-extensions/gemini-end/gemini-translate/plugin/plugin.zip",
       "icon": "https://raw.githubusercontent.com/tuthanika/vbook-extensions/gemini-end/gemini-translate/icon.png",

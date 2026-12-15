@@ -271,13 +271,13 @@ function translationDefaultPronounDefinitions() {
   "id": "hien-dai-trung-tinh",
   "name": "Hiện đại ổn định (bố/con, anh/em, tôi/cậu)",
   "description": "Giữ nhất quán cặp đại từ theo quan hệ; chỉ đổi khi nguyên tác có xung đột rõ",
-  "value": "- Dùng cách gọi hiện đại, trung tính theo quan hệ (bố/con, anh/em, tôi/cậu...); tránh cổ trang cứng (ta, ngươi, huynh, đệ) và không tự chuyển sang lối cổ phong nếu không có căn cứ.\n- Giữ nhất quán cặp đại từ đã dùng cho từng quan hệ, không đổi theo cảm xúc nhất thời; chỉ chuyển sang suồng sã/gay gắt (bố/mày...) khi nguyên tác có xung đột hoặc thay đổi thái độ rõ ràng, và trở lại trung tính khi hết."
+  "value": "- Dùng cách gọi hiện đại, trung tính theo quan hệ (bố/con, anh/em, tôi/cậu...); tránh cổ trang cứng (ta, ngươi, huynh, đệ) và không tự chuyển sang lối cổ phong nếu không có căn cứ.\n- Giữ nhất quán cặp đại từ đã dùng cho từng quan hệ, không đổi theo cảm xúc nhất thời; chỉ chuyển sang suồng sã/gay gắt (bố/mày...) khi nguyên tác có xung đột hoặc thay đổi thái độ rõ ràng, và trở lại trung tính khi hết.\n- Lời kể ngôi thứ ba tự nhiên theo tuổi, giới tính và sắc thái nhân vật (anh ấy, cô ấy, ông ấy, bà ấy... hoặc 'hắn', 'gã' khi nhân vật phản diện/xa cách), giữ nhất quán cho từng nhân vật giữa các chương.\n- Suy nghĩ và độc thoại nội tâm giữ nhất quán đại từ tự xưng phù hợp với nhân vật (thường là 'mình' hoặc 'tôi'), không tự đổi tùy hứng giữa các đoạn."
  },
  {
   "id": "hien-dai-linh-hoat",
   "name": "Hiện đại theo thân/sơ (tôi/anh sang mày/tao)",
   "description": "Đổi đại từ theo mức thân/sơ và sắc thái từng cuộc thoại",
-  "value": "- Xưng hô hiện đại theo quan hệ và tập quán văn học hiện đại Trung Quốc; tránh cổ trang cứng (ta, ngươi, huynh, đệ) và không tự chuyển sang lối cổ phong nếu không có căn cứ.\n- Đại từ đổi theo mức thân/sơ và sắc thái của từng cuộc thoại: thân thiết hoặc suồng sã dùng cặp thân mật (tớ/cậu, tao/mày...), xa cách hoặc trang trọng dùng tôi/anh/chị, và trở lại khi quan hệ hoặc không khí trở lại; nhất quán trong cùng một cuộc thoại."
+  "value": "- Xưng hô hiện đại theo quan hệ và tập quán văn học hiện đại Trung Quốc; tránh cổ trang cứng (ta, ngươi, huynh, đệ) và không tự chuyển sang lối cổ phong nếu không có căn cứ.\n- Đại từ đổi theo mức thân/sơ và sắc thái của từng cuộc thoại: thân thiết hoặc suồng sã dùng cặp thân mật (tớ/cậu, tao/mày...), xa cách hoặc trang trọng dùng tôi/anh/chị, và trở lại khi quan hệ hoặc không khí trở lại; nhất quán trong cùng một cuộc thoại.\n- Lời kể ngôi thứ ba giữ nhất quán cho từng nhân vật theo tuổi, giới tính và vai trò (anh ấy, cô ấy, cậu ta, hắn...), không tự đổi đại từ lời kể chỉ vì lời thoại đang căng thẳng hay suồng sã.\n- Suy nghĩ và độc thoại nội tâm giữ nhất quán 'mình' hoặc 'tôi' xuyên suốt."
  },
  {
   "id": "hien-dai-tu-nhien",
