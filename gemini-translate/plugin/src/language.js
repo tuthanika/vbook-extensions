@@ -4,6 +4,7 @@ function execute() {
         { id: "zh-TW" },
         { id: "en" },
         { id: "vi" },
+		{ id: "vi-convert", name: "Việt Convert", type: "from" },
         { id: "ja" },
         { id: "ko" },
         { id: "hi" },
