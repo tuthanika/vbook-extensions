@@ -225,8 +225,9 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
         }
     };
     applyGeminiSafetySettings(request);
-    var requestBody = JSON.stringify(request);
     var endpoint = ANALYSIS_API_BASE + encodeURIComponent(settings.model) + ":generateContent";
+    applyAnalysisGeminiThinking(request, endpoint);
+    var requestBody = JSON.stringify(request);
     var lastError = "";
 	// Đổi false sẽ dừng ngay sau khi thử lại x lần, ví dụ đổi 503 thành false nếu lọc dịch lỗi sẽ thử 2 lần rồi dừng
     var retryableStatuses = { 401: true, 403: true, 429: true, 500: true, 503: true };
@@ -260,6 +261,38 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
                 continue;
             }
             break;
+        }
+
+        if (!response) {
+            lastError = "[" + keyLabel + "] " + (fetchErr || "Lỗi kết nối tới Gemini API");
+            analysisLog(
+                "Ch." + chapter.position + " (" + (blockIndex + 1) + "/" + blockCount + ") " + lastError + " -> chuyển key",
+                traceLogs
+            );
+            continue;
+        }
+
+        if (!response.ok && request.generationConfig.thinkingConfig && analysisIsUnsupportedThinkingError(response)) {
+            delete request.generationConfig.thinkingConfig;
+            requestBody = JSON.stringify(request);
+            analysisLog(
+                "Ch." + chapter.position + " (" + (blockIndex + 1) + "/" + blockCount + ") [" + keyLabel + "] model không hỗ trợ thinking -> bỏ qua thinkingConfig",
+                traceLogs
+            );
+            try {
+                response = fetch(endpoint, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "x-goog-api-key": apiKeys[keyIndex]
+                    },
+                    body: requestBody,
+                    timeout: 120000
+                });
+            } catch (eFallback) {
+                fetchErr = String(eFallback);
+                response = null;
+            }
         }
 
         if (!response) {

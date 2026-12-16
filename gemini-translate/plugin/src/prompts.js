@@ -25,8 +25,10 @@ var AUTO_MEMORY_USE_TRANSLATION_MODEL_KEY = "auto_memory_use_translation_model";
 
 // Defaults shared by config.js and analyze-memory.js. config.js schema defaults are display-only;
 // localConfig.getItem() returns null until a user value is saved, so runtime must use these same defaults.
+var MEMORY_ANALYSIS_THINKING_KEY = "memory_analysis_thinking";
 var ANALYSIS_DEFAULT_MODEL = "gemini-3.5-flash-lite";
-var ANALYSIS_DEFAULT_TEMPERATURE = 0.1;
+var ANALYSIS_DEFAULT_TEMPERATURE = 0;
+var ANALYSIS_DEFAULT_THINKING = "default";
 var ANALYSIS_MAX_ENTITIES = 60;
 
 function translationConfigGeneration() {
@@ -666,7 +668,6 @@ function translationInitLibrary(kind) {
 
 function initializePromptLibraries() {
     for (var i = 0; i < TRANSLATION_LIBRARY_KINDS.length; i++) translationInitLibrary(TRANSLATION_LIBRARY_KINDS[i]);
-    translationMigratePromptLibraries();
 }
 
 // Danh sách lựa chọn cho ô chọn theo truyện: mặc định theo thứ tự trong code, sau đó là mục người dùng tự thêm.
@@ -871,92 +872,6 @@ function translationAliasTargetValid(source, target, targetLanguage) {
     return value.split(/\s+/)[0].toLowerCase() === prefix;
 }
 
-// ===== Cập nhật prompt mặc định mà không ghi đè bản người dùng đã sửa =====
-// Khởi tạo thư viện chỉ thêm mục còn thiếu nên khi ext đổi nội dung mặc định, mục đã lưu vẫn là bản cũ. Hàm này so băm (hash) nội dung đã lưu
-// với băm các bản mặc định cũ: trùng nghĩa là người dùng chưa sửa nên được thay bằng bản mới; khác nghĩa là đã sửa tay nên giữ nguyên.
-var PROMPT_LIBRARY_VERSION = 5;
-var PROMPT_LIBRARY_PREVIOUS_HASHES = {
- "genre": {
-  "tu-nhien": [
-   1486588162
-  ]
- },
- "block": {
-  "dia-danh-hien-dai": [
-   3247449752
-  ]
- },
- "pronoun": {
-  "hien-dai-trung-tinh": [
-   1910089266,
-   3429369309
-  ],
-  "hien-dai-linh-hoat": [
-   2444121766,
-   4135467601
-  ],
-  "hien-dai-tu-nhien": [
-   3105828987
-  ]
- },
- "title": {
-  "han-viet-co-dinh": [
-   2455305847,
-   3377070319
-  ],
-  "thuan-viet": [
-   2095546395
-  ]
- },
- "freedom": {
-  "lam-muot": [
-   4189317315
-  ]
- }
-};
-var PREVIOUS_ANALYSIS_PROMPT_HASHES = [
- 474191609,
- 1040283755,
- 2331361725
-];
-
-function translationHashText(text) {
-    var value = String(text === null || text === undefined ? "" : text).replace(/\r\n/g, "\n").replace(/^\s+|\s+$/g, "");
-    var hash = 5381;
-    for (var i = 0; i < value.length; i++) hash = (hash * 33 + value.charCodeAt(i)) % 4294967296;
-    return hash;
-}
-
-function translationIsPreviousDefaultText(text, hashes) {
-    if (!hashes || hashes.length === 0) return false;
-    return hashes.indexOf(translationHashText(text)) >= 0;
-}
-
-function translationMigratePromptLibraries() {
-    try {
-        var markKey = translationConfigKey("prompt_library_migrated_version");
-        if (String(localStorage.getItem(markKey) || "") === String(PROMPT_LIBRARY_VERSION)) return;
-        for (var k = 0; k < TRANSLATION_LIBRARY_KINDS.length; k++) {
-            var kind = TRANSLATION_LIBRARY_KINDS[k];
-            var previous = PROMPT_LIBRARY_PREVIOUS_HASHES[kind];
-            if (!previous) continue;
-            var table = translationLibraryTable(kind);
-            var defs = translationLibraryDefinitions(kind);
-            var updates = [];
-            for (var d = 0; d < defs.length; d++) {
-                var hashes = previous[defs[d].id];
-                if (!hashes) continue;
-                var stored = translationLibraryStoredValue(kind, defs[d].id);
-                if (stored === null) continue;
-                if (translationHashText(stored) === translationHashText(defs[d].value)) continue;
-                if (translationIsPreviousDefaultText(stored, hashes)) updates.push({ key: defs[d].id, value: String(defs[d].value) });
-            }
-            if (updates.length > 0) localDatabase.upsertAll(PROMPT_LIBRARY_SCOPE, table, updates);
-        }
-        localStorage.setItem(markKey, String(PROMPT_LIBRARY_VERSION));
-    } catch (e) {}
-}
-
 function translationDefaultAnalysisPromptTemplate() {
     return "Bạn là biên tập viên phân tích truyện để xây dựng bộ nhớ dịch từ {source_language} sang {target_language}.\n" +
         "- Chỉ trích xuất dữ liệu có căn cứ trực tiếp trong nguyên văn hoặc bộ nhớ hiện có; không suy đoán và không tạo mục chỉ vì một cách gọi xuất hiện thoáng qua.\n" +
@@ -981,6 +896,80 @@ function translationRenderAnalysisPrompt(template, sourceName, targetName, maxEn
         .split("{source_language}").join(String(sourceName || "ngôn ngữ nguồn"))
         .split("{target_language}").join(String(targetName || "tiếng Việt"))
         .split("{max_entities}").join(String(limit));
+}
+
+function translationResolveMemoryAnalysisTemperature() {
+    var temp = ANALYSIS_DEFAULT_TEMPERATURE;
+    try {
+        var raw = localConfig.getItem(translationConfigKey(MEMORY_ANALYSIS_TEMP_KEY));
+        if (raw !== null && raw !== undefined && String(raw).trim() !== "") {
+            var parsed = parseFloat(String(raw).replace(",", "."));
+            if (!isNaN(parsed)) temp = Math.min(2, Math.max(0, parsed));
+        }
+    } catch (e) {}
+    return temp;
+}
+
+var ANALYSIS_THINKING_LEVELS = { minimal: true, low: true, medium: true, high: true };
+
+// Mặc định "default": không gửi thinkingConfig để model tự dùng mặc định.
+// "off": ép tắt/mức tối thiểu theo dòng model; mức cụ thể: chuẩn hóa theo dòng model nếu có.
+function applyAnalysisGeminiThinking(request, endpoint) {
+    var level = ANALYSIS_DEFAULT_THINKING;
+    try {
+        var raw = localConfig.getItem(translationConfigKey(MEMORY_ANALYSIS_THINKING_KEY));
+        if (raw !== null && raw !== undefined && String(raw).trim() !== "") {
+            level = String(raw).trim();
+        }
+    } catch (e) {}
+
+    if (!level || level === "default") return request;
+
+    var ep = String(endpoint || "");
+    var isGemma = /\/models\/gemma-/.test(ep);
+    var isGemini4 = /\/models\/gemini-4-/.test(ep);
+    var isGemini3Plus = /\/models\/gemini-[3-9]/.test(ep);
+    var isGemini25 = /\/models\/gemini-2\.5-/.test(ep);
+
+    if (level === "off") {
+        if (isGemma) {
+            request.generationConfig = request.generationConfig || {};
+            request.generationConfig.thinkingConfig = { thinkingLevel: "minimal" };
+        } else if (isGemini4) {
+            request.generationConfig = request.generationConfig || {};
+            request.generationConfig.thinkingConfig = { thinkingLevel: "low" };
+        } else if (isGemini3Plus) {
+            request.generationConfig = request.generationConfig || {};
+            request.generationConfig.thinkingConfig = { thinkingLevel: "minimal" };
+        } else if (isGemini25) {
+            request.generationConfig = request.generationConfig || {};
+            request.generationConfig.thinkingConfig = { thinkingBudget: 0 };
+        }
+        return request;
+    }
+
+    if (!ANALYSIS_THINKING_LEVELS[level]) return request;
+
+    if (isGemma) {
+        level = level === "high" ? "high" : "minimal";
+    } else if (isGemini4) {
+        if (level === "minimal") level = "low";
+    } else if (!isGemini3Plus) {
+        return request;
+    }
+
+    request.generationConfig = request.generationConfig || {};
+    request.generationConfig.thinkingConfig = { thinkingLevel: level };
+    return request;
+}
+
+function analysisIsUnsupportedThinkingError(response) {
+    if (!response || response.status !== 400) return false;
+    var body = "";
+    try {
+        body = String(response.text() || "");
+    } catch (e) {}
+    return /thinking/i.test(body);
 }
 
 function translationResolveMemoryAnalysisModel(translationModel) {

@@ -325,6 +325,21 @@ function execute() {
             mode: "input",
             format: "number"
         };
+        config[translationConfigKey(MEMORY_ANALYSIS_THINKING_KEY)] = {
+            title: "Mức suy nghĩ phân tích tên & quan hệ",
+            subtitle: "Dùng cho cả Tự động học và Lọc thủ công (không liên quan think dịch); mặc định default (không gửi think, theo model)",
+            default: ANALYSIS_DEFAULT_THINKING,
+            values: ["default", "off", "minimal", "low", "medium", "high"],
+            titles: [
+                "Default (không gửi think - theo model)",
+                "Off (ép tắt / mức thấp nhất theo model)",
+                "Minimal",
+                "Low",
+                "Medium",
+                "High"
+            ],
+            mode: "select"
+        };
         config[promptConfigKey] = {
             title: "Prompt phân tích tên & quan hệ",
             subtitle: "Tự nạp mẫu mặc định nếu chưa có; nếu xóa trắng toàn bộ và lưu sẽ tự khôi phục prompt mặc định. Hỗ trợ {source_language}, {target_language}, {max_entities}",

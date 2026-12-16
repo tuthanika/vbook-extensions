@@ -906,6 +906,7 @@ function translationCompactMemoryNote(note, role, relationships) {
 function extractTranslationMemory(endpoint, apiKeys, preferredApiKey, original, translated, from, to, memoryPrompt, stylePrompt, addressPrompt) {
     var sourceName = translationIsChineseSource(original, from) ? translationLanguageName("zh") : translationLanguageName(from);
     var targetName = translationLanguageName(to);
+    var analysisTemp = translationResolveMemoryAnalysisTemperature();
     var instruction = "Xác định tối đa 20 tên riêng, địa danh, tổ chức, danh hiệu hoặc thuật ngữ thực sự ổn định trong nguyên văn (" + sourceName + "). " +
         "Dùng bản dịch để nhận diện tên tương ứng; thực thể dùng để nhận diện danh tính, thuật ngữ dùng để giữ cách dịch của khái niệm có nghĩa chuyên biệt. Không biến thành tố cấu tạo của tên riêng thành thuật ngữ chỉ vì nó lặp lại. Chỉ học những mục phù hợp với quy tắc dịch của truyện. " +
         "Khi nguồn là tiếng Trung và đích là tiếng Việt, tên thuần Trung Quốc dùng Hán Việt chuẩn; tên người nước ngoài được phiên âm bằng chữ Hán thì dùng dạng Latin phổ biến nếu xác định được danh tính. Với cặp ngôn ngữ khác, theo quy ước của ngôn ngữ đích. " +
@@ -923,16 +924,19 @@ function extractTranslationMemory(endpoint, apiKeys, preferredApiKey, original, 
         systemInstruction: { parts: [{ text: instruction }] },
         contents: [{ role: "user", parts: [{ text: "NGUYÊN VĂN:\n" + original + "\n\nBẢN DỊCH:\n" + translated }] }],
         generationConfig: {
-            temperature: 0,
-            maxOutputTokens: 2048,
+            temperature: analysisTemp,
+            maxOutputTokens: 4096,
             responseMimeType: "application/json"
         }
     };
     applyGeminiSafetySettings(request);
-    applyGeminiThinking(request, endpoint);
-    dbgLog("AUTO-LEARN REQUEST modelEndpoint=" + endpoint + " temp=0 systemChars=" + instruction.length +
+    applyAnalysisGeminiThinking(request, endpoint);
+    var requestBody = JSON.stringify(request);
+    dbgLog("AUTO-LEARN REQUEST modelEndpoint=" + endpoint + " temp=" + analysisTemp +
+        " thinking=" + (request.generationConfig.thinkingConfig ? JSON.stringify(request.generationConfig.thinkingConfig) : "default") +
+        " systemChars=" + instruction.length +
         " userChars=" + ("NGUYÊN VĂN:\n" + original + "\n\nBẢN DỊCH:\n" + translated).length +
-        " bodyChars=" + JSON.stringify(request).length);
+        " bodyChars=" + requestBody.length);
     dbgLog("AUTO-LEARN PROMPT=MEMORY_ANALYSIS_PROMPT systemChars=" + instruction.length +
         " sourceChars=" + String(original || "").length + " translationChars=" + String(translated || "").length +
         "; source and translation payloads omitted");
@@ -952,9 +956,23 @@ function extractTranslationMemory(endpoint, apiKeys, preferredApiKey, original, 
                     "Content-Type": "application/json",
                     "x-goog-api-key": keys[i]
                 },
-                body: JSON.stringify(request),
+                body: requestBody,
                 timeout: 30000
             });
+            if (!response.ok && request.generationConfig.thinkingConfig && analysisIsUnsupportedThinkingError(response)) {
+                delete request.generationConfig.thinkingConfig;
+                requestBody = JSON.stringify(request);
+                dbgLog("AUTO-LEARN THINKING UNSUPPORTED -> fallback default");
+                response = fetchGemini(endpoint, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "x-goog-api-key": keys[i]
+                    },
+                    body: requestBody,
+                    timeout: 30000
+                });
+            }
             if (!response.ok) {
                 var apiError = readApiError(response);
                 dbgLog("AUTO-LEARN API FAIL status=" + response.status + " key=" + maskApiKey(keys[i], i) + " error=" + apiError);
@@ -969,12 +987,20 @@ function extractTranslationMemory(endpoint, apiKeys, preferredApiKey, original, 
             translationReportApiKeyStatus(keys[i], "ok");
             var rawResponse = extractText(JSON.parse(response.text()));
             dbgLog("AUTO-LEARN RESPONSE payload omitted; chars=" + String(rawResponse || "").length);
-            var result = parseTranslationJson(stripCodeFence(rawResponse));
-            if (result && Array.isArray(result.memory)) {
-                dbgLog("AUTO-LEARN PARSE SUCCESS items=" + result.memory.length);
-                return result.memory;
+            var parsedObj = parseTranslationJson(stripCodeFence(rawResponse));
+            var learnedList = null;
+            if (Array.isArray(parsedObj)) {
+                learnedList = parsedObj;
+            } else if (parsedObj && Array.isArray(parsedObj.memory)) {
+                learnedList = parsedObj.memory;
+            } else if (parsedObj && Array.isArray(parsedObj.entities)) {
+                learnedList = parsedObj.entities;
             }
-            dbgLog("AUTO-LEARN PARSE FAILED: JSON không có mảng memory hợp lệ");
+            if (learnedList) {
+                dbgLog("AUTO-LEARN PARSE SUCCESS items=" + learnedList.length);
+                return learnedList;
+            }
+            dbgLog("AUTO-LEARN PARSE FAILED: JSON không có mảng memory hoặc entities hợp lệ");
         } catch (e) {
             dbgLog("AUTO-LEARN EXCEPTION " + String(e));
         }
@@ -982,7 +1008,6 @@ function extractTranslationMemory(endpoint, apiKeys, preferredApiKey, original, 
     dbgLog("AUTO-LEARN FAILED: không có key trả về JSON memory hợp lệ");
     return [];
 }
-
 
 function translationMergeLearnedRelationships(oldRelationships, newRelationships, context) {
     var result = [];
