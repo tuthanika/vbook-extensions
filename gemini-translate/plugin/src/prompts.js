@@ -954,6 +954,10 @@ function translationLegacyPrompt(styleRule) {
         "Trước khi hoàn tất, tự kiểm tra im lặng: có dịch sót không; có còn chữ Hán không; tên, giới tính, quan hệ, xưng hô và thuật ngữ có nhất quán với bộ nhớ không; có vô tình thêm hoặc bỏ thông tin không.";
 }
 
+// "Việt Convert" (language.js): a Vietnamese convert, machine-translated from Chinese. The
+// chapter is edited into fluent Vietnamese with the editing style, not translated.
+var TRANSLATION_CONVERT_LANGUAGE = "vi-convert";
+
 var TRANSLATION_LANGUAGE_NAMES = {
     "zh": "tiếng Trung", "zh-CN": "tiếng Trung giản thể", "zh-TW": "tiếng Trung phồn thể",
     "en": "tiếng Anh", "vi": "tiếng Việt", "ja": "tiếng Nhật", "ko": "tiếng Hàn",

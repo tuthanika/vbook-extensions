@@ -38,6 +38,19 @@ function execute(text, from, to, source, model, style) {
         return Response.error("Chưa chọn ngôn ngữ đích");
     }
 
+    // Việt Convert: the chapter is edited with the editing style; what the engine doesn't
+    // send to the AI (titles, blurbs, by its settings) is already Vietnamese and stays.
+    // Chinese text (the source chosen for every book) is translated as usual.
+    if (from === TRANSLATION_CONVERT_LANGUAGE) {
+        if (translationIsChineseSource(text, "auto")) {
+            from = "auto";
+        } else {
+            if (!shouldUseGemini(source)) return Response.success(text);
+            from = "vi";
+            style = "bien-tap";
+        }
+    }
+
     var apiKeys = readApiKeys();
     if (apiKeys.length === 0) {
         dbgLog("ERROR Không có API key khả dụng");
@@ -149,6 +162,11 @@ function execute(text, from, to, source, model, style) {
     }
 
     if (learnMemory) {
+        // The app shows the translation now; what follows only serves the next chapters.
+        // Versions without it ignore the status and wait for the return below.
+        if (typeof ai !== "undefined" && ai.emitStatus) {
+            ai.emitStatus(JSON.stringify({ type: "result", text: finalText }));
+        }
         var memoryModel = translationResolveMemoryAnalysisModel(model);
         var memoryEndpoint = GEMINI_API_BASE + encodeURIComponent(memoryModel) + ":generateContent";
         dbgLog("AUTO-LEARN START model=" + memoryModel + " endpoint=" + memoryEndpoint +
