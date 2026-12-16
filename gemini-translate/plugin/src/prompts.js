@@ -279,6 +279,10 @@ function translationLegacyPrompt(styleRule) {
 
 // --- Language helpers shared by translate.js, analyze-memory.js and config.js ---
 
+// "Việt Convert" (language.js): a Vietnamese convert, machine-translated from Chinese. The
+// chapter is edited into fluent Vietnamese with the editing style, not translated.
+var TRANSLATION_CONVERT_LANGUAGE = "vi-convert";
+
 var TRANSLATION_LANGUAGE_NAMES = {
     "zh": "tiếng Trung", "zh-CN": "tiếng Trung giản thể", "zh-TW": "tiếng Trung phồn thể",
     "en": "tiếng Anh", "vi": "tiếng Việt", "ja": "tiếng Nhật", "ko": "tiếng Hàn",
