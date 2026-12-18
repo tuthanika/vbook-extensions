@@ -1,5 +1,6 @@
 load('prompts.js');
 load('debug-log.js');
+load('block-log.js');
 
 function translationReadModelCatalog() {
     var prevExecute = typeof execute === "function" ? execute : null;
@@ -137,6 +138,36 @@ function execute() {
 
     // GEMINI
     if (activeSection === "gemini") {
+        // v9: local rate limit (vBook's thread_num/delay do not apply to translation). Counters never store the raw API key.
+        config[translationConfigKey("rate_limit_rpm")] = {
+            title: "Giới hạn yêu cầu mỗi phút",
+            subtitle: "Số yêu cầu Gemini tối đa trong 60 giây (mặc định 15 theo bậc miễn phí; 0 = tắt). Hạn mức của Google tính theo dự án; chỉnh theo model và bậc của bạn trong AI Studio. Tính cả lần dịch, tự học, thử lại và lọc tên",
+            default: "15",
+            mode: "input",
+            format: "number"
+        };
+        config[translationConfigKey("rate_limit_scope")] = {
+            title: "Phạm vi giới hạn",
+            subtitle: "Riêng từng key: mỗi key một bộ đếm, đổi key thì đếm key đó (đúng khi mỗi key thuộc một dự án riêng). Chung: một bộ đếm cho tất cả key, bất kể vBook xoay key nào",
+            default: "key",
+            values: ["key", "all"],
+            titles: ["Riêng từng key (mặc định)", "Chung cho tất cả key"],
+            mode: "select"
+        };
+        config[translationConfigKey("rate_limit_concurrency")] = {
+            title: "Số yêu cầu chạy đồng thời tối đa",
+            subtitle: "Giới hạn cứng số yêu cầu Gemini đang chờ cùng lúc (mặc định 3; 0 = tắt)",
+            default: "3",
+            mode: "input",
+            format: "number"
+        };
+        config[translationConfigKey("rate_limit_rpd")] = {
+            title: "Giới hạn yêu cầu mỗi ngày (mỗi bộ đếm)",
+            subtitle: "Cửa sổ 24 giờ trượt, hơi thận trọng hơn so với việc Google đặt lại hạn mức mỗi ngày (mặc định 0 = tắt)",
+            default: "0",
+            mode: "input",
+            format: "number"
+        };
         config[translationConfigKey("enable_safety_filter")] = {
             title: "Bật bộ lọc an toàn Gemini",
             subtitle: "Mặc định tắt; khi tắt sẽ gửi BLOCK_NONE cho harassment, hate speech, sexually explicit và dangerous content",
@@ -183,6 +214,14 @@ function execute() {
             default: translationDefaultSystemPrompt(),
             mode: "input",
             format: "text"
+        };
+        config[translationConfigKey("bypass_mode")] = {
+            title: "Khi nào dùng prompt lách đã chọn",
+            subtitle: "Luôn dùng: gắn prompt đã chọn (mặc định toàn cục hoặc theo truyện) vào mọi yêu cầu như trước. Chỉ khi bị chặn: lần đầu dịch không gắn; nếu Gemini chặn cứng thì thử lại đúng 1 lần có prompt lách. Chọn Tắt ở ô prompt lách nếu không muốn dùng",
+            default: "always",
+            values: ["always", "on_block"],
+            titles: ["Luôn dùng (như trước)", "Chỉ khi bị chặn (thử lại 1 lần)"],
+            mode: "select"
         };
         config.bypass_prompts = {
             title: "Thư viện prompt lách bộ lọc",
@@ -356,6 +395,26 @@ function execute() {
         default: "false",
         mode: "toggle"
     };
+    config[translationConfigKey("debug_log_max_chars")] = {
+        title: "Dung lượng tối đa của nhật ký debug (ký tự)",
+        subtitle: "Vượt thì bỏ các dòng cũ nhất (mặc định 200000; 0 = không giới hạn). Ghi nhật ký quá lớn làm màn hình cài đặt chậm hoặc treo",
+        default: "200000",
+        mode: "input",
+        format: "number"
+    };
+    config[translationConfigKey("debug_log_gap_seconds")] = {
+        title: "Khoảng nghỉ để bắt đầu nhật ký mới (giây)",
+        subtitle: "Khi bật nhật ký: nếu lần ghi trước cách quá số giây này thì xóa nhật ký cũ và ghi mới, nên một lượt dịch trước nhiều chương nằm chung một nhật ký (mặc định 180; 0 = không tự xóa)",
+        default: "180",
+        mode: "input",
+        format: "number"
+    };
+    config[translationConfigKey("block_log_enabled")] = {
+        title: "Ghi log chương bị chặn",
+        subtitle: "Mặc định tắt; chỉ khi bật mới ghi danh sách chương bị Gemini chặn (chương, thứ tự mục lục, lý do) vào khóa 'block_log' ở mục Local. Tắt thì xóa danh sách",
+        default: "false",
+        mode: "toggle"
+    };
 
     if (bookId) {
         config[bookSettingsToggleKey] = {
@@ -435,6 +494,7 @@ function execute() {
     // Clear stale debug logs regardless of which section is currently visible.
     try {
         if (localConfig.getItem(translationConfigKey("enable_debug_log")) !== "true") debugLogClearAll();
+        if (localConfig.getItem(translationConfigKey("block_log_enabled")) !== "true") blockLogClearAll();
     } catch (e) {}
 
     return Response.success(config);

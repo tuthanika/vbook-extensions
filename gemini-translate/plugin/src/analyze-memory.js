@@ -1,6 +1,7 @@
 load('prompts.js');
 load('safety.js');
 load('debug-log.js');
+load('rate-limit.js');
 
 function translationReadModelCatalog() {
     var prevExecute = typeof execute === "function" ? execute : null;
@@ -233,6 +234,8 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
     var retryableStatuses = { 401: true, 403: true, 429: true, 500: true, 503: true };
     var serverErrorRetries = 2;
 
+    // v9: if every key is at the local limit, wait for the first slot instead of failing the whole analysis.
+    rateLimitWaitForAnyKey(apiKeys, 65000);
     for (var keyIndex = 0; keyIndex < apiKeys.length; keyIndex++) {
         var keyLabel = analysisMaskApiKey(apiKeys[keyIndex], keyIndex);
         var response = null;
@@ -240,7 +243,7 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
         for (var attempt = 0; attempt <= serverErrorRetries; attempt++) {
             fetchErr = "";
             try {
-                response = fetch(endpoint, {
+                response = rateLimitedFetch(endpoint, {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
@@ -254,10 +257,16 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
                 response = null;
             }
 
+            if (response && response.localLimit) {
+                fetchErr = "Giới hạn tốc độ cục bộ: " + response.localReason;
+                response = null;
+                break;
+            }
             if (response && response.ok) break;
             if (response && (response.status === 500 || response.status === 503) && attempt < serverErrorRetries) {
                 var retryMsg = "Ch." + chapter.position + " (" + (blockIndex + 1) + "/" + blockCount + ") [" + keyLabel + "] HTTP " + response.status + " -> thử lại lần " + (attempt + 1) + "/" + serverErrorRetries;
                 analysisLog(retryMsg, traceLogs);
+                rateLimitSleep(attempt === 0 ? 2000 : 5000);
                 continue;
             }
             break;
@@ -280,7 +289,7 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
                 traceLogs
             );
             try {
-                response = fetch(endpoint, {
+                response = rateLimitedFetch(endpoint, {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
@@ -291,6 +300,10 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
                 });
             } catch (eFallback) {
                 fetchErr = String(eFallback);
+                response = null;
+            }
+            if (response && response.localLimit) {
+                fetchErr = "Giới hạn tốc độ cục bộ: " + response.localReason;
                 response = null;
             }
         }

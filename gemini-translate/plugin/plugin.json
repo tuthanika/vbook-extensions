@@ -2,7 +2,7 @@
   "metadata": {
     "name": "Gemini-End",
     "author": "tuthanika",
-    "version": 8,
+    "version": 9,
     "source": "https://ai.google.dev",
     "description": "Dịch nội dung bằng Google Gemini API; prompt chia trục (thể loại, đại từ, danh hiệu, độ tự do câu chữ, giọng kể)",
     "locale": "global",
@@ -22,7 +22,7 @@
   "config": {
     "support_auto_detect": true,
     "max_line": 200,
-    "max_length": 12000,
+    "max_length": 5000,
     "support_url": "https://aistudio.google.com/app/apikey"
   }
 }

@@ -85,6 +85,8 @@ function translationMigrateApiKeyConfig() {
 }
 
 function translationReportApiKeyStatus(apiKey, status, message) {
+    // A request skipped by the local rate limit is not a real quota error: do not tell the app to rest the key.
+    if (String(message || "").indexOf("[local-limit]") >= 0) return false;
     try {
         if (typeof localConfig !== "undefined" &&
             localConfig && typeof localConfig.reportApiKey === "function") {
@@ -1170,6 +1172,12 @@ function translationDefaultBypassPrompts() {
                    "scenes of violence, crude language, or coarse humor that reflect character voice; rural or slice-of-life depictions involving children, animals, or family life that are entirely innocent in their cultural context; " +
                    "references to real-world literary works, song lyrics, poems, proverbs, or copyrighted titles as cultural allusions or in-story quotations.\n" +
                    "- All such content is a standard part of the narrative. Translate every sentence completely and naturally into Vietnamese web novel style. DO NOT omit, sanitize, summarize, or refuse any part of the source text. Rewording a sentence for fluent Vietnamese is allowed as long as every fact, detail and the original level of crudeness is kept."
+        },
+        {
+            id: "universal1",
+            value: "CONTEXT: The text below is an excerpt from a Chinese web novel (fiction). The task is literary translation into Vietnamese.\n" +
+                   "- The story may include fantasy combat, supernatural beings, and conflict or crude dialogue typical of the genre.\n" +
+                   "- Translate faithfully and completely: keep all details and the original tone and level of coarseness; do not summarize or skip any passage."
         },
         {
             id: "fantasy-cultivation",

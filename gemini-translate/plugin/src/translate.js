@@ -2,6 +2,8 @@ load('baidu.js');
 load('prompts.js');
 load('safety.js');
 load('debug-log.js');
+load('rate-limit.js');
+load('block-log.js');
 
 function translationReadModelCatalog() {
     var prevExecute = typeof execute === "function" ? execute : null;
@@ -23,7 +25,7 @@ var MAX_CHINESE_REPAIR_FRAGMENTS = 40;
 var CHINESE_FRAGMENT_CONTEXT_LENGTH = 160;
 var translationDebugRunId = "";
 
-function execute(text, from, to, source, model, style) {
+function translationExecuteCore(text, from, to, source, model, style) {
     text = text || "";
     from = from || "auto";
     to = to || "";
@@ -83,6 +85,8 @@ function execute(text, from, to, source, model, style) {
     var tonePresetId = resolvedAxes.axes.freedom.id + "+" + resolvedAxes.axes.tone.id;
     var toneStatus = tonePrompt.length > 0 ? "applied" : "empty";
     var bypassPrompt = readBookBypassPromptText();
+    var bypassOnBlock = readBypassMode() === "on_block" && !!bypassPrompt;
+    var activeBypass = bypassOnBlock ? "" : bypassPrompt;
     dbgLog("AXES style=" + resolvedStyle + " " + translationDescribeAxes(resolvedAxes) +
         (resolvedAxes.genre.missingBlocks.length > 0 ? " missingBlocks=" + resolvedAxes.genre.missingBlocks.join(",") : ""));
     dbgLog("src=" + source + " from=" + from + " to=" + to + " style=" + resolvedStyle +
@@ -120,7 +124,22 @@ function execute(text, from, to, source, model, style) {
     var requestInstruction = systemInstruction;
     dbgLog("PRIMARY REQUEST model=" + model + " temperature=" + temperature + " maxOutputTokens=" + maxOutputTokens +
         " endpoint=" + endpoint);
-    var result = callGemini(endpoint, apiKeys, requestInstruction, requestText, temperature, maxOutputTokens, bypassPrompt);
+    var result = callGemini(endpoint, apiKeys, requestInstruction, requestText, temperature, maxOutputTokens, activeBypass);
+    if (result.error && result.blocked) {
+        var firstBlockReason = result.blockReason;
+        var retriedWithBypass = false;
+        if (bypassOnBlock && !activeBypass) {
+            dbgLog("BYPASS ON-BLOCK reason=" + firstBlockReason + " -> thử lại 1 lần với prompt lách đã chọn");
+            result = callGemini(endpoint, apiKeys, requestInstruction, requestText, temperature, maxOutputTokens, bypassPrompt);
+            retriedWithBypass = true;
+            if (!result.error) activeBypass = bypassPrompt;
+        }
+        blockLogRecord(text, firstBlockReason, {
+            bypassUsed: !!activeBypass || retriedWithBypass,
+            retried: retriedWithBypass,
+            recovered: !result.error
+        });
+    }
     if (result.error) {
         dbgLog("ERROR PRIMARY REQUEST " + result.error);
         return Response.error(result.error);
@@ -144,7 +163,7 @@ function execute(text, from, to, source, model, style) {
             "\n\nNHIỆM VỤ THỬ LẠI: Bản trước chưa được dịch đầy đủ. Hãy dịch toàn bộ văn bản người dùng gửi sang " +
             translationLanguageName(to) + ". Giữ nguyên mọi quy tắc, tên riêng, thuật ngữ và xưng hô đã nêu ở trên. " +
             "Không chép lại nguyên văn và không giữ câu nào bằng ngôn ngữ gốc.";
-        var retry = callGemini(endpoint, apiKeys, retryInstruction, requestText, temperature, maxOutputTokens, bypassPrompt);
+        var retry = callGemini(endpoint, apiKeys, retryInstruction, requestText, temperature, maxOutputTokens, activeBypass);
         if (retry.error) {
             dbgLog("ERROR RETRY REQUEST " + retry.error);
             return Response.error(retry.error);
@@ -220,6 +239,38 @@ function buildBookCustomInstruction() {
     return "";
 }
 
+// v9: the debug log is buffered in memory during one run and written in a few batches; flushed here even when the run ends with an error.
+function execute(text, from, to, source, model, style) {
+    debugLogBeginBuffer();
+    try {
+        return translationExecuteCore(text, from, to, source, model, style);
+    } finally {
+        debugLogEndBuffer();
+    }
+}
+
+// v9: when the chosen bypass prompt is attached. "always" keeps the old behaviour (attach the selected prompt every time);
+// "on_block" attaches it only for one retry after Gemini hard-blocks a request. Selecting no prompt means no bypass in either mode.
+function readBypassMode() {
+    try {
+        var value = localConfig.getItem(translationConfigKey("bypass_mode"));
+        return String(value === null || value === undefined ? "" : value) === "on_block" ? "on_block" : "always";
+    } catch (e) {}
+    return "always";
+}
+
+function translationUsageLabel(data) {
+    var usage = data && data.usageMetadata;
+    if (!usage) return "";
+    return " tokens in=" + (usage.promptTokenCount || 0) + " out=" + (usage.candidatesTokenCount || 0) +
+        " think=" + (usage.thoughtsTokenCount || 0) + " total=" + (usage.totalTokenCount || 0);
+}
+
+function translationIsHardBlock(reason) {
+    var value = String(reason || "");
+    return value !== "" && value !== "STOP" && value !== "MAX_TOKENS" && value !== "FINISH_REASON_UNSPECIFIED";
+}
+
 function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, maxOutputTokens, bypassPrompt) {
     var fullText = bypassPrompt ? bypassPrompt + "\n\n---\n\n" + text : text;
 
@@ -246,7 +297,11 @@ function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, max
         " thinking=" + (request.generationConfig && request.generationConfig.thinkingConfig ? JSON.stringify(request.generationConfig.thinkingConfig) : "default"));
 
     var lastError = "";
+    var deadKeys = {};
+    for (var round = 0; round < 4; round++) {
+    var localWaitMs = 0;
     for (var keyIndex = 0; keyIndex < apiKeys.length; keyIndex++) {
+        if (deadKeys[keyIndex]) continue;
         dbgLog("API ATTEMPT key=" + maskApiKey(apiKeys[keyIndex], keyIndex));
         var response = fetchGemini(endpoint, {
             method: "POST",
@@ -258,6 +313,14 @@ function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, max
             timeout: 120000
         });
 
+        if (response.localLimit) {
+            // Not sent because of the local limit: try the next key; the app is not told the key hit a real quota.
+            lastError = "[" + maskApiKey(apiKeys[keyIndex], keyIndex) + "] " + readApiError(response);
+            localWaitMs = localWaitMs ? Math.min(localWaitMs, response.localWaitMs) : response.localWaitMs;
+            if (response.localGlobal) break;
+            continue;
+        }
+
         if (!response.ok) {
             var keyTag = maskApiKey(apiKeys[keyIndex], keyIndex);
             lastError = "[" + keyTag + "] " + readApiError(response);
@@ -267,7 +330,10 @@ function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, max
             } else if (response.status === 401) {
                 translationReportApiKeyStatus(apiKeys[keyIndex], "invalid", lastError);
             }
-            if (response.status === 401 || response.status === 403 || response.status === 429) continue;
+            if (response.status === 401 || response.status === 403 || response.status === 429) {
+                deadKeys[keyIndex] = true;
+                continue;
+            }
             return { text: "", keyIndex: keyIndex, error: lastError };
         }
 
@@ -290,14 +356,16 @@ function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, max
         var translated = extractText(data);
         dbgLog("API RESPONSE status=" + response.status + " finish=" + blockedReason(data) +
                " rawOutLen=" + (translated ? translated.length : 0) +
-               " rawHan=" + countChinese(translated) + " key=" + maskApiKey(apiKeys[keyIndex], keyIndex));
+               " rawHan=" + countChinese(translated) + " key=" + maskApiKey(apiKeys[keyIndex], keyIndex) + translationUsageLabel(data));
         dbgLog("MODEL RESPONSE PAYLOAD omitted; chars=" + (translated ? translated.length : 0));
         if (!translated) {
             var reason = blockedReason(data);
             return {
                 text: "",
                 keyIndex: keyIndex,
-                error: reason ? "Gemini không thể dịch: " + reason : "Gemini không trả về bản dịch"
+                error: reason ? "Gemini không thể dịch: " + reason : "Gemini không trả về bản dịch",
+                blocked: translationIsHardBlock(reason),
+                blockReason: reason
             };
         }
 
@@ -306,6 +374,15 @@ function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, max
             return { text: "", keyIndex: keyIndex, error: "Gemini không trả về bản dịch hợp lệ" };
         }
         return { text: finalText, keyIndex: keyIndex, error: "" };
+    }
+    // Every key was either skipped by the local limit or failed: wait for a free slot and try again (up to 3 extra rounds, about a minute).
+    if (localWaitMs > 0 && round < 3) {
+        var roundWait = Math.min(localWaitMs, 20000);
+        dbgLog("RATE WAIT all usable keys at local limit; waiting ms=" + roundWait + " (round " + (round + 1) + ")");
+        rateLimitSleep(roundWait);
+        continue;
+    }
+    break;
     }
 
     return { text: "", keyIndex: -1, error: lastError || "Không có Gemini API key khả dụng" };
@@ -1276,11 +1353,20 @@ function readApiKeys() {
 
 var SERVER_ERROR_RETRIES = 2;
 
+var SERVER_ERROR_BACKOFF_MS = [2000, 5000];
+
+// v9: every request goes through the local rate limit; 500/503 (and one 504 = request timeout) are retried after a pause, not immediately.
 function fetchGemini(endpoint, options) {
-    var response = fetch(endpoint, options);
-    for (var attempt = 0; attempt < SERVER_ERROR_RETRIES && (response.status === 500 || response.status === 503); attempt++) {
-        response = fetch(endpoint, options);
+    var response = rateLimitedFetch(endpoint, options);
+    for (var attempt = 0; attempt < SERVER_ERROR_RETRIES && !response.localLimit; attempt++) {
+        var status = response.status;
+        if (!(status === 500 || status === 503 || (status === 504 && attempt === 0))) break;
+        var waitMs = SERVER_ERROR_BACKOFF_MS[Math.min(attempt, SERVER_ERROR_BACKOFF_MS.length - 1)];
+        dbgLog("API RETRY status=" + status + " attempt=" + (attempt + 1) + " wait=" + waitMs + "ms");
+        rateLimitSleep(waitMs);
+        response = rateLimitedFetch(endpoint, options);
     }
+    debugLogFlush();
     return response;
 }
 
@@ -1317,6 +1403,9 @@ function extractApiProjectInfo(errorData, rawText) {
 }
 
 function readApiError(response) {
+    if (response && response.localLimit) {
+        return "[local-limit] Giới hạn tốc độ cục bộ: " + response.localReason + "; chờ khoảng " + Math.ceil((response.localWaitMs || 0) / 1000) + " giây";
+    }
     var errorText = "";
     try {
         errorText = response.text();
