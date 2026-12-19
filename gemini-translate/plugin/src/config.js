@@ -149,6 +149,12 @@ function execute() {
             default: "true",
             mode: "toggle"
         };
+        config[translationConfigKey("force_qt_table_of_content")] = {
+            title: "Chỉ dùng VP/QT dịch mục lục",
+            subtitle: "Bật: ép chỉ dùng QT/VP cho mục lục (bỏ qua Baidu và ghi đè 'Dùng Gemini dịch mục lục'); tắt: theo logic vốn có",
+            default: "true",
+            mode: "toggle"
+        };
         config[translationConfigKey("translate_table_of_content")] = {
             title: "Dùng Gemini dịch mục lục",
             subtitle: "Tắt: dùng QT (Trung → Việt), sau đó Baidu; ngôn ngữ Baidu không hỗ trợ sẽ dùng Gemini",

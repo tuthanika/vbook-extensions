@@ -51,6 +51,12 @@ function execute(text, from, to, source, model, style) {
         }
     }
 
+    // Ép chỉ dùng VP/QT cho mục lục: bỏ qua Baidu và ghi đè "Dùng Gemini dịch mục lục" (B).
+    if (source === "tableOfContent" && readBoolean("force_qt_table_of_content", false)) {
+        var qtOnly = translateWithQt(text, from, to, source);
+        return Response.success(qtOnly || text);
+    }
+
     var apiKeys = readApiKeys();
     if (apiKeys.length === 0) {
         dbgLog("ERROR Không có API key khả dụng");
