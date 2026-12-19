@@ -52,8 +52,9 @@ function execute(text, from, to, source, model, style) {
     }
 
     // Ép chỉ dùng VP/QT cho mục lục: bỏ qua Baidu và ghi đè "Dùng Gemini dịch mục lục" (B).
-    if (source === "tableOfContent" && readBoolean("force_qt_table_of_content", false)) {
+    if (source === "tableOfContent" && readBoolean("force_qt_table_of_content", true)) {
         var qtOnly = translateWithQt(text, from, to, source);
+        dbgLog("TOC force QT from=" + from + " to=" + to + " ok=" + (qtOnly ? "yes" : "no"));
         return Response.success(qtOnly || text);
     }
 
@@ -328,9 +329,8 @@ function translateWithFallback(text, from, to, source) {
     var qtText = "";
     if (readBoolean("use_qt_fallback", true)) {
         qtText = translateWithQt(text, from, to, source);
-        if (qtText && !containsChinese(qtText)) {
-            return { text: qtText, error: "" };
-        }
+        if (qtText && !containsChinese(qtText)) return { text: qtText, error: "" };
+        if (qtText && source === "tableOfContent") return { text: qtText, error: "" };
     }
 
     var baiduResult = baiduTranslateText(text, from, to);
