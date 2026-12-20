@@ -39,12 +39,37 @@ function translationConfigGeneration() {
     return isNaN(value) || value < 0 ? 0 : value;
 }
 
+// v75: localConfig trong action không có setItem (báo "not a function"), nên nút "Nạp lại prompt" không ghi đè được
+// prompt hệ thống đã lưu. Thay vào đó đổi "đợt" (epoch) riêng cho khóa system_prompt bằng localStorage (cùng cơ chế với
+// generation của nút khôi phục cài đặt gốc, nhưng chỉ áp cho prompt hệ thống): khóa cấu hình mới chưa có giá trị nên tự dùng
+// bản mặc định trong code. Các cài đặt khác và API key không bị đổi.
+var TRANSLATION_PROMPT_EPOCH_KEY = "translation_prompt_epoch";
+
+function translationPromptEpoch() {
+    var value = 0;
+    try {
+        value = parseInt(localStorage.getItem(TRANSLATION_PROMPT_EPOCH_KEY), 10);
+    } catch (e) {}
+    return isNaN(value) || value < 0 ? 0 : value;
+}
+
+function translationNextPromptEpoch() {
+    var epoch = translationPromptEpoch() + 1;
+    localStorage.setItem(TRANSLATION_PROMPT_EPOCH_KEY, String(epoch));
+    return epoch;
+}
+
 function translationConfigKey(key) {
     // vBook recognizes this exact config key for API-key group linking.
     // Keep it stable even when the rest of the extension config is versioned.
     if (String(key) === "api_key") return "api_key";
     var generation = translationConfigGeneration();
-    return generation > 0 ? "g" + generation + "_" + key : key;
+    var base = generation > 0 ? "g" + generation + "_" + key : key;
+    if (String(key) === "system_prompt") {
+        var epoch = translationPromptEpoch();
+        if (epoch > 0) return "p" + epoch + "_" + base;
+    }
+    return base;
 }
 
 function translationReadApiKeyValue() {

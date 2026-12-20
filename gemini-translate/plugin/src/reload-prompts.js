@@ -30,24 +30,16 @@ function execute() {
         var bypassErr = writePromptTable(BYPASS_PROMPT_SCOPE, BYPASS_PROMPT_TABLE, translationDefaultBypassPrompts());
         if (bypassErr) return Response.error(bypassErr);
 
-        // v73: prompt hệ thống lưu trong cấu hình (config "system_prompt") chứ không nằm trong các bảng prompt ở trên.
-        // Trước đây nút này không đụng tới nó nên prompt hệ thống cũ (hoặc ô trống) vẫn còn, phải bấm khôi phục cài đặt gốc mới có bản mới.
-        // Ghi đè bằng prompt mặc định hiện tại trong code. Chỉ đụng tới đúng khóa này, API key và các cài đặt khác giữ nguyên.
+        // v75: prompt hệ thống nằm trong cấu hình chứ không trong các bảng trên, và localConfig không có setItem trong action.
+        // Đổi đợt riêng cho khóa system_prompt để nó trở về bản mặc định trong code; bản đã lưu trước đó vẫn nằm ở khóa cũ
+        // nhưng không còn được dùng. API key và các cài đặt khác giữ nguyên.
         try {
-            localConfig.setItem(translationConfigKey("system_prompt"), translationDefaultSystemPrompt());
+            translationNextPromptEpoch();
         } catch (e) {
-            return Response.error("Không thể ghi lại prompt hệ thống mặc định: " + String(e));
+            return Response.error("Không thể đặt lại prompt hệ thống: " + String(e));
         }
 
-        // v73: prompt phân tích tên & quan hệ (mục Lọc Name) cũng được config.js chép vào cấu hình lần đầu rồi dùng bản đã lưu,
-        // nên bản mặc định mới (quy tắc tên nước ngoài dạng Latin) sẽ không có hiệu lực nếu không ghi đè ở đây.
-        try {
-            localConfig.setItem(translationConfigKey(MEMORY_ANALYSIS_PROMPT_KEY), translationDefaultAnalysisPromptTemplate());
-        } catch (e2) {
-            return Response.error("Không thể ghi lại prompt phân tích tên mặc định: " + String(e2));
-        }
-
-        return Response.success("Đã nạp lại toàn bộ prompt mặc định (prompt hệ thống, prompt phân tích tên, thể loại, khối dùng chung, đại từ, danh hiệu, độ tự do câu chữ, giọng kể, prompt lách). API key và bộ nhớ dịch theo truyện vẫn được giữ nguyên. Hãy mở lại trang cài đặt extension để thấy prompt mới.");
+        return Response.success("Đã nạp lại toàn bộ prompt mặc định (prompt hệ thống, thể loại, khối dùng chung, đại từ, danh hiệu, độ tự do câu chữ, giọng kể, prompt lách). API key và bộ nhớ dịch theo truyện vẫn được giữ nguyên. Hãy mở lại trang cài đặt extension để thấy prompt mới.");
     } catch (e) {
         return Response.error("Nạp lại prompt thất bại: " + String(e));
     }
