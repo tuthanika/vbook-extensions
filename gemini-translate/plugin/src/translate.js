@@ -933,7 +933,8 @@ function extractTranslationMemory(endpoint, apiKeys, preferredApiKey, original, 
     var analysisTemp = translationResolveMemoryAnalysisTemperature();
     var instruction = "Xác định tối đa 20 tên riêng, địa danh, tổ chức, danh hiệu hoặc thuật ngữ thực sự ổn định trong nguyên văn (" + sourceName + "). " +
         "Dùng bản dịch để nhận diện tên tương ứng; thực thể dùng để nhận diện danh tính, thuật ngữ dùng để giữ cách dịch của khái niệm có nghĩa chuyên biệt. Không biến thành tố cấu tạo của tên riêng thành thuật ngữ chỉ vì nó lặp lại. Chỉ học những mục phù hợp với quy tắc dịch của truyện. " +
-        "Khi nguồn là tiếng Trung và đích là tiếng Việt, tên thuần Trung Quốc dùng Hán Việt chuẩn; tên người nước ngoài được phiên âm bằng chữ Hán thì dùng dạng Latin phổ biến nếu xác định được danh tính. Với cặp ngôn ngữ khác, theo quy ước của ngôn ngữ đích. " +
+        // v73: bỏ điều kiện "nếu xác định được danh tính" (xem prompts.js); tên Nhật, Hàn cũng để Latin.
+        "Khi nguồn là tiếng Trung và đích là tiếng Việt, tên thuần Trung Quốc dùng Hán Việt chuẩn; tên người, địa danh nước ngoài (phương Tây, Nhật, Hàn...) được viết hoặc phiên âm bằng chữ Hán thì dùng dạng Latin gốc hoặc phiên âm Latin quen thuộc (爱丽丝 → Alice, 艾琳 → Irene), không Hán Việt; không chắc dạng gốc thì khôi phục theo âm đọc. Với cặp ngôn ngữ khác, theo quy ước của ngôn ngữ đích. " +
         "Bỏ qua lời tác giả giao lưu với độc giả, tên tác phẩm khác hoặc bình luận ngoài lề không thuộc mạch truyện. " +
         "Chỉ trả về JSON dạng: " +
         '{"memory":[{"source":"tên chính đúng như nguyên văn","target":"tên/thuật ngữ tương ứng, không kèm cách xưng hô","kind":"character|place|organization|term","aliases":["bí danh/tên khác thực sự của cùng nhân vật"],"aliasTargets":{"bí danh":"bản dịch riêng của bí danh"},"gender":"male|female|unknown","role":"vai trò ngắn","relationships":[{"with":"tên nguyên văn của người kia","type":"quan hệ"}],"note":"ghi chú nhận diện ngắn, không ghi cách xưng hô"}]}. ' +
@@ -1444,12 +1445,13 @@ function buildInstruction(text, from, to, source, style, customInstruction, memo
     }
     // v72: đoạn cuối prompt có trọng số gần nhất nên câu "dùng Hán Việt chuẩn khi phù hợp" từng lấn át quy ước địa danh/danh xưng ở trên;
     // đã thu hẹp để Hán Việt chỉ áp cho tên riêng chưa có quy ước.
+    // v73: câu cuối này từng không có ngoại lệ nên ép tên nước ngoài (Alice, Irene) về Hán Việt; nay Hán Việt chỉ áp cho tên thuần Trung Quốc.
     if (translationSourceDiffers(text, from, to)) {
         template += "\n\nBẮT BUỘC VỀ NGÔN NGỮ: mọi câu trong bản dịch phải viết bằng " + targetLanguage +
             ", kể cả tiêu đề, lời tác giả, lời nhắn, quảng cáo, ghi chú và thông báo hệ thống. ";
         if (chineseSource && !translationWritesHan(to)) {
             template += "Không để sót bất kỳ chữ Hán nào; tên riêng và thuật ngữ xử lý theo ngữ cảnh, bộ nhớ và YÊU CẦU RIÊNG " +
-                (to === "vi" ? "(dùng Hán Việt chuẩn cho tên riêng chưa có quy ước; còn lại theo quy ước đã chọn, nhất quán ở mọi nơi). " : "(phiên âm theo quy ước phổ biến của " + targetLanguage + "). ");
+                (to === "vi" ? "(dùng Hán Việt chuẩn chỉ cho tên thuần Trung Quốc chưa có quy ước; tên người, địa danh nước ngoài (phương Tây, Nhật, Hàn...) viết dạng Latin, không Hán Việt; còn lại theo quy ước đã chọn, nhất quán ở mọi nơi). " : "(phiên âm theo quy ước phổ biến của " + targetLanguage + "). ");
         } else {
             template += "Không để sót câu hoặc cụm từ nào bằng ngôn ngữ gốc. ";
         }
@@ -1504,4 +1506,3 @@ function dbgLog(msg) {
         // Logging must never interrupt translation.
     }
 }
-
