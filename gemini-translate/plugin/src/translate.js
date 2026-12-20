@@ -875,6 +875,33 @@ function translationReadStoredMemory(context, source) {
     return { target: String(raw), kind: "term", note: "" };
 }
 
+// v74: so khớp gần đúng hai cụm ghi chú (cùng ý, khác vài chữ như "một thành viên" / "thành viên").
+// Coi là trùng khi từ của cụm ngắn hơn nằm gần hết trong cụm kia (từ 80%, cụm có ít nhất 3 từ).
+function translationNoteTokens(text) {
+    var parts = String(text || "").toLowerCase().split(/[\s,，。.!！?？:：;；、]+/);
+    var seen = {};
+    var tokens = [];
+    for (var i = 0; i < parts.length; i++) {
+        if (parts[i] && !seen[parts[i]]) {
+            seen[parts[i]] = true;
+            tokens.push(parts[i]);
+        }
+    }
+    return tokens;
+}
+
+function translationNoteNearDuplicate(a, b) {
+    var ta = translationNoteTokens(a);
+    var tb = translationNoteTokens(b);
+    var min = Math.min(ta.length, tb.length);
+    if (min < 3) return false;
+    var set = {};
+    for (var i = 0; i < ta.length; i++) set[ta[i]] = true;
+    var common = 0;
+    for (var j = 0; j < tb.length; j++) if (set[tb[j]]) common++;
+    return common / min >= 0.8;
+}
+
 function translationMergeMemoryText(oldValue, newValue, maxLength) {
     var result = [];
     var values = [String(oldValue || ""), String(newValue || "")];
@@ -888,6 +915,12 @@ function translationMergeMemoryText(oldValue, newValue, maxLength) {
             for (var k = 0; k < result.length; k++) {
                 var existingKey = result[k].toLowerCase().replace(/[\s，,。.!！?？:：]+/g, "");
                 if (existingKey === key) {
+                    duplicate = true;
+                    break;
+                }
+                if (translationNoteNearDuplicate(result[k], part)) {
+                    // Cùng ý: giữ một cụm, ưu tiên cụm đầy đủ hơn.
+                    if (translationNoteTokens(part).length > translationNoteTokens(result[k]).length) result[k] = part;
                     duplicate = true;
                     break;
                 }
@@ -940,7 +973,7 @@ function extractTranslationMemory(endpoint, apiKeys, preferredApiKey, original, 
         "PHÂN BIỆT BẮT BUỘC: aliases chỉ chứa tên khác, biệt hiệu hoặc tên giả thực sự của cùng một nhân vật. Cách gọi theo quan hệ, vai vế hoặc chức danh không phải bí danh; nếu xác định được người được gọi, gắn thông tin vào đúng nhân vật thay vì tạo hồ sơ mới. Chỉ liên kết hai cách gọi khi có bằng chứng rõ; nếu chưa chắc, không gộp. " +
         "Với character, aliasTargets lưu bản dịch riêng của từng bí danh; target chỉ lưu tên chính. Không đưa đại từ, danh xưng hoặc cách xưng hô vào target, aliases hay note. Không biến cách gọi xuất hiện trong một câu thành tên chuẩn toàn truyện. " +
         "Với place, lưu cách dịch tên địa danh đã có căn cứ; không tự thêm hoặc bỏ thành tố địa lý theo một công thức chung. Chỉ tách một địa danh nằm trong tên tổ chức thành mục riêng khi nó cũng được nhắc đến độc lập trong nguyên văn; giữ tên tổ chức là một thực thể riêng. " +
-        "Với character, điền gender khi có bằng chứng; role và relationships chỉ ghi khi nguyên văn chứng minh rõ, không suy đoán. Note chỉ là một cụm ngắn chứa thông tin quan trọng chưa có ở role/relationships/aliases; không lặp vai trò, quan hệ, không viết diễn giải dài; không có gì bổ sung thì để rỗng. Mỗi source phải là chuỗi con chính xác trong NGUYÊN VĂN. Không lấy từ thông thường; không chắc thì bỏ qua.";
+        "Với character, điền gender khi có bằng chứng; role và relationships chỉ ghi khi nguyên văn chứng minh rõ, không suy đoán; mỗi người liên quan chỉ ghi MỘT quan hệ, gọn trong vài từ, không viết lại quan hệ đã có trong bộ nhớ bằng cách diễn đạt khác. Note chỉ là một cụm ngắn chứa thông tin quan trọng chưa có ở role/relationships/aliases; không lặp vai trò, quan hệ, không viết diễn giải dài; không có gì bổ sung thì để rỗng. Mỗi source phải là chuỗi con chính xác trong NGUYÊN VĂN. Không lấy từ thông thường; không chắc thì bỏ qua.";
     if (memoryPrompt) instruction += "\n\nBỘ NHỚ HIỆN TẠI (chỉ dùng để nhận diện, không ép cách xưng hô):\n" + memoryPrompt;
     if (stylePrompt) instruction += "\n\nBỐI CẢNH / THỂ LOẠI TRUYỆN:\n" + stylePrompt;
     if (addressPrompt) instruction += "\n\nYÊU CẦU XƯNG HÔ ĐÃ CHỌN:\n" + addressPrompt;
@@ -1034,6 +1067,10 @@ function extractTranslationMemory(endpoint, apiKeys, preferredApiKey, original, 
 }
 
 function translationMergeLearnedRelationships(oldRelationships, newRelationships, context) {
+    // v74: trước đây khóa gộp là "với|loại" nên mỗi lần học, model diễn đạt khác đi ("bạn", "chủ nhà và búp bê", "bạn và chủ nhà"...)
+    // lại thêm một dòng mới cho cùng một người (có nhân vật phình tới 20 dòng cho 7 người).
+    // Nay mỗi người liên quan chỉ giữ MỘT quan hệ: giữ cách ghi đã có (ổn định, giống quy ước giữ target cũ),
+    // chỉ bổ sung cách xưng hô còn trống. Tên bí danh được đưa về tên chính để không tách thành hai dòng.
     var result = [];
     var input = [];
     if (Array.isArray(oldRelationships)) input = input.concat(oldRelationships);
@@ -1044,16 +1081,20 @@ function translationMergeLearnedRelationships(oldRelationships, newRelationships
         var withName = String(rel.with || "").trim();
         var type = String(rel.type || "").trim();
         if (!withName || !type || withName.length > 80 || type.length > 80) continue;
+        var withKey = withName;
+        try {
+            var owner = context ? translationFindMemoryCanonical(context, withName) : "";
+            if (owner) withKey = String(owner);
+        } catch (eOwner) {}
         var clean = {
-            with: withName,
+            with: withKey,
             type: type,
             addressTo: String(rel.addressTo || "").trim().substring(0, 40),
             addressFrom: String(rel.addressFrom || "").trim().substring(0, 40)
         };
-        var key = clean.with + "|" + clean.type;
         var found = false;
         for (var j = 0; j < result.length; j++) {
-            if (result[j].with + "|" + result[j].type !== key) continue;
+            if (result[j].with !== withKey) continue;
             if (!result[j].addressTo && clean.addressTo) result[j].addressTo = clean.addressTo;
             if (!result[j].addressFrom && clean.addressFrom) result[j].addressFrom = clean.addressFrom;
             found = true;
