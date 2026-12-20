@@ -933,7 +933,6 @@ function extractTranslationMemory(endpoint, apiKeys, preferredApiKey, original, 
     var analysisTemp = translationResolveMemoryAnalysisTemperature();
     var instruction = "Xác định tối đa 20 tên riêng, địa danh, tổ chức, danh hiệu hoặc thuật ngữ thực sự ổn định trong nguyên văn (" + sourceName + "). " +
         "Dùng bản dịch để nhận diện tên tương ứng; thực thể dùng để nhận diện danh tính, thuật ngữ dùng để giữ cách dịch của khái niệm có nghĩa chuyên biệt. Không biến thành tố cấu tạo của tên riêng thành thuật ngữ chỉ vì nó lặp lại. Chỉ học những mục phù hợp với quy tắc dịch của truyện. " +
-        // v73: bỏ điều kiện "nếu xác định được danh tính" (xem prompts.js); tên Nhật, Hàn cũng để Latin.
         "Khi nguồn là tiếng Trung và đích là tiếng Việt, tên thuần Trung Quốc dùng Hán Việt chuẩn; tên người, địa danh nước ngoài (phương Tây, Nhật, Hàn...) được viết hoặc phiên âm bằng chữ Hán thì dùng dạng Latin gốc hoặc phiên âm Latin quen thuộc (爱丽丝 → Alice, 艾琳 → Irene), không Hán Việt; không chắc dạng gốc thì khôi phục theo âm đọc. Với cặp ngôn ngữ khác, theo quy ước của ngôn ngữ đích. " +
         "Bỏ qua lời tác giả giao lưu với độc giả, tên tác phẩm khác hoặc bình luận ngoài lề không thuộc mạch truyện. " +
         "Chỉ trả về JSON dạng: " +
