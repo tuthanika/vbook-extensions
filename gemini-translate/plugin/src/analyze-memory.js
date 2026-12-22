@@ -21,7 +21,7 @@ function execute() {
         return Response.error("Action này chỉ dùng được khi mở cài đặt Gemini Translate từ một truyện");
     }
 
-    var apiKeys = analysisReadApiKeys();
+    var apiKeys = translationReadApiKeys();
     if (apiKeys.length === 0) {
         return Response.error("Vui lòng thêm Gemini API key trong cài đặt extension");
     }
@@ -228,10 +228,14 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
                 " part=" + (blockIndex + 1) + "/" + blockCount +
                 " httpError=" + lastError
             );
-            if (response.status === 401 || response.status === 403 || response.status === 429) continue;
+            // Google answers a wrong or expired key with 400.
+            var invalidKey = response.status === 400 && /api key/i.test(lastError);
+            translationReportKey(apiKeys[keyIndex], invalidKey ? 401 : response.status, lastError);
+            if (invalidKey || response.status === 401 || response.status === 403 || response.status === 429) continue;
             return { entities: [], error: lastError };
         }
 
+        translationReportKey(apiKeys[keyIndex], 200);
         var responseText = response.text();
         var data;
         try {
@@ -479,24 +483,6 @@ function analysisNormalizeKind(value) {
     var kind = String(value || "term").toLowerCase();
     if (kind === "character" || kind === "place" || kind === "organization" || kind === "term") return kind;
     return "term";
-}
-
-function analysisReadApiKeys() {
-    var raw = analysisReadConfig("api_key", "").trim();
-    if (!raw) return [];
-    var values;
-    try {
-        values = JSON.parse(raw);
-    } catch (e) {
-        values = raw.split("\n");
-    }
-    if (!Array.isArray(values)) values = [String(values)];
-    var keys = [];
-    for (var index = 0; index < values.length; index++) {
-        var key = String(values[index] || "").trim();
-        if (key && keys.indexOf(key) < 0) keys.push(key);
-    }
-    return keys;
 }
 
 function analysisReadConfig(key, fallback) {

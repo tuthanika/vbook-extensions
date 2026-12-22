@@ -2,7 +2,7 @@ load('prompts.js');
 
 function execute() {
     var config = {};
-    config[translationConfigKey("api_key")] = {
+    config.api_key = {
             title: "Gemini API keys",
             subtitle: "Danh sách API key; tự chuyển key khi hết quota",
             default: "",

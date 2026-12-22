@@ -15,6 +15,44 @@ function translationConfigKey(key) {
     return generation > 0 ? "g" + generation + "_" + key : key;
 }
 
+// The entry keeps the plain name "api_key" (the app links key groups to that name only). Versions
+// before it saved the keys under a prefixed name after "restore defaults".
+function translationReadApiKeys() {
+    var raw = "";
+    try {
+        raw = String(localConfig.getItem("api_key") || "").trim();
+        if (!raw || raw === "[]") {
+            raw = String(localConfig.getItem(translationConfigKey("api_key")) || "").trim();
+        }
+    } catch (e) {}
+    if (!raw) return [];
+
+    var values;
+    try {
+        values = JSON.parse(raw);
+    } catch (e2) {
+        values = raw.split("\n");
+    }
+    if (!Array.isArray(values)) values = [String(values)];
+
+    var keys = [];
+    for (var i = 0; i < values.length; i++) {
+        var key = String(values[i] || "").trim();
+        if (key && keys.indexOf(key) === -1) keys.push(key);
+    }
+    return keys;
+}
+
+// Tells a linked API key group how the key went; does nothing for typed keys. Only a rejected
+// key is turned off: 403 can also mean region or model access.
+function translationReportKey(key, status, message) {
+    try {
+        if (status === 200) localConfig.reportApiKey(key, "ok");
+        else if (status === 429 || status === 402) localConfig.reportApiKey(key, "quota", message || "");
+        else if (status === 401) localConfig.reportApiKey(key, "invalid", message || "");
+    } catch (e) {}
+}
+
 function translationNextConfigGeneration() {
     var generation = translationConfigGeneration() + 1;
     localStorage.setItem(TRANSLATION_CONFIG_GENERATION_KEY, String(generation));

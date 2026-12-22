@@ -25,12 +25,6 @@ function execute() {
             isNetworkRequired: true
         },
         {
-            id: "gemini-4-argon",
-            name: "Gemini 4 Argon",
-            description: "Gần bằng Carbon nhưng nhanh hơn; cần tài khoản trả phí",
-            isNetworkRequired: true
-        },
-        {
             id: "gemini-4-carbon",
             name: "Gemini 4 Carbon",
             description: "Model mạnh nhất; chậm, đắt và cần tài khoản trả phí",

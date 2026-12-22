@@ -39,7 +39,7 @@ function execute(text, from, to, source, model, style) {
     }
 
     // Without a key the engine reports it instead of silently translating with QT/Baidu.
-    var apiKeys = readApiKeys();
+    var apiKeys = translationReadApiKeys();
     if (apiKeys.length === 0) {
         return Response.error("Vui lòng thêm Gemini API key trong cài đặt extension");
     }
@@ -150,10 +150,14 @@ function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, max
 
         if (!response.ok) {
             lastError = readApiError(response);
-            if (response.status === 401 || response.status === 403 || response.status === 429) continue;
+            // Google answers a wrong or expired key with 400.
+            var invalidKey = response.status === 400 && /api key/i.test(lastError);
+            translationReportKey(apiKeys[keyIndex], invalidKey ? 401 : response.status, lastError);
+            if (invalidKey || response.status === 401 || response.status === 403 || response.status === 429) continue;
             return { text: "", keyIndex: keyIndex, error: lastError };
         }
 
+        translationReportKey(apiKeys[keyIndex], 200);
         var data;
         try {
             data = JSON.parse(response.text());
@@ -171,8 +175,9 @@ function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, max
         }
 
         var translated = extractText(data);
-        if (!translated) {
-            var reason = blockedReason(data);
+        var reason = blockedReason(data);
+        // Stopped by a filter midway: what arrived is only part of the chapter.
+        if (!translated || (reason && reason !== "STOP")) {
             return {
                 text: "",
                 keyIndex: keyIndex,
@@ -503,7 +508,7 @@ function extractTranslationMemory(endpoint, apiKey, original, translated, from, 
         contents: [{ role: "user", parts: [{ text: "NGUYÊN VĂN:\n" + original + "\n\nBẢN DỊCH:\n" + translated }] }],
         generationConfig: {
             temperature: 0,
-            maxOutputTokens: 2048,
+            maxOutputTokens: 4096,
             responseMimeType: "application/json"
         }
     };
@@ -518,7 +523,7 @@ function extractTranslationMemory(endpoint, apiKey, original, translated, from, 
                 "x-goog-api-key": apiKey
             },
             body: JSON.stringify(request),
-            timeout: 30000
+            timeout: 60000
         });
         if (!response.ok) return [];
         var data = JSON.parse(response.text());
@@ -643,7 +648,7 @@ function translateChineseFragmentsOnce(endpoint, apiKey, items, to, memoryPrompt
                 "x-goog-api-key": apiKey
             },
             body: body,
-            timeout: 30000
+            timeout: 60000
         });
         if (!response.ok) return "";
 
@@ -705,26 +710,6 @@ function readBoolean(key, fallback) {
     return readConfig(key, fallback ? "true" : "false") === "true";
 }
 
-function readApiKeys() {
-    var raw = readConfig("api_key", "").trim();
-    if (!raw) return [];
-
-    var values;
-    try {
-        values = JSON.parse(raw);
-    } catch (e) {
-        values = raw.split("\n");
-    }
-    if (!Array.isArray(values)) values = [String(values)];
-
-    var keys = [];
-    for (var i = 0; i < values.length; i++) {
-        var key = String(values[i] || "").trim();
-        if (key && keys.indexOf(key) === -1) keys.push(key);
-    }
-    return keys;
-}
-
 // Gemma 4 on the Gemini API answers 500/503 on a good share of requests that go through
 // on a second try.
 var SERVER_ERROR_RETRIES = 2;
@@ -761,13 +746,14 @@ var THINKING_LEVELS = { minimal: true, low: true, medium: true, high: true };
 
 // Gemini 3+ thinks at length by default: Gemini 3.6 Flash spent ~9,600 thinking tokens
 // and 74 s on a 4,800-character chapter, 30 s at "low". Older models reject thinkingLevel.
-// Gemma 4 only switches thinking on ("high") or off ("minimal"); Gemini 4 rejects "minimal".
+// Gemma 4 only switches thinking on ("high") or off ("minimal"); Gemini 4, 3.8 Flash and
+// 3.1 Pro reject "minimal".
 function applyGeminiThinking(request, endpoint) {
     var level = readConfig("thinking_level", "low");
     if (!THINKING_LEVELS[level]) return request;
     if (/\/models\/gemma-/.test(String(endpoint || ""))) {
         level = level === "high" ? "high" : "minimal";
-    } else if (/\/models\/gemini-4-/.test(String(endpoint || ""))) {
+    } else if (/\/models\/gemini-(4-|3\.8-flash|3\.1-pro)/.test(String(endpoint || ""))) {
         if (level === "minimal") level = "low";
     } else if (!/\/models\/gemini-[3-9]/.test(String(endpoint || ""))) {
         return request;
@@ -784,7 +770,6 @@ function normalizeModel(model) {
         "gemini-3.6-flash": true,
         "gemini-3.8-flash": true,
         "gemini-4-hydrogen": true,
-        "gemini-4-argon": true,
         "gemini-4-carbon": true,
         "gemini-3-flash-preview": true,
         "gemini-3.1-pro-preview": true,
@@ -797,6 +782,7 @@ function normalizeModel(model) {
     };
     // Shut-down models keep working for saved settings via Google's own replacements.
     var retired = {
+        "gemini-4-argon": "gemini-4-carbon",
         "gemini-3.7-flash": "gemini-3.8-flash",
         "gemini-3.5-flash": "gemini-3.6-flash"
     };
@@ -875,14 +861,11 @@ function extractText(data) {
     if (!content || !content.parts) return "";
 
     var result = "";
-    var fallback = "";
     for (var i = 0; i < content.parts.length; i++) {
         var part = content.parts[i];
-        if (!part || !part.text) continue;
-        fallback += String(part.text);
-        if (!part.thought) result += String(part.text);
+        if (part && part.text && !part.thought) result += String(part.text);
     }
-    return result || fallback;
+    return result;
 }
 
 function blockedReason(data) {
