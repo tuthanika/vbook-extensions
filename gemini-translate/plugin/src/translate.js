@@ -269,12 +269,8 @@ function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, max
             var keyTag = maskApiKey(apiKeys[keyIndex], keyIndex);
             lastError = "[" + keyTag + "] " + readApiError(response);
             dbgLog("API FAIL status=" + response.status + " " + lastError);
-            if (response.status === 429) {
-                translationReportApiKeyStatus(apiKeys[keyIndex], "quota", lastError);
-            } else if (response.status === 401) {
-                translationReportApiKeyStatus(apiKeys[keyIndex], "invalid", lastError);
-            }
-            if (response.status === 401 || response.status === 403 || response.status === 429) continue;
+            var status = translationReportKeyError(apiKeys[keyIndex], response.status, lastError);
+            if (status === 401 || status === 402 || status === 403 || status === 429) continue;
             return { text: "", keyIndex: keyIndex, error: lastError };
         }
 
@@ -299,12 +295,16 @@ function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, max
                " rawOutLen=" + (translated ? translated.length : 0) +
                " rawHan=" + countChinese(translated) + " key=" + maskApiKey(apiKeys[keyIndex], keyIndex));
         dbgLog("MODEL RESPONSE PAYLOAD omitted; chars=" + (translated ? translated.length : 0));
-        if (!translated) {
-            var reason = blockedReason(data);
+        var reason = blockedReason(data);
+        // v16: bộ lọc có thể dừng giữa chừng và vẫn trả về một phần chữ; nhận phần đó sẽ thành chương thiếu nội dung mà không ai biết.
+        if (!translated || (reason && reason !== "STOP")) {
+            var blocked = reason && reason !== "STOP";
+            dbgLog("API BLOCKED reason=" + (reason || "none") + " partialChars=" + (translated ? translated.length : 0));
             return {
                 text: "",
                 keyIndex: keyIndex,
-                error: reason ? "Gemini không thể dịch: " + reason : "Gemini không trả về bản dịch"
+                error: !blocked ? "Gemini không trả về bản dịch" :
+                    (translated ? "Gemini dừng giữa chừng, bản dịch chưa đầy đủ: " + reason : "Gemini không thể dịch: " + reason)
             };
         }
 
@@ -1014,7 +1014,7 @@ function extractTranslationMemory(endpoint, apiKeys, preferredApiKey, original, 
                     "x-goog-api-key": keys[i]
                 },
                 body: requestBody,
-                timeout: 30000
+                timeout: 60000
             });
             if (!response.ok && request.generationConfig.thinkingConfig && analysisIsUnsupportedThinkingError(response)) {
                 delete request.generationConfig.thinkingConfig;
@@ -1027,18 +1027,14 @@ function extractTranslationMemory(endpoint, apiKeys, preferredApiKey, original, 
                         "x-goog-api-key": keys[i]
                     },
                     body: requestBody,
-                    timeout: 30000
+                    timeout: 60000
                 });
             }
             if (!response.ok) {
                 var apiError = readApiError(response);
                 dbgLog("AUTO-LEARN API FAIL status=" + response.status + " key=" + maskApiKey(keys[i], i) + " error=" + apiError);
-                if (response.status === 429) {
-                    translationReportApiKeyStatus(keys[i], "quota", apiError);
-                } else if (response.status === 401) {
-                    translationReportApiKeyStatus(keys[i], "invalid", apiError);
-                }
-                if (response.status === 401 || response.status === 403 || response.status === 429) continue;
+                var learnStatus = translationReportKeyError(keys[i], response.status, apiError);
+                if (learnStatus === 401 || learnStatus === 402 || learnStatus === 403 || learnStatus === 429) continue;
                 break;
             }
             translationReportApiKeyStatus(keys[i], "ok");
@@ -1227,16 +1223,12 @@ function translateChineseFragmentsOnce(endpoint, apiKeys, preferredApiKey, items
                     "x-goog-api-key": keys[i]
                 },
                 body: body,
-                timeout: 30000
+                timeout: 60000
             });
             if (!response.ok) {
                 var apiError = readApiError(response);
-                if (response.status === 429) {
-                    translationReportApiKeyStatus(keys[i], "quota", apiError);
-                } else if (response.status === 401) {
-                    translationReportApiKeyStatus(keys[i], "invalid", apiError);
-                }
-                if (response.status === 401 || response.status === 403 || response.status === 429) continue;
+                var repairStatus = translationReportKeyError(keys[i], response.status, apiError);
+                if (repairStatus === 401 || repairStatus === 402 || repairStatus === 403 || repairStatus === 429) continue;
                 return null;
             }
             translationReportApiKeyStatus(keys[i], "ok");
@@ -1380,6 +1372,7 @@ function readApiError(response) {
     else if (response.status === 429) statusLabel += " (Hết quota / Rate limit)";
     else if (response.status === 403) statusLabel += " (Bị từ chối / Project bị khóa)";
     else if (response.status === 401) statusLabel += " (API key không hợp lệ)";
+    else if (response.status === 402) statusLabel += " (Hết tín dụng trả trước)";
 
     var message = errorData && errorData.error && errorData.error.message ? oneLine(errorData.error.message) : "";
     var extra = extractApiProjectInfo(errorData, errorText);
@@ -1404,7 +1397,7 @@ function applyGeminiThinking(request, endpoint) {
     if (!THINKING_LEVELS[level]) return request;
     if (/\/models\/gemma-/.test(String(endpoint || ""))) {
         level = level === "high" ? "high" : "minimal";
-    } else if (/\/models\/gemini-4-/.test(String(endpoint || ""))) {
+    } else if (translationRejectsMinimalThinking(endpoint)) {
         if (level === "minimal") level = "low";
     } else if (!/\/models\/gemini-[3-9]/.test(String(endpoint || ""))) {
         return request;
@@ -1421,7 +1414,6 @@ function normalizeModel(model) {
         "gemini-3.6-flash": true,
         "gemini-3.8-flash": true,
         "gemini-4-hydrogen": true,
-        "gemini-4-argon": true,
         "gemini-4-carbon": true,
         "gemini-3-flash-preview": true,
         "gemini-3.1-pro-preview": true,
@@ -1433,6 +1425,8 @@ function normalizeModel(model) {
         "gemma-4-26b-a4b-it": true
     };
     var retired = {
+        // v16: Argon đã bị gỡ (theo bản gốc v21); cài đặt cũ tự chuyển sang Carbon.
+        "gemini-4-argon": "gemini-4-carbon",
         "gemini-3.7-flash": "gemini-3.8-flash",
         "gemini-3.5-flash": "gemini-3.6-flash"
     };
@@ -1511,14 +1505,12 @@ function extractText(data) {
     if (!content || !content.parts) return "";
 
     var result = "";
-    var fallback = "";
     for (var i = 0; i < content.parts.length; i++) {
         var part = content.parts[i];
-        if (!part || !part.text) continue;
-        fallback += String(part.text);
-        if (!part.thought) result += String(part.text);
+        // v16: không lấy phần suy nghĩ làm bản dịch, kể cả khi không có phần nào khác.
+        if (part && part.text && !part.thought) result += String(part.text);
     }
-    return result || fallback;
+    return result;
 }
 
 function blockedReason(data) {

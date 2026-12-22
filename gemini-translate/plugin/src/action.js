@@ -9,7 +9,7 @@ function execute() {
         },
         restore_defaults: {
             name: "Khôi phục cài đặt gốc",
-            description: "Đặt lại toàn bộ cấu hình Gemini-End về mặc định (gồm cả API key). Bộ nhớ dịch theo truyện không bị xóa.",
+            description: "Đặt lại toàn bộ cấu hình Gemini-End về mặc định. API key và bộ nhớ dịch theo truyện không bị xóa.",
             script: "reset-defaults.js"
         }
     };

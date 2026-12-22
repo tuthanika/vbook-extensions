@@ -122,6 +122,23 @@ function translationReportApiKeyStatus(apiKey, status, message) {
     return false;
 }
 
+// v16: dùng chung cho mọi nơi gọi API. Google trả 400 (không phải 401) khi key sai hoặc hết hạn, nên quy về 401
+// để chuyển key. 402 = hết tín dụng trả trước, xử lý như hết quota. 403 không báo key hỏng vì có thể do vùng/model.
+function translationReportKeyError(apiKey, status, message) {
+    if (status === 400 && /api key/i.test(String(message || ""))) status = 401;
+    if (status === 429 || status === 402) {
+        translationReportApiKeyStatus(apiKey, "quota", message);
+    } else if (status === 401) {
+        translationReportApiKeyStatus(apiKey, "invalid", message);
+    }
+    return status;
+}
+
+// v16: Gemini 4, 3.8 Flash và 3.1 Pro báo lỗi nếu gửi mức suy nghĩ "minimal".
+function translationRejectsMinimalThinking(endpoint) {
+    return /\/models\/gemini-(4-|3\.8-flash|3\.1-pro)/.test(String(endpoint || ""));
+}
+
 function translationNextConfigGeneration() {
     var generation = translationConfigGeneration() + 1;
     localStorage.setItem(TRANSLATION_CONFIG_GENERATION_KEY, String(generation));
@@ -954,7 +971,7 @@ function applyAnalysisGeminiThinking(request, endpoint) {
 
     var ep = String(endpoint || "");
     var isGemma = /\/models\/gemma-/.test(ep);
-    var isGemini4 = /\/models\/gemini-4-/.test(ep);
+    var noMinimal = translationRejectsMinimalThinking(ep);
     var isGemini3Plus = /\/models\/gemini-[3-9]/.test(ep);
     var isGemini25 = /\/models\/gemini-2\.5-/.test(ep);
 
@@ -962,7 +979,7 @@ function applyAnalysisGeminiThinking(request, endpoint) {
         if (isGemma) {
             request.generationConfig = request.generationConfig || {};
             request.generationConfig.thinkingConfig = { thinkingLevel: "minimal" };
-        } else if (isGemini4) {
+        } else if (noMinimal) {
             request.generationConfig = request.generationConfig || {};
             request.generationConfig.thinkingConfig = { thinkingLevel: "low" };
         } else if (isGemini3Plus) {
@@ -979,7 +996,7 @@ function applyAnalysisGeminiThinking(request, endpoint) {
 
     if (isGemma) {
         level = level === "high" ? "high" : "minimal";
-    } else if (isGemini4) {
+    } else if (noMinimal) {
         if (level === "minimal") level = "low";
     } else if (!isGemini3Plus) {
         return request;

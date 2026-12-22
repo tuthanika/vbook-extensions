@@ -17,7 +17,7 @@ function execute() {
             }
         }
         translationNextConfigGeneration();
-        return Response.success("Đã khôi phục toàn bộ cấu hình và prompt về mặc định. Hãy mở lại trang cài đặt extension.");
+        return Response.success("Đã khôi phục cấu hình và prompt về mặc định (giữ nguyên API key). Hãy mở lại trang cài đặt extension.");
     } catch (e) {
         return Response.error("Không thể khôi phục cài đặt gốc: " + String(e));
     }

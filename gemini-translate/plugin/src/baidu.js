@@ -127,16 +127,14 @@ function baiduGetAcsToken(forceRefresh) {
             "i.focus();var d=new DataTransfer();d.setData('text/plain','\\u4f60\\u597d');" +
             "i.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:d}));" +
             "return 1;})()", 8000);
-        sleep(1800);
-        token = baiduUnwrapBridge(browser.callJs("(window.__vbookAcs&&window.__vbookAcs.length)?window.__vbookAcs[window.__vbookAcs.length-1]:''", 8000));
+        token = baiduWaitForToken(browser, 6000);
 
         // Some page variants only translate after an explicit AI Translate click.
         if (!token) {
             browser.callJs("(function(){var b=Array.prototype.slice.call(document.querySelectorAll('button'))" +
                 ".filter(function(x){return (x.innerText||'').trim()==='AI\\u7ffb\\u8bd1';})[0];" +
                 "if(!b)return 0;b.click();return 1;})()", 8000);
-            sleep(3000);
-            token = baiduUnwrapBridge(browser.callJs("(window.__vbookAcs&&window.__vbookAcs.length)?window.__vbookAcs[window.__vbookAcs.length-1]:''", 8000));
+            token = baiduWaitForToken(browser, 6000);
         }
     } catch (e) {
         token = "";
@@ -147,6 +145,16 @@ function baiduGetAcsToken(forceRefresh) {
 
     if (token) localStorage.setItem(BAIDU_TOKEN_KEY, token);
     return token;
+}
+
+// Slow devices take several seconds to send the page's own request.
+function baiduWaitForToken(browser, timeout) {
+    for (var waited = 0; waited < timeout; waited += 500) {
+        sleep(500);
+        var token = baiduUnwrapBridge(browser.callJs("(window.__vbookAcs&&window.__vbookAcs.length)?window.__vbookAcs[window.__vbookAcs.length-1]:''", 8000));
+        if (token) return token;
+    }
+    return "";
 }
 
 function baiduUnwrapBridge(value) {

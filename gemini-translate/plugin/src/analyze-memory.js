@@ -230,7 +230,7 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
     var requestBody = JSON.stringify(request);
     var lastError = "";
 	// Đổi false sẽ dừng ngay sau khi thử lại x lần, ví dụ đổi 503 thành false nếu lọc dịch lỗi sẽ thử 2 lần rồi dừng
-    var retryableStatuses = { 401: true, 403: true, 429: true, 500: true, 503: true };
+    var retryableStatuses = { 401: true, 402: true, 403: true, 429: true, 500: true, 503: true };
     var serverErrorRetries = 2;
 
     for (var keyIndex = 0; keyIndex < apiKeys.length; keyIndex++) {
@@ -307,17 +307,13 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
         if (!response.ok) {
             var rawErr = analysisApiError(response);
             lastError = "[" + keyLabel + "] " + rawErr;
-            if (response.status === 429) {
-                translationReportApiKeyStatus(apiKeys[keyIndex], "quota", lastError);
-            } else if (response.status === 401) {
-                translationReportApiKeyStatus(apiKeys[keyIndex], "invalid", lastError);
-            }
+            var status = translationReportKeyError(apiKeys[keyIndex], response.status, lastError);
             analysisLog(
                 "Ch." + chapter.position + " (" + (blockIndex + 1) + "/" + blockCount + ") " + lastError +
-                (retryableStatuses[response.status] ? " -> chuyển key" : ""),
+                (retryableStatuses[status] ? " -> chuyển key" : ""),
                 traceLogs
             );
-            if (retryableStatuses[response.status]) continue;
+            if (retryableStatuses[status]) continue;
             return { entities: [], error: lastError };
         }
 
@@ -794,14 +790,12 @@ function analysisExtractText(data) {
     var content = data.candidates[0].content;
     if (!content || !content.parts) return "";
     var result = "";
-    var fallback = "";
     for (var index = 0; index < content.parts.length; index++) {
         var part = content.parts[index];
-        if (!part || !part.text) continue;
-        fallback += String(part.text);
-        if (!part.thought) result += String(part.text);
+        // v16: không lấy phần suy nghĩ làm kết quả phân tích.
+        if (part && part.text && !part.thought) result += String(part.text);
     }
-    return result || fallback;
+    return result;
 }
 
 function analysisMaskApiKey(apiKey, keyIndex) {
@@ -851,6 +845,7 @@ function analysisApiError(response) {
     else if (response.status === 429) statusLabel += " (Hết quota / Rate limit)";
     else if (response.status === 403) statusLabel += " (Bị từ chối / Project bị khóa)";
     else if (response.status === 401) statusLabel += " (API key không hợp lệ)";
+    else if (response.status === 402) statusLabel += " (Hết tín dụng trả trước)";
 
     var message = data && data.error && data.error.message ? analysisOneLine(data.error.message) : "";
     var extra = analysisExtractProjectInfo(data, text);
