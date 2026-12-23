@@ -79,7 +79,8 @@ function execute() {
                 block,
                 chapter.position,
                 translationIsChineseSource(block, languages.from),
-                translationIsChineseLanguage(languages.to)
+                translationIsChineseLanguage(languages.to),
+                analysisIsConvert(block, languages)
             );
             analyzedBlocks++;
         }
@@ -91,6 +92,10 @@ function execute() {
         message += "\n\nNhật ký API:\n" + traceLogs.slice(-15).join("\n");
     }
     return Response.success(message);
+}
+
+function analysisIsConvert(text, languages) {
+    return languages.to === "vi" && !translationIsChineseSource(text, languages.from) && translationLooksVietnamese(text);
 }
 
 function analysisCollectChapters(info, limit) {
@@ -206,7 +211,8 @@ function analysisResolveSettings(sourceName, targetName) {
 
 function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryContext, languages, traceLogs) {
     var chinese = translationIsChineseSource(text, languages.from);
-    var sourceName = chinese ? translationLanguageName("zh") : translationLanguageName(languages.from);
+    var convert = analysisIsConvert(text, languages);
+    var sourceName = chinese ? translationLanguageName("zh") : translationLanguageName(convert ? "vi" : languages.from);
     var targetName = translationLanguageName(languages.to);
     var settings = analysisResolveSettings(sourceName, targetName);
 
@@ -216,7 +222,7 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
     userText += "\n\nNỘI DUNG CẦN PHÂN TÍCH:\n" + text;
 
     var request = {
-        systemInstruction: { parts: [{ text: settings.instruction }] },
+        systemInstruction: { parts: [{ text: settings.instruction + (convert ? TRANSLATION_CONVERT_MEMORY_NOTE : "") }] },
         contents: [{ role: "user", parts: [{ text: userText }] }],
         generationConfig: {
             temperature: settings.temperature,
@@ -230,7 +236,7 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
     var requestBody = JSON.stringify(request);
     var lastError = "";
 	// Đổi false sẽ dừng ngay sau khi thử lại x lần, ví dụ đổi 503 thành false nếu lọc dịch lỗi sẽ thử 2 lần rồi dừng
-    var retryableStatuses = { 401: true, 402: true, 403: true, 429: true, 500: true, 503: true };
+    var retryableStatuses = { 401: true, 402: true, 403: true, 429: true, 500: true, 502: true, 503: true, 529: true };
     var serverErrorRetries = 2;
 
     for (var keyIndex = 0; keyIndex < apiKeys.length; keyIndex++) {
@@ -247,7 +253,7 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
                         "x-goog-api-key": apiKeys[keyIndex]
                     },
                     body: requestBody,
-                    timeout: 120000
+                    timeout: TRANSLATION_TIMEOUT
                 });
             } catch (e) {
                 fetchErr = String(e);
@@ -255,9 +261,10 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
             }
 
             if (response && response.ok) break;
-            if (response && (response.status === 500 || response.status === 503) && attempt < serverErrorRetries) {
+            if (response && translationIsServerError(response.status) && attempt < serverErrorRetries) {
                 var retryMsg = "Ch." + chapter.position + " (" + (blockIndex + 1) + "/" + blockCount + ") [" + keyLabel + "] HTTP " + response.status + " -> thử lại lần " + (attempt + 1) + "/" + serverErrorRetries;
                 analysisLog(retryMsg, traceLogs);
+                sleep(2000);
                 continue;
             }
             break;
@@ -266,10 +273,10 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
         if (!response) {
             lastError = "[" + keyLabel + "] " + (fetchErr || "Lỗi kết nối tới Gemini API");
             analysisLog(
-                "Ch." + chapter.position + " (" + (blockIndex + 1) + "/" + blockCount + ") " + lastError + " -> chuyển key",
+                "Ch." + chapter.position + " (" + (blockIndex + 1) + "/" + blockCount + ") " + lastError,
                 traceLogs
             );
-            continue;
+            return { entities: [], error: lastError };
         }
 
         if (!response.ok && request.generationConfig.thinkingConfig && analysisIsUnsupportedThinkingError(response)) {
@@ -287,7 +294,7 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
                         "x-goog-api-key": apiKeys[keyIndex]
                     },
                     body: requestBody,
-                    timeout: 120000
+                    timeout: TRANSLATION_TIMEOUT
                 });
             } catch (eFallback) {
                 fetchErr = String(eFallback);
@@ -298,10 +305,10 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
         if (!response) {
             lastError = "[" + keyLabel + "] " + (fetchErr || "Lỗi kết nối tới Gemini API");
             analysisLog(
-                "Ch." + chapter.position + " (" + (blockIndex + 1) + "/" + blockCount + ") " + lastError + " -> chuyển key",
+                "Ch." + chapter.position + " (" + (blockIndex + 1) + "/" + blockCount + ") " + lastError,
                 traceLogs
             );
-            continue;
+            return { entities: [], error: lastError };
         }
 
         if (!response.ok) {
@@ -469,8 +476,13 @@ function analysisBuildFallbackNote(entity) {
     return note;
 }
 
-function analysisMergeEntities(bookId, memory, entities, text, position, chinese, chineseTarget) {
+function analysisMergeEntities(bookId, memory, entities, text, position, chinese, chineseTarget, convert) {
     if (!Array.isArray(entities) || entities.length === 0) return 0;
+    if (convert) {
+        entities = entities.map(function (entity) {
+            return translationFilterConvertItem(entity, text, null, memory);
+        }).filter(function (entity) { return entity; });
+    }
 
     // First pass: collect explicit character alias ownership before writing anything.
     // This makes the result independent of whether Gemini lists the nickname before or after the real name.
@@ -848,6 +860,7 @@ function analysisApiError(response) {
     else if (response.status === 402) statusLabel += " (Hết tín dụng trả trước)";
 
     var message = data && data.error && data.error.message ? analysisOneLine(data.error.message) : "";
+    if (response.status === 504 && !message) return translationHttpError("Gemini", 504, "");
     var extra = analysisExtractProjectInfo(data, text);
     var result = statusLabel;
     if (extra) result += " [" + extra + "]";
