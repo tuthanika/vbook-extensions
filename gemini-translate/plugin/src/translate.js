@@ -21,6 +21,13 @@ var MAX_MEMORY_MATCHES = 80;
 var MAX_LEARNED_ITEMS = 20;
 var MAX_CHINESE_REPAIR_FRAGMENTS = 40;
 var CHINESE_FRAGMENT_CONTEXT_LENGTH = 160;
+// A chapter goes to Gemini whole up to this weight (translationTextWeight): some 11,000 Chinese
+// characters or 40,000 of a Vietnamese convert, about 13,000 output tokens either way.
+var MAX_CHAPTER_WEIGHT = 30000;
+var MAX_CHAPTER_LINES = 1000;
+// Everything else can go to Baidu, and lists must come back line for line.
+var MAX_TEXT_LENGTH = 12000;
+var MAX_TEXT_LINES = 200;
 var translationDebugRunId = "";
 
 function execute(text, from, to, source, model, style) {
@@ -69,12 +76,90 @@ function execute(text, from, to, source, model, style) {
         " lines=" + (String(text).match(/\n/g) || []).length + " apiKeys=" + apiKeys.length +
         " modelRequested=" + model);
 
-    if (!shouldUseGemini(source)) {
-        var fallback = translateWithFallback(text, from, to, source);
-        if (fallback.text) return Response.success(fallback.text);
+    // v17: chương dài được cắt ở cuối dòng; mỗi phần dịch và học tên riêng như một lượt đầy đủ.
+    var detected = from === "auto" ? translationDetectLanguage(text) || "auto" : from;
+    var parts = splitText(text, source);
+    var translatedText = "";
+    for (var partIndex = 0; partIndex < parts.length; partIndex++) {
+        var part = parts[partIndex];
+        var isLast = partIndex === parts.length - 1;
+        if (parts.length > 1) dbgLog("PART " + (partIndex + 1) + "/" + parts.length + " chars=" + part.text.length);
+        var partResult = translatePart(part.text, from, detected, to, source, model, style, apiKeys, isLast ? translatedText : null);
+        if (partResult.error) return Response.error(partResult.error);
+        translatedText += partResult.text + part.separator;
+    }
+    dbgLog("========== KẾT THÚC LƯỢT DỊCH " + translationDebugRunId + " ==========");
+    return Response.success(translatedText);
+}
+
+// What fits the user's output limit (about 0.43 tokens per unit of weight); long thinking takes
+// its share of the same limit.
+function maxChapterWeight() {
+    var level = readConfig("thinking_level", "low");
+    var perToken = level === "medium" || level === "high" ? 0.9 : 1.8;
+    var fitting = readNumber("max_output_tokens", 16384, 256, 65536) * perToken;
+    return Math.max(3000, Math.min(MAX_CHAPTER_WEIGHT, fitting));
+}
+
+// Returns [{ text, separator }]: parts of about the same size, cut at line ends.
+function splitText(text, source) {
+    var isChapter = source === "chapterContent";
+    var maxSize = isChapter ? maxChapterWeight() : MAX_TEXT_LENGTH;
+    var maxLines = isChapter ? MAX_CHAPTER_LINES : MAX_TEXT_LINES;
+    var sizeOf = isChapter ? translationTextWeight : function (value) { return value.length; };
+
+    var pieces = [];
+    var lines = text.split("\n");
+    for (var lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+        // A site can serve the whole chapter as one line: that one is cut at sentence ends.
+        var sentences = sizeOf(lines[lineIndex]) > maxSize
+            ? lines[lineIndex].match(/[^.!?\u3002\uff01\uff1f\u2026]*[.!?\u3002\uff01\uff1f\u2026]+|[^.!?\u3002\uff01\uff1f\u2026]+$/g)
+            : [lines[lineIndex]];
+        for (var i = 0; i < sentences.length; i++) {
+            pieces.push({
+                text: sentences[i],
+                separator: i === sentences.length - 1 && lineIndex < lines.length - 1 ? "\n" : "",
+                size: sizeOf(sentences[i]) + 1
+            });
+        }
     }
 
-    if (from === "auto") from = translationDetectLanguage(text) || "auto";
+    var total = 0;
+    for (var j = 0; j < pieces.length; j++) total += pieces[j].size;
+    var count = Math.max(Math.ceil(total / maxSize), Math.ceil(lines.length / maxLines));
+    if (count <= 1) return [{ text: text, separator: "" }];
+
+    var parts = [];
+    var part = null;
+    var used = 0;
+    var partLines = 0;
+    for (var k = 0; k < pieces.length; k++) {
+        if (!part) {
+            part = { text: "", separator: "" };
+            partLines = 0;
+        }
+        part.text += part.separator + pieces[k].text;
+        part.separator = pieces[k].separator;
+        used += pieces[k].size;
+        if (part.separator) partLines++;
+        if (used >= total * (parts.length + 1) / count || partLines >= maxLines || k === pieces.length - 1) {
+            parts.push(part);
+            part = null;
+        }
+    }
+    return parts;
+}
+
+// Returns { text, error }. finishedText is what the parts before this last one gave, null when
+// more parts follow.
+function translatePart(text, givenFrom, from, to, source, model, style, apiKeys, finishedText) {
+    // Nothing but line breaks, as between two parts.
+    if (!text.trim()) return { text: text, error: "" };
+
+    if (!shouldUseGemini(source)) {
+        var fallback = translateWithFallback(text, givenFrom, to, source);
+        if (fallback.text) return { text: fallback.text, error: "" };
+    }
 
     var chineseSource = translationIsChineseSource(text, from);
     var resolvedStyle = translationResolveStyle(style, chineseSource);
@@ -130,7 +215,7 @@ function execute(text, from, to, source, model, style) {
     var result = callGemini(endpoint, apiKeys, requestInstruction, requestText, temperature, maxOutputTokens, bypassPrompt);
     if (result.error) {
         dbgLog("ERROR PRIMARY REQUEST " + result.error);
-        return Response.error(result.error);
+        return { text: "", error: result.error };
     }
     var apiKey = apiKeys[result.keyIndex];
     var finalText = result.text;
@@ -144,38 +229,46 @@ function execute(text, from, to, source, model, style) {
         );
     }
 
-    if (translationIsUntranslated(finalText, text, from, to)) {
-        dbgLog("UNTRANSLATED CHECK=TRUE; bắt đầu retry với cùng instruction bundle");
+    // v17: bản chưa dịch, bị lặp, thiếu nội dung hoặc dài bất thường được thử lại một lần với đủ bộ prompt.
+    var untranslated = translationIsUntranslated(finalText, text, from, to);
+    var allowShort = translationWantsSummary([customInstruction, tonePrompt, loadTranslationStylePrompt(resolvedStyle)].join("\n"));
+    var problem = untranslated ? "" : translationOutputProblem(finalText, text, allowShort);
+    if (untranslated || problem) {
+        dbgLog((untranslated ? "UNTRANSLATED CHECK=TRUE" : "OUTPUT PROBLEM=" + problem) + "; bắt đầu retry với cùng instruction bundle");
         // Retry must retain the exact same complete instruction bundle, including memory.
-        var retryInstruction = requestInstruction +
-            "\n\nNHIỆM VỤ THỬ LẠI: Bản trước chưa được dịch đầy đủ. Hãy dịch toàn bộ văn bản người dùng gửi sang " +
-            translationLanguageName(to) + ". Giữ nguyên mọi quy tắc, tên riêng, thuật ngữ và xưng hô đã nêu ở trên. " +
-            "Không chép lại nguyên văn và không giữ câu nào bằng ngôn ngữ gốc.";
+        var retryInstruction = requestInstruction + (untranslated
+            ? "\n\nNHIỆM VỤ THỬ LẠI: Bản trước chưa được dịch đầy đủ. Hãy dịch toàn bộ văn bản người dùng gửi sang " +
+                translationLanguageName(to) + ". Giữ nguyên mọi quy tắc, tên riêng, thuật ngữ và xưng hô đã nêu ở trên. " +
+                "Không chép lại nguyên văn và không giữ câu nào bằng ngôn ngữ gốc."
+            : "\n\nNHIỆM VỤ THỬ LẠI: viết trọn vẹn từng đoạn của văn bản theo đúng thứ tự, " +
+                "không bỏ đoạn, không lặp lại câu đã viết và không viết thêm.");
         var retry = callGemini(endpoint, apiKeys, retryInstruction, requestText, temperature, maxOutputTokens, bypassPrompt);
         if (retry.error) {
             dbgLog("ERROR RETRY REQUEST " + retry.error);
-            return Response.error(retry.error);
+            return { text: "", error: retry.error };
         }
         apiKey = apiKeys[retry.keyIndex];
         finalText = retry.text;
         dbgLog("RETRY RESPONSE keyIndex=" + retry.keyIndex + " chars=" + finalText.length + " han=" + countChinese(finalText));
-        dbgLog("RETRY OUTPUT CHECK chars=" + finalText.length + " han=" + countChinese(finalText));
         if (shouldRepairChinese(finalText, requestText, from, to)) {
             finalText = repairRemainingChinese(
                 endpoint, apiKeys, apiKey, finalText, to, systemInstruction, maxOutputTokens
             );
         }
-            if (translationIsUntranslated(finalText, text, from, to)) {
-            return Response.error("Gemini trả về bản dịch vẫn giống nguyên văn. Hãy thử lại hoặc đổi model.");
+        var retryProblem = translationIsUntranslated(finalText, text, from, to)
+            ? "vẫn giống nguyên văn"
+            : translationOutputProblem(finalText, text, allowShort);
+        if (retryProblem) {
+            return { text: "", error: "Gemini trả về bản dịch " + retryProblem + ". Hãy thử lại hoặc đổi model." };
         }
-        learnMemory = false;
+        if (untranslated) learnMemory = false;
     }
 
     if (learnMemory) {
 		// The app shows the translation now; what follows only serves the next chapters.
         // Versions without it ignore the status and wait for the return below.
-        if (typeof ai !== "undefined" && ai.emitStatus) {
-            ai.emitStatus(JSON.stringify({ type: "result", text: finalText }));
+        if (finishedText !== null && typeof ai !== "undefined" && ai.emitStatus) {
+            ai.emitStatus(JSON.stringify({ type: "result", text: finishedText + finalText }));
         }
         var memoryModel = translationResolveMemoryAnalysisModel(model);
         var memoryEndpoint = GEMINI_API_BASE + encodeURIComponent(memoryModel) + ":generateContent";
@@ -189,15 +282,14 @@ function execute(text, from, to, source, model, style) {
             memoryContext.prompt, loadTranslationStylePrompt(resolvedStyle), addressPrompt
         );
         dbgLog("AUTO-LEARN RETURN count=" + learnedItems.length);
-        persistTranslationMemory(memoryContext, text, learnedItems);
+        persistTranslationMemory(memoryContext, text, finalText, learnedItems);
         dbgLog("AUTO-LEARN PERSIST finished; records=" + learnedItems.length);
     } else {
         dbgLog("AUTO-LEARN SKIP enabled=" + memoryContext.enabled + " autoSetting=" + readBoolean("auto_translation_memory", true));
     }
 
     dbgLog("FINAL OUTPUT chars=" + finalText.length + " han=" + countChinese(finalText));
-    dbgLog("========== KẾT THÚC LƯỢT DỊCH " + translationDebugRunId + " ==========");
-    return Response.success(finalText);
+    return { text: finalText, error: "" };
 }
 
 // Mặc định mọi truyện dùng temp gốc (0.2). Chỉ khi truyện bật "Tự động temp theo thể loại" mới lấy temp của thể loại đang chọn;
@@ -262,7 +354,7 @@ function callGemini(endpoint, apiKeys, systemInstruction, text, temperature, max
                 "x-goog-api-key": apiKeys[keyIndex]
             },
             body: requestBody,
-            timeout: 120000
+            timeout: TRANSLATION_TIMEOUT
         });
 
         if (!response.ok) {
@@ -377,7 +469,9 @@ function loadTranslationMemory(text, from, to, source) {
         return context;
     }
 
-    if (source !== "chapterContent" || !translationSourceDiffers(text, from, to)) {
+    // v17: Việt Convert là tiếng Việt sang tiếng Việt nhưng vẫn cần bộ nhớ tên riêng.
+    context.convert = translationEditsConvert(from, to);
+    if (source !== "chapterContent" || (!context.convert && !translationSourceDiffers(text, from, to))) {
         dbgLog("MEMORY LOAD SKIP: source=" + source + " differs=" + translationSourceDiffers(text, from, to));
         return context;
     }
@@ -395,7 +489,7 @@ function loadTranslationMemory(text, from, to, source) {
 
     context.enabled = true;
     context.bookId = String(info.id);
-    translationRememberLanguages(context.bookId, from, to);
+    translationRememberLanguages(context.bookId, context.convert ? "auto" : from, to);
 
     try {
         var totalRows = localDatabase.count(TRANSLATION_MEMORY_SCOPE, context.bookId);
@@ -470,6 +564,9 @@ function loadTranslationMemory(text, from, to, source) {
         memorySections.push("THUẬT NGỮ ĐÃ XÁC NHẬN — cách dịch ổn định cho khái niệm chuyên biệt, chỉ dùng khi đúng nghĩa trong ngữ cảnh:\n" + context.termLines.join("\n"));
     }
     if (memorySections.length) context.prompt = "BỘ NHỚ TRUYỆN (phân loại theo chức năng):\n" + memorySections.join("\n\n");
+    if (context.convert && context.prompt) {
+        context.prompt += "\nMỗi mục chỉ áp dụng cho đúng cụm từ đó trong văn bản; không lấy tên trong bộ nhớ gán cho nhân vật khác.";
+    }
     dbgLog("MEMORY PROMPT BUILT chars=" + context.prompt.length + " entity=" + context.entityLines.length +
         " terms=" + context.termLines.length + " dictionaryRows=" + (context.debugDictionaryRows || 0));
 
@@ -734,7 +831,7 @@ function looksLikeJsonResult(value) {
     try { JSON.parse(trimmed); return true; } catch (e) { return false; }
 }
 
-function persistTranslationMemory(context, input, items) {
+function persistTranslationMemory(context, input, translated, items) {
     if (!context.bookId || !Array.isArray(items) || items.length === 0) return;
 
     var records = [];
@@ -742,6 +839,7 @@ function persistTranslationMemory(context, input, items) {
     var recordIndexes = {};
     for (var i = 0; i < items.length && records.length < MAX_LEARNED_ITEMS; i++) {
         var item = items[i];
+        if (context.convert) item = translationFilterConvertItem(item, input, translated, context.existing);
         if (!item) continue;
 
         var source = String(item.source || "").trim();
@@ -753,7 +851,7 @@ function persistTranslationMemory(context, input, items) {
         dbgLog("AUTO-LEARN CANDIDATE kind=" + item.kind + " existing=" + !!context.existing[canonical] +
             " sourceChars=" + source.length + " targetChars=" + target.length);
         if (source.length > 80 || target.length > 160) continue;
-        if (!translationIsMemoryTerm(source, target, input, context.chinese)) continue;
+        if (!context.convert && !translationIsMemoryTerm(source, target, input, context.chinese)) continue;
         if (containsChinese(target) && !translationWritesHan(context.to)) continue;
 
         var old = translationReadStoredMemory(context, canonical);
@@ -974,6 +1072,7 @@ function extractTranslationMemory(endpoint, apiKeys, preferredApiKey, original, 
         "Với character, aliasTargets lưu bản dịch riêng của từng bí danh; target chỉ lưu tên chính. Không đưa đại từ, danh xưng hoặc cách xưng hô vào target, aliases hay note. Không biến cách gọi xuất hiện trong một câu thành tên chuẩn toàn truyện. " +
         "Với place, lưu cách dịch tên địa danh đã có căn cứ; không tự thêm hoặc bỏ thành tố địa lý theo một công thức chung. Chỉ tách một địa danh nằm trong tên tổ chức thành mục riêng khi nó cũng được nhắc đến độc lập trong nguyên văn; giữ tên tổ chức là một thực thể riêng. " +
         "Với character, điền gender khi có bằng chứng; role và relationships chỉ ghi khi nguyên văn chứng minh rõ, không suy đoán; mỗi người liên quan chỉ ghi MỘT quan hệ, gọn trong vài từ, không viết lại quan hệ đã có trong bộ nhớ bằng cách diễn đạt khác. Note chỉ là một cụm ngắn chứa thông tin quan trọng chưa có ở role/relationships/aliases; không lặp vai trò, quan hệ, không viết diễn giải dài; không có gì bổ sung thì để rỗng. Mỗi source phải là chuỗi con chính xác trong NGUYÊN VĂN. Không lấy từ thông thường; không chắc thì bỏ qua.";
+    if (translationEditsConvert(from, to)) instruction += TRANSLATION_CONVERT_MEMORY_NOTE;
     if (memoryPrompt) instruction += "\n\nBỘ NHỚ HIỆN TẠI (chỉ dùng để nhận diện, không ép cách xưng hô):\n" + memoryPrompt;
     if (stylePrompt) instruction += "\n\nBỐI CẢNH / THỂ LOẠI TRUYỆN:\n" + stylePrompt;
     if (addressPrompt) instruction += "\n\nYÊU CẦU XƯNG HÔ ĐÃ CHỌN:\n" + addressPrompt;
@@ -1206,8 +1305,6 @@ function translateChineseFragmentsOnce(endpoint, apiKeys, preferredApiKey, items
         }
     };
     applyGeminiSafetySettings(request);
-    applyGeminiThinking(request, endpoint);
-    var body = JSON.stringify(request);
     var keys = [];
     if (preferredApiKey) keys.push(String(preferredApiKey));
     for (var keyIndex = 0; apiKeys && keyIndex < apiKeys.length; keyIndex++) {
@@ -1216,15 +1313,8 @@ function translateChineseFragmentsOnce(endpoint, apiKeys, preferredApiKey, items
     }
     for (var i = 0; i < keys.length; i++) {
         try {
-            var response = fetchGemini(endpoint, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "x-goog-api-key": keys[i]
-                },
-                body: body,
-                timeout: 60000
-            });
+            // The reader waits for this one.
+            var response = fetchGeminiHelper(endpoint, keys[i], request, 20000);
             if (!response.ok) {
                 var apiError = readApiError(response);
                 var repairStatus = translationReportKeyError(keys[i], response.status, apiError);
@@ -1316,11 +1406,33 @@ function readApiKeys() {
 var SERVER_ERROR_RETRIES = 2;
 
 function fetchGemini(endpoint, options) {
-    var response = fetch(endpoint, options);
-    for (var attempt = 0; attempt < SERVER_ERROR_RETRIES && (response.status === 500 || response.status === 503); attempt++) {
-        response = fetch(endpoint, options);
-    }
-    return response;
+    return translationFetch(endpoint, options, SERVER_ERROR_RETRIES);
+}
+
+// Collecting names and filling in leftover fragments are small lookups: the lite model does them
+// in a second or two, where the chapter's own model took up to a minute. That model steps in
+// only when the key can't use the lite one.
+var GEMINI_HELPER_ENDPOINT = GEMINI_API_BASE + "gemini-3.5-flash-lite:generateContent";
+
+function fetchGeminiHelper(endpoint, apiKey, request, timeout) {
+    var response = sendGeminiHelper(GEMINI_HELPER_ENDPOINT, apiKey, request, timeout);
+    var refused = response.status === 403 || response.status === 404 || response.status === 429;
+    if (!refused || endpoint === GEMINI_HELPER_ENDPOINT) return response;
+    return sendGeminiHelper(endpoint, apiKey, request, timeout);
+}
+
+function sendGeminiHelper(endpoint, apiKey, request, timeout) {
+    delete request.generationConfig.thinkingConfig;
+    applyGeminiThinking(request, endpoint);
+    return fetchGemini(endpoint, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+        },
+        body: JSON.stringify(request),
+        timeout: timeout
+    });
 }
 
 function maskApiKey(apiKey, keyIndex) {
@@ -1375,6 +1487,7 @@ function readApiError(response) {
     else if (response.status === 402) statusLabel += " (Hết tín dụng trả trước)";
 
     var message = errorData && errorData.error && errorData.error.message ? oneLine(errorData.error.message) : "";
+    if (response.status === 504 && !message) return translationHttpError("Gemini", 504, "");
     var extra = extractApiProjectInfo(errorData, errorText);
     var result = statusLabel;
     if (extra) result += " [" + extra + "]";
@@ -1399,7 +1512,7 @@ function applyGeminiThinking(request, endpoint) {
         level = level === "high" ? "high" : "minimal";
     } else if (translationRejectsMinimalThinking(endpoint)) {
         if (level === "minimal") level = "low";
-    } else if (!/\/models\/gemini-[3-9]/.test(String(endpoint || ""))) {
+    } else if (!/\/models\/gemini-([3-9]|helium)/.test(String(endpoint || ""))) {
         return request;
     }
     request.generationConfig = request.generationConfig || {};
@@ -1413,14 +1526,14 @@ function normalizeModel(model) {
         "gemini-3.5-flash-lite": true,
         "gemini-3.6-flash": true,
         "gemini-3.8-flash": true,
+        "gemini-helium": true,
         "gemini-4-hydrogen": true,
+        "gemini-4-neon": true,
         "gemini-4-carbon": true,
         "gemini-3-flash-preview": true,
         "gemini-3.1-pro-preview": true,
         "gemini-3.1-flash-lite": true,
-        "gemini-2.5-flash": true,
         "gemini-2.5-flash-lite": true,
-        "gemini-2.5-pro": true,
         "gemma-4-31b-it": true,
         "gemma-4-26b-a4b-it": true
     };
@@ -1428,7 +1541,9 @@ function normalizeModel(model) {
         // v16: Argon đã bị gỡ (theo bản gốc v21); cài đặt cũ tự chuyển sang Carbon.
         "gemini-4-argon": "gemini-4-carbon",
         "gemini-3.7-flash": "gemini-3.8-flash",
-        "gemini-3.5-flash": "gemini-3.6-flash"
+        "gemini-3.5-flash": "gemini-3.6-flash",
+        "gemini-2.5-pro": "gemini-3.8-flash",
+        "gemini-2.5-flash": "gemini-3.5-flash-lite"
     };
     if (retired[selected]) return retired[selected];
     return models[selected] ? selected : "gemini-3.5-flash-lite";

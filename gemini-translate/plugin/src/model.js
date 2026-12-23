@@ -19,9 +19,21 @@ function execute() {
             isNetworkRequired: true
         },
         {
+            id: "gemini-helium",
+            name: "Gemini Helium",
+            description: "Mới nhất, có free tier; đang quá tải nên có lúc chậm hoặc không trả lời",
+            isNetworkRequired: true
+        },
+        {
             id: "gemini-4-hydrogen",
             name: "Gemini 4 Hydrogen",
             description: "Gemini 4 nhanh và rẻ nhất; có free tier",
+            isNetworkRequired: true
+        },
+        {
+            id: "gemini-4-neon",
+            name: "Gemini 4 Neon",
+            description: "Gần bằng Carbon, nhanh và rẻ hơn; cần tài khoản trả phí",
             isNetworkRequired: true
         },
         {
@@ -49,21 +61,9 @@ function execute() {
             isNetworkRequired: true
         },
         {
-            id: "gemini-2.5-flash",
-            name: "Gemini 2.5 Flash",
-            description: "Ngừng 1/12/2026, tự chuyển sang 3.5 Flash-Lite",
-            isNetworkRequired: true
-        },
-        {
             id: "gemini-2.5-flash-lite",
             name: "Gemini 2.5 Flash-Lite",
             description: "Chỉ dùng được với tài khoản còn quyền truy cập Gemini 2.5",
-            isNetworkRequired: true
-        },
-        {
-            id: "gemini-2.5-pro",
-            name: "Gemini 2.5 Pro",
-            description: "Ngừng 1/12/2026, tự chuyển sang 3.8 Flash",
             isNetworkRequired: true
         },
         {

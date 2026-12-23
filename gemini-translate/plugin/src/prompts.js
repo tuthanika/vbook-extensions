@@ -139,6 +139,128 @@ function translationRejectsMinimalThinking(endpoint) {
     return /\/models\/gemini-(4-|3\.8-flash|3\.1-pro)/.test(String(endpoint || ""));
 }
 
+// Names of a convert mostly stay as they are, so source and target may match. Two capitalised
+// words, or a capital in the middle of a sentence, tell a name from a word opening a sentence.
+// A single word is usually a piece of a name ("Nghiêu" of "Mộ Nghiêu"), and so is a target
+// that lost words ("Tước Tông" for "Chu Tước tông").
+function translationIsConvertName(term, target, text) {
+    if (!term || !translationTermInText(text, term)) return false;
+    var words = term.split(/\s+/);
+    if (words.length < 2 || target.split(/\s+/).length !== words.length) return false;
+    if (target.charAt(0) === target.charAt(0).toLowerCase()) return false;
+    var capitals = 0;
+    for (var i = 0; i < words.length; i++) {
+        var first = words[i].charAt(0);
+        if (first !== first.toLowerCase()) capitals++;
+    }
+    if (capitals >= 2) return true;
+    if (capitals === 0) return false;
+    var position = text.indexOf(term);
+    while (position >= 0) {
+        var before = text.charAt(position - 2);
+        if (text.charAt(position - 1) === " " && (before === "," || before !== before.toUpperCase())) return true;
+        position = text.indexOf(term, position + 1);
+    }
+    return false;
+}
+
+// The app hands Việt Convert over as Vietnamese to Vietnamese.
+function translationEditsConvert(from, to) {
+    return from === "vi" && to === "vi";
+}
+
+// Length of a text in Latin letters: a Han character carries about as much as 2.6 of them,
+// so a chapter and its translation weigh about the same in any pair of languages.
+function translationTextWeight(text) {
+    var letters = String(text || "").replace(/\s+/g, "").length;
+    return letters + translationCountScript(text, "han") * 1.6 +
+        (translationCountScript(text, "kana") + translationCountScript(text, "hangul")) * 0.6;
+}
+
+// How often the most repeated sentence of at least minLength characters occurs.
+function translationMostRepeated(text, minLength) {
+    var sentences = String(text || "").split(/[\n.!?\u3002\uff01\uff1f\u2026]+/);
+    var counts = {};
+    var most = 0;
+    for (var i = 0; i < sentences.length; i++) {
+        var sentence = sentences[i].replace(/\s+/g, " ").trim();
+        if (sentence.length < minLength) continue;
+        var key = "s" + sentence;
+        counts[key] = (counts[key] || 0) + 1;
+        if (counts[key] > most) most = counts[key];
+    }
+    return most;
+}
+
+// Names what is wrong with a result that is no full translation ("" when it looks fine). The
+// limits are far from any real chapter: a wrong alarm would keep the reader from the chapter.
+function translationOutputProblem(translated, original, allowShort) {
+    var inputWeight = translationTextWeight(original);
+    var outputWeight = translationTextWeight(translated);
+    var repeated = translationMostRepeated(translated, 20);
+    if (repeated >= 5 && repeated > translationMostRepeated(original, 2) * 2) return "bị lặp câu";
+    if (!allowShort && inputWeight >= 1000 && outputWeight < inputWeight * 0.25) return "thiếu nhiều nội dung";
+    if (inputWeight >= 500 && outputWeight > inputWeight * 3.5) return "dài bất thường";
+    return "";
+}
+
+// The reader asked for a shortened chapter in their own words ("không tóm tắt" is no such wish).
+function translationWantsSummary(instructions) {
+    var wishes = String(instructions || "").replace(/(không|đừng|chớ|cấm)[^.;\n]*/gi, "");
+    return /tóm tắt|tóm lược|rút gọn|lược bớt|lược bỏ/i.test(wishes);
+}
+
+// v17: bộ lọc cho bộ nhớ Việt Convert. Trả về null nếu mục không phải tên riêng; bí danh và quan hệ (phần riêng
+// của bản mod) cũng phải qua cùng điều kiện. Mục đã có trong bộ nhớ thì vẫn được bổ sung thông tin.
+function translationFilterConvertItem(item, text, translated, known) {
+    if (!item) return null;
+    var source = String(item.source || "").trim();
+    var target = String(item.target || "").trim();
+    if (!known[source]) {
+        if (!translationIsConvertName(source, target, text)) return null;
+        if (translated !== null && !translationTermInText(translated, target)) return null;
+    }
+    var copy = {};
+    for (var key in item) copy[key] = item[key];
+    if (Array.isArray(item.aliases)) {
+        copy.aliases = item.aliases.filter(function (alias) {
+            var value = String(alias || "").trim();
+            return translationIsConvertName(value, value, text);
+        });
+    }
+    if (Array.isArray(item.relationships)) {
+        copy.relationships = item.relationships.filter(function (relation) {
+            var name = String(relation && relation.with || "").trim();
+            return name && (known[name] || translationTermInText(text, name));
+        });
+    }
+    return copy;
+}
+
+var TRANSLATION_CONVERT_MEMORY_NOTE = " Nguyên văn là bản convert tiếng Việt: chỉ lấy tên và thuật ngữ viết hoa; tên không đổi thì target ghi giống source.";
+
+var TRANSLATION_TIMEOUT = 240000;
+
+// Sends the request again when the server fails on its side. 504 stays out: the app also
+// reports its own timeout as 504, and the server may still be working on (and billing) it.
+function translationFetch(url, options, retries) {
+    var response = fetch(url, options);
+    for (var attempt = 0; attempt < retries && translationIsServerError(response.status); attempt++) {
+        sleep(2000);
+        response = fetch(url, options);
+    }
+    return response;
+}
+
+function translationIsServerError(status) {
+    return status === 500 || status === 502 || status === 503 || status === 529;
+}
+
+function translationHttpError(name, status, message) {
+    if (status === 504 && !message) return name + " không phản hồi (hết thời gian chờ hoặc mất mạng). Hãy thử lại hoặc đổi model.";
+    return name + " HTTP " + status + (message ? ": " + message : "");
+}
+
 function translationNextConfigGeneration() {
     var generation = translationConfigGeneration() + 1;
     localStorage.setItem(TRANSLATION_CONFIG_GENERATION_KEY, String(generation));
@@ -972,7 +1094,7 @@ function applyAnalysisGeminiThinking(request, endpoint) {
     var ep = String(endpoint || "");
     var isGemma = /\/models\/gemma-/.test(ep);
     var noMinimal = translationRejectsMinimalThinking(ep);
-    var isGemini3Plus = /\/models\/gemini-[3-9]/.test(ep);
+    var isGemini3Plus = /\/models\/gemini-([3-9]|helium)/.test(ep);
     var isGemini25 = /\/models\/gemini-2\.5-/.test(ep);
 
     if (level === "off") {
