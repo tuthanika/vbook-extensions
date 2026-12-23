@@ -66,7 +66,8 @@ function execute() {
                 block,
                 chapter.position,
                 translationIsChineseSource(block, languages.from),
-                translationIsChineseLanguage(languages.to)
+                translationIsChineseLanguage(languages.to),
+                analysisIsConvert(block, languages)
             );
             analyzedBlocks++;
         }
@@ -75,6 +76,10 @@ function execute() {
     var message = "Đã phân tích " + chapters.length + " chương (" + analyzedBlocks +
         " phần), thực hiện " + changedRows + " lượt cập nhật bộ nhớ dịch";
     return Response.success(message);
+}
+
+function analysisIsConvert(text, languages) {
+    return languages.to === "vi" && !translationIsChineseSource(text, languages.from) && translationLooksVietnamese(text);
 }
 
 function analysisCollectChapters(info, limit) {
@@ -162,7 +167,8 @@ function analysisSplitContent(text, maxLength) {
 
 function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryContext, languages) {
     var chinese = translationIsChineseSource(text, languages.from);
-    var sourceName = chinese ? translationLanguageName("zh") : translationLanguageName(languages.from);
+    var convert = analysisIsConvert(text, languages);
+    var sourceName = chinese ? translationLanguageName("zh") : translationLanguageName(convert ? "vi" : languages.from);
     var targetName = translationLanguageName(languages.to);
     var instruction = "Bạn là biên tập viên phân tích truyện để xây dựng bộ nhớ dịch bền vững từ " + sourceName +
         " sang " + targetName + ". " +
@@ -179,6 +185,9 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
         '"note":"ghi chú ngắn cần cho các chương sau"}]}. ' +
         "source và aliases phải là chuỗi xuất hiện nguyên văn trong đoạn hoặc đã có trong bộ nhớ; target viết bằng " + targetName + ". " +
         "Không lấy đại từ, từ thông thường, câu dài, dữ liệu mơ hồ; tối đa " + ANALYSIS_MAX_ENTITIES + " mục.";
+    if (convert) {
+        instruction += " Nguyên văn là bản convert tiếng Việt: chỉ lấy tên và thuật ngữ viết hoa; tên không đổi thì target ghi giống source.";
+    }
 
     var userText = "CHƯƠNG: " + chapter.title + " (vị trí " + chapter.position +
         ", phần " + (blockIndex + 1) + "/" + blockCount + ")";
@@ -202,15 +211,15 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
     for (var keyIndex = 0; keyIndex < apiKeys.length; keyIndex++) {
         var response;
         try {
-            response = fetch(endpoint, {
+            response = translationFetch(endpoint, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
                     "x-goog-api-key": apiKeys[keyIndex]
                 },
                 body: requestBody,
-                timeout: 120000
-            });
+                timeout: TRANSLATION_TIMEOUT
+            }, 1);
         } catch (e) {
             lastError = String(e);
             analysisLog(
@@ -218,7 +227,7 @@ function analysisRequest(apiKeys, chapter, text, blockIndex, blockCount, memoryC
                 " part=" + (blockIndex + 1) + "/" + blockCount +
                 " requestError=" + lastError
             );
-            continue;
+            return { entities: [], error: lastError };
         }
 
         if (!response.ok) {
@@ -355,7 +364,7 @@ function analysisBuildMemoryContext(memory, text) {
     return lines.join("\n");
 }
 
-function analysisMergeEntities(bookId, memory, entities, text, position, chinese, chineseTarget) {
+function analysisMergeEntities(bookId, memory, entities, text, position, chinese, chineseTarget, convert) {
     if (!Array.isArray(entities) || entities.length === 0) return 0;
     var records = [];
     var touched = {};
@@ -369,7 +378,7 @@ function analysisMergeEntities(bookId, memory, entities, text, position, chinese
         if (analysisContainsChinese(target) && !chineseTarget) continue;
 
         var canonical = analysisFindCanonical(memory, source);
-        if (!canonical && !translationIsMemoryTerm(source, target, text, chinese)) continue;
+        if (!canonical && !translationIsMemoryTerm(source, target, text, chinese, convert)) continue;
         if (!canonical) canonical = source;
         if (touched[canonical]) continue;
 
@@ -522,7 +531,7 @@ function analysisApiError(response) {
         data = null;
     }
     var message = data && data.error && data.error.message ? String(data.error.message) : "";
-    return "Gemini HTTP " + response.status + (message ? ": " + message : "");
+    return translationHttpError("Gemini", response.status, message);
 }
 
 function analysisStripFence(value) {

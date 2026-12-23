@@ -2,7 +2,7 @@ function execute() {
     var actions = {
         restore_defaults: {
             name: "Khôi phục cài đặt gốc",
-            description: "Đặt lại toàn bộ cấu hình Gemini Translate và các prompt đã sửa về mặc định. Bộ nhớ dịch theo truyện không bị xóa.",
+            description: "Đặt lại toàn bộ cấu hình Gemini Translate và các prompt đã sửa về mặc định. API key và bộ nhớ dịch theo truyện không bị xóa.",
             script: "reset-defaults.js"
         }
     };
