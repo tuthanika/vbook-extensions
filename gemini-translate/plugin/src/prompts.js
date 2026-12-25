@@ -441,6 +441,12 @@ function translationDefaultPronounDefinitions() {
   "value": "- Dùng cách gọi hiện đại, trung tính theo quan hệ (bố/con, anh/em, tôi/cậu...); tránh cổ trang cứng (ta, ngươi, huynh, đệ) và không tự chuyển sang lối cổ phong nếu không có căn cứ.\n- Giữ nhất quán cặp đại từ đã dùng cho từng quan hệ, không đổi theo cảm xúc nhất thời; chỉ chuyển sang suồng sã/gay gắt (bố/mày...) khi nguyên tác có xung đột hoặc thay đổi thái độ rõ ràng, và trở lại trung tính khi hết.\n- Lời kể ngôi thứ ba tự nhiên theo tuổi, giới tính và sắc thái nhân vật (anh ấy, cô ấy, ông ấy, bà ấy... hoặc 'hắn', 'gã' khi nhân vật phản diện/xa cách), giữ nhất quán cho từng nhân vật giữa các chương.\n- Suy nghĩ và độc thoại nội tâm giữ nhất quán đại từ tự xưng phù hợp với nhân vật (thường là 'mình' hoặc 'tôi'), không tự đổi tùy hứng giữa các đoạn."
  },
  {
+  "id": "hien-dai-thuan-tq",
+  "name": "Hiện đại thuần kiểu trung",
+  "description": "Giữ nhất quán cặp đại từ theo quan hệ",
+  "value": "- Dùng cách gọi hiện đại, trung tính theo quan hệ, tránh cổ trang cứng và không tự chuyển sang lối cổ phong nếu không có căn cứ.\n- Giữ nhất quán cặp đại từ đã dùng cho từng quan hệ, không đổi theo cảm xúc nhất thời.\n- Lời kể ngôi thứ ba giữ nhất quán cho từng nhân vật theo tuổi, giới tính và sắc thái nhân vật (anh ấy, cô ấy, ông ấy, bà ấy... hoặc 'hắn', 'gã' khi nhân vật phản diện/xa cách).\n- Suy nghĩ và độc thoại nội tâm giữ nhất quán đại từ tự xưng phù hợp với từng nhân vật (thường là 'mình' hoặc 'tôi'), không tự đổi tùy hứng giữa các đoạn."
+ },
+ {
   "id": "hien-dai-linh-hoat",
   "name": "Hiện đại theo thân/sơ (tôi/anh sang mày/tao)",
   "description": "Đổi đại từ theo mức thân/sơ và sắc thái từng cuộc thoại",
@@ -486,6 +492,12 @@ function translationDefaultTitleDefinitions() {
   "name": "Kiểu Trung (Hán Việt toàn phần)",
   "description": "Chu lão sư, Lý tổng, Trần thúc, Lương di, Tô lão: giữ Hán Việt, đặt sau họ/tên",
   "value": "- Cách gọi người ngoài và danh hiệu giống cách gọi của người Trung Quốc: giữ Hán Việt toàn phần, đặt sau họ/tên, không phụ thuộc mức độ thân/sơ ( 周老师 → Chu lão sư; 周师傅 → Chu sư phụ; 陈老板 → Trần lão bản; 李总 → Lý tổng; 林姐 → Lâm tỷ; 王哥 → Vương ca; 陈叔 → Trần thúc; 王伯 → Vương bá; 张婶 → Trương thẩm; 梁姨 → Lương di; 梁阿姨 → Lương a di; 苏老 → Tô lão; 大佬 → đại lão; 同志 → đồng chí ).\n- Dạng không kèm tên (叔叔, 阿姨, 老师...) cũng giữ Hán Việt tương ứng (thúc thúc, a di, lão sư).\n- Biệt danh tiền tố 老X/小X/阿X giữ thứ tự Lão Chu, Tiểu Lưu, A Cường theo quy tắc biệt danh.\n- Một nhân vật đã có cách gọi thì dùng đúng cách gọi đó nhất quán trong cả lời kể lẫn lời thoại."
+ },
+ {
+  "id": "han-viet-thuan-tq",
+  "name": "Thuần Kiểu Trung",
+  "description": "Chu lão sư, Lý tổng, Trần thúc, Lương di, Tô lão: giữ Hán Việt, đặt sau họ/tên",
+  "value": "- Giữ nhất quán trong cả lời kể lẫn lời thoại/ hội thoại cách gọi một nhân vật về chức danh và danh xưng giống cách gọi của người Trung Quốc: Hán Việt toàn phần, đặt sau họ/tên, giữ nhất quán không phụ thuộc mức độ thân/sơ ( 周老师 → Chu lão sư; 周师傅 → Chu sư phụ; 陈老板 → Trần lão bản; 李总 → Lý tổng; 林姐 → Lâm tỷ; 王哥 → Vương ca; 陈叔 → Trần thúc; 王伯 → Vương bá; 张婶 → Trương thẩm; 梁姨 → Lương di; 梁阿姨 → Lương a di; 苏老 → Tô lão; 大佬 → đại lão; 同志 → đồng chí ).\n- Dạng không kèm tên (叔叔, 阿姨, 老师...) cũng giữ Hán Việt tương ứng (thúc thúc, a di, lão sư,...).\n- Biệt danh tiền tố 老X/小X/阿X giữ thứ tự Lão Chu, Tiểu Lưu, A Cường theo quy tắc biệt danh."
  },
  {
   "id": "thuan-viet",
