@@ -85,7 +85,7 @@ function execute() {
             format: "number"
         };
         config[translationConfigKey("thinking_level")] = {
-            title: "Mức suy nghĩ (Gemini 3 trở lên): low nhanh, high kỹ nhưng rất chậm, default theo model; Gemma 4 chỉ high là bật",
+            title: "Mức suy nghĩ (Gemini 3 trở lên): minimal nhanh nhất, low nhanh, high kỹ nhưng rất chậm, default theo model; Gemma 4 chỉ high là bật",
             default: "low",
             values: ["low", "minimal", "medium", "high", "default"],
             mode: "select"
@@ -291,6 +291,13 @@ function execute() {
 
     // LỌC NAME
     if (activeSection === "name_filter") {
+        config[translationConfigKey("memory_analysis_parallel")] = {
+            title: "Số request phân tích gửi cùng lúc",
+            subtitle: "1 - 4; 1 là gửi tuần tự. Cao hơn thì nhanh hơn nhưng dễ chạm giới hạn gọi",
+            default: "2",
+            values: ["1", "2", "3", "4"],
+            mode: "select"
+        };
         config[translationConfigKey("memory_analysis_chapters")] = {
             title: "Số chương phân tích",
             subtitle: "Action sẽ đọc từ chương đang đọc và các chương kế sau, tối đa theo số lượng này",

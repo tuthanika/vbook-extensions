@@ -624,6 +624,51 @@ function translationDropCoveredPlaceLines(lines, text) {
     return kept;
 }
 
+// v19: chỉ gửi quan hệ khi người kia cũng có trong đoạn đang dịch (bộ nhớ vẫn giữ đủ), và viết chung các quan hệ
+// có type giống hệt nhau. Quan hệ đã có cặp xưng hô thì giữ dòng riêng.
+function translationAddRelationshipDetails(context, relationships, text, details) {
+    var groups = {};
+    var order = [];
+    for (var index = 0; index < relationships.length; index++) {
+        var relationship = relationships[index];
+        if (!relationship || !relationship.with || !relationship.type) continue;
+        var name = oneLine(relationship.with);
+        var type = oneLine(relationship.type);
+        if (!translationRelationPresent(context, name, text)) continue;
+        if (relationship.addressTo || relationship.addressFrom) {
+            // v68: cặp xưng hô đã lưu (nếu có) được đưa vào prompt để khóa cách gọi theo quan hệ, trước đây bị bỏ qua.
+            var line = name + ": " + type;
+            if (relationship.addressTo) line += ", gọi " + oneLine(relationship.addressTo);
+            if (relationship.addressFrom) line += ", được gọi " + oneLine(relationship.addressFrom);
+            details.push("quan hệ " + line);
+            continue;
+        }
+        var key = "=" + type.toLowerCase();
+        if (!groups[key]) {
+            groups[key] = { type: type, names: [] };
+            order.push(key);
+        }
+        if (groups[key].names.indexOf(name) < 0) groups[key].names.push(name);
+    }
+    for (var groupIndex = 0; groupIndex < order.length; groupIndex++) {
+        var group = groups[order[groupIndex]];
+        details.push("quan hệ " + group.type + ": " + group.names.join(", "));
+    }
+}
+
+function translationRelationPresent(context, name, text) {
+    if (translationTermInText(text, name)) return true;
+    // Tên không phải chữ Hán trong truyện tiếng Trung thì không đối chiếu được với raw, nên giữ lại.
+    if (context.chinese && !containsChinese(name)) return true;
+    var owner = translationFindMemoryCanonical(context, name) || name;
+    if (owner !== name && translationTermInText(text, owner)) return true;
+    var aliases = translationReadStoredMemory(context, owner).aliases;
+    for (var index = 0; Array.isArray(aliases) && index < aliases.length; index++) {
+        if (translationTermInText(text, oneLine(aliases[index]))) return true;
+    }
+    return false;
+}
+
 function addStoredMemoryLine(context, source, rawValue, text) {
     var target = rawValue;
     var kind = "term";
@@ -646,15 +691,7 @@ function addStoredMemoryLine(context, source, rawValue, text) {
         if (data && data.gender && data.gender !== "unknown") details.push("giới tính: " + oneLine(data.gender));
         if (data && data.role) details.push("vai trò: " + oneLine(data.role));
         if (data && Array.isArray(data.relationships)) {
-            for (var relationshipIndex = 0; relationshipIndex < data.relationships.length; relationshipIndex++) {
-                var relationship = data.relationships[relationshipIndex];
-                if (!relationship || !relationship.with || !relationship.type) continue;
-                var relationshipText = oneLine(relationship.with) + ": " + oneLine(relationship.type);
-                // v68: cặp xưng hô đã lưu (nếu có) được đưa vào prompt để khóa cách gọi theo quan hệ, trước đây bị bỏ qua.
-                if (relationship.addressTo) relationshipText += ", gọi " + oneLine(relationship.addressTo);
-                if (relationship.addressFrom) relationshipText += ", được gọi " + oneLine(relationship.addressFrom);
-                details.push("quan hệ " + relationshipText);
-            }
+            translationAddRelationshipDetails(context, data.relationships, text, details);
         }
         if (data && data.autoNote) {
             var autoNoteLine = oneLine(data.autoNote);
@@ -1421,9 +1458,10 @@ function fetchGeminiHelper(endpoint, apiKey, request, timeout) {
     return sendGeminiHelper(endpoint, apiKey, request, timeout);
 }
 
+// Little to think about, and the chapter's own level ("high") made these take as long as it.
 function sendGeminiHelper(endpoint, apiKey, request, timeout) {
     delete request.generationConfig.thinkingConfig;
-    applyGeminiThinking(request, endpoint);
+    applyGeminiThinking(request, endpoint, "minimal");
     return fetchGemini(endpoint, {
         method: "POST",
         headers: {
@@ -1505,8 +1543,8 @@ function readNumber(key, fallback, min, max) {
 
 var THINKING_LEVELS = { minimal: true, low: true, medium: true, high: true };
 
-function applyGeminiThinking(request, endpoint) {
-    var level = readConfig("thinking_level", "low");
+function applyGeminiThinking(request, endpoint, fixedLevel) {
+    var level = fixedLevel || readConfig("thinking_level", "low");
     if (!THINKING_LEVELS[level]) return request;
     if (/\/models\/gemma-/.test(String(endpoint || ""))) {
         level = level === "high" ? "high" : "minimal";
