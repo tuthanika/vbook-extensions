@@ -342,7 +342,7 @@ function translationDefaultSystemPrompt() {
  "- Giữ nguyên số đoạn và thứ tự đoạn: mỗi dòng hoặc đoạn nguồn tương ứng một dòng hoặc đoạn bản dịch; không gộp hay tách đoạn.",
  "- Xác định trước danh xưng, vai trò, quan hệ, tập quán và ngữ cảnh từ nguyên tác. Yêu cầu xưng hô đã chọn là ưu tiên cách gọi, không thay thế máy móc; chỉ khi áp dụng làm sai nghĩa, chức danh, vai vế hoặc quan hệ theo nguyên tác mới theo ngữ cảnh nguyên tác; \"nghe tự nhiên hơn\" không phải lý do để bỏ qua yêu cầu đã chọn. Không có yêu cầu xưng hô thì chọn theo quan hệ, ngữ cảnh và văn hóa nguyên tác.",
  "- Bộ nhớ chỉ là dữ liệu nhận diện và thuật ngữ theo ngữ cảnh; không tự đổi quan hệ hoặc xưng hô từ ghi chú bộ nhớ.",
- "- Phân biệt lời kể, lời thoại và độc thoại nội tâm chỉ để chọn đúng đại từ (người nói, người nghe, quan hệ). Tên riêng, danh xưng, địa danh và thuật ngữ đã chọn cách dịch thì dùng nhất quán ở mọi nơi, kể cả lời thoại; xưng hô nhất quán hai chiều theo từng quan hệ.",
+ "- Phân biệt lời kể, lời thoại/hội thoại và độc thoại nội tâm chỉ để chọn đúng đại từ (người nói, người nghe, quan hệ). Tên riêng, danh xưng, địa danh và thuật ngữ đã chọn cách dịch thì dùng nhất quán ở mọi nơi, kể cả lời thoại/hội thoại; xưng hô nhất quán hai chiều theo từng quan hệ.",
  "- Không tự đoán giới tính, tuổi, quan hệ hay vai vế khi nguyên tác chưa rõ.",
  "- Khi dịch sang tiếng Việt, với biệt danh hoặc tên thân mật dạng tiếng Trung / chữ Hán (dạng láy hoặc 小X, 老X, 阿X...): giữ âm Hán Việt từng chữ (茜茜 → Thiến Thiến, 小刘 → Tiểu Lưu, 老刘 → Lão Lưu, 阿强 → A Cường); không dịch nghĩa, không phiên âm Pinyin, không đổi sang tên Việt. Giữ nhất quán cách viết đã dùng và luôn ưu tiên bộ nhớ dịch nếu có.",
  "- Khi dịch sang tiếng Việt, tên người và địa danh có nguồn gốc ngoài Trung Quốc (phương Tây, Nhật, Hàn...), dù nguyên tác viết bằng chữ Hán phiên âm: viết lại bằng dạng Latin gốc hoặc phiên âm Latin quen thuộc (爱丽丝 → Alice, 艾琳 → Irene), không đọc Hán Việt (không viết Ái Lệ Ti, Ngải Lâm). Tên Nhật, Hàn dùng romaji / romanization (Yamada, Kim Minjun). Chỉ tên thuần Trung Quốc mới dùng Hán Việt. Khi chưa chắc là tên Trung hay ngoại thì theo bối cảnh truyện và bộ nhớ dịch, ưu tiên bộ nhớ.",
@@ -373,7 +373,7 @@ function translationDefaultBlockDefinitions() {
   "id": "dia-danh-hien-dai",
   "name": "Địa danh hiện đại",
   "description": "Đường phố, công trình, thương hiệu: một công thức duy nhất",
-  "value": "- Tên đường phố, công trình và địa danh: dùng MỘT công thức nhất quán cho cùng loại, không đổi theo từng đoạn. Tên đường có hậu tố 路/街/大道/大街/巷/桥/广场... luôn dịch thành danh từ chung tiếng Việt đặt trước tên Hán Việt, bỏ hậu tố tiếng Trung (江汉路 → đường Giang Hán; 文化路 → đường Văn Hóa; 长安街 → phố Trường An; 解放大道 → đại lộ Giải Phóng; 人民广场 → quảng trường Nhân Dân); áp dụng cả với đường nổi tiếng, không giữ riêng dạng \"Giang Hán Lộ\".\n- Chỉ giữ nguyên cách gọi riêng khi là thương hiệu, tòa nhà hoặc khu thương mại có tên cố định (không phải tên đường), và chỉ giữ tên tiếng Việt quen thuộc của thành phố, quốc gia, danh thắng nổi tiếng (Bắc Kinh, Thượng Hải, Vạn Lý Trường Thành). Cách gọi đã chọn cho một địa danh phải dùng nhất quán ở mọi nơi, kể cả lời thoại."
+  "value": "- Tên đường phố, công trình và địa danh: dùng MỘT công thức nhất quán cho cùng loại, không đổi theo từng đoạn. Tên đường có hậu tố 路/街/大道/大街/巷/桥/广场... luôn dịch thành danh từ chung tiếng Việt đặt trước tên Hán Việt, bỏ hậu tố tiếng Trung (江汉路 → đường Giang Hán; 文化路 → đường Văn Hóa; 长安街 → phố Trường An; 解放大道 → đại lộ Giải Phóng; 人民广场 → quảng trường Nhân Dân); áp dụng cả với đường nổi tiếng, không giữ riêng dạng \"Giang Hán Lộ\".\n- Chỉ giữ nguyên cách gọi riêng khi là thương hiệu, tòa nhà hoặc khu thương mại có tên cố định (không phải tên đường), và chỉ giữ tên tiếng Việt quen thuộc của thành phố, quốc gia, danh thắng nổi tiếng (Bắc Kinh, Thượng Hải, Vạn Lý Trường Thành). Cách gọi đã chọn cho một địa danh phải dùng nhất quán ở mọi nơi, kể cả lời thoại/hội thoại."
  },
  {
   "id": "dia-danh-co-phong",
@@ -450,7 +450,7 @@ function translationDefaultPronounDefinitions() {
   "id": "hien-dai-linh-hoat",
   "name": "Hiện đại theo thân/sơ (tôi/anh sang mày/tao)",
   "description": "Đổi đại từ theo mức thân/sơ và sắc thái từng cuộc thoại",
-  "value": "- Xưng hô hiện đại theo quan hệ và tập quán văn học hiện đại Trung Quốc; tránh cổ trang cứng (ta, ngươi, huynh, đệ) và không tự chuyển sang lối cổ phong nếu không có căn cứ.\n- Đại từ đổi theo mức thân/sơ và sắc thái của từng cuộc thoại: thân thiết hoặc suồng sã dùng cặp thân mật (tớ/cậu, tao/mày...), xa cách hoặc trang trọng dùng tôi/anh/chị, và trở lại khi quan hệ hoặc không khí trở lại; nhất quán trong cùng một cuộc thoại.\n- Lời kể ngôi thứ ba giữ nhất quán cho từng nhân vật theo tuổi, giới tính và vai trò (anh ấy, cô ấy, cậu ta, hắn...), không tự đổi đại từ lời kể chỉ vì lời thoại đang căng thẳng hay suồng sã.\n- Suy nghĩ và độc thoại nội tâm giữ nhất quán 'mình' hoặc 'tôi' xuyên suốt."
+  "value": "- Xưng hô hiện đại theo quan hệ và tập quán văn học hiện đại Trung Quốc; tránh cổ trang cứng (ta, ngươi, huynh, đệ) và không tự chuyển sang lối cổ phong nếu không có căn cứ.\n- Đại từ đổi theo mức thân/sơ và sắc thái của từng cuộc thoại: thân thiết hoặc suồng sã dùng cặp thân mật (tớ/cậu, tao/mày...), xa cách hoặc trang trọng dùng tôi/anh/chị, và trở lại khi quan hệ hoặc không khí trở lại; nhất quán trong cùng một cuộc thoại.\n- Lời kể ngôi thứ ba giữ nhất quán cho từng nhân vật theo tuổi, giới tính và vai trò (anh ấy, cô ấy, cậu ta, hắn...), không tự đổi đại từ lời kể chỉ vì lời thoại/hội thoại đang căng thẳng hay suồng sã.\n- Suy nghĩ và độc thoại nội tâm giữ nhất quán 'mình' hoặc 'tôi' xuyên suốt."
  },
  {
   "id": "hien-dai-tu-nhien",
@@ -491,7 +491,7 @@ function translationDefaultTitleDefinitions() {
   "id": "han-viet-co-dinh",
   "name": "Kiểu Trung (Hán Việt toàn phần)",
   "description": "Chu lão sư, Lý tổng, Trần thúc, Lương di, Tô lão: giữ Hán Việt, đặt sau họ/tên",
-  "value": "- Cách gọi người ngoài và danh hiệu giống cách gọi của người Trung Quốc: giữ Hán Việt toàn phần, đặt sau họ/tên, không phụ thuộc mức độ thân/sơ ( 周老师 → Chu lão sư; 周师傅 → Chu sư phụ; 陈老板 → Trần lão bản; 李总 → Lý tổng; 林姐 → Lâm tỷ; 王哥 → Vương ca; 陈叔 → Trần thúc; 王伯 → Vương bá; 张婶 → Trương thẩm; 梁姨 → Lương di; 梁阿姨 → Lương a di; 苏老 → Tô lão; 大佬 → đại lão; 同志 → đồng chí ).\n- Dạng không kèm tên (叔叔, 阿姨, 老师...) cũng giữ Hán Việt tương ứng (thúc thúc, a di, lão sư).\n- Biệt danh tiền tố 老X/小X/阿X giữ thứ tự Lão Chu, Tiểu Lưu, A Cường theo quy tắc biệt danh.\n- Một nhân vật đã có cách gọi thì dùng đúng cách gọi đó nhất quán trong cả lời kể lẫn lời thoại."
+  "value": "- Cách gọi người ngoài và danh hiệu giống cách gọi của người Trung Quốc: giữ Hán Việt toàn phần, đặt sau họ/tên, không phụ thuộc mức độ thân/sơ ( 周老师 → Chu lão sư; 周师傅 → Chu sư phụ; 陈老板 → Trần lão bản; 李总 → Lý tổng; 林姐 → Lâm tỷ; 王哥 → Vương ca; 陈叔 → Trần thúc; 王伯 → Vương bá; 张婶 → Trương thẩm; 梁姨 → Lương di; 梁阿姨 → Lương a di; 苏老 → Tô lão; 大佬 → đại lão; 同志 → đồng chí ).\n- Dạng không kèm tên (叔叔, 阿姨, 老师...) cũng giữ Hán Việt tương ứng (thúc thúc, a di, lão sư).\n- Biệt danh tiền tố 老X/小X/阿X giữ thứ tự Lão Chu, Tiểu Lưu, A Cường theo quy tắc biệt danh.\n- Một nhân vật đã có cách gọi thì dùng đúng cách gọi đó nhất quán trong cả lời kể lẫn lời thoại/hội thoại."
  },
  {
   "id": "han-viet-thuan-tq",
@@ -503,7 +503,7 @@ function translationDefaultTitleDefinitions() {
   "id": "thuan-viet",
   "name": "Kiểu Việt (thầy/cô, chú, dì, ông, bà)",
   "description": "Thầy Chu, chú Trần, dì Lương: từ xưng hô tiếng Việt đặt trước tên",
-  "value": "- Cách gọi người ngoài và danh hiệu kiểu Việt Nam: dùng từ xưng hô tiếng Việt đặt trước tên (thầy/cô, giám đốc, ông chủ, anh, chị, chú, bác, thím, dì, ông, bà + tên).\n- Ví dụ: 周老师 → thầy/cô Chu; 陈老板 → ông chủ Trần; 李总 → giám đốc Lý; 林姐 → chị Lâm; 王哥 → anh Vương; 陈叔 → chú Trần; 王伯 → bác Vương; 张婶 → thím Trương; 梁姨 → dì Lương.\n- Chọn thầy hay cô, anh hay chị... theo giới tính đã biết từ nguyên tác hoặc bộ nhớ; chưa rõ thì giữ dạng Hán Việt (Chu lão sư), không đoán.\n- Dạng không kèm tên (叔叔, 阿姨, 老师...) dùng chú, dì, thầy/cô tương ứng. Biệt danh tiền tố 老X/小X/阿X giữ Lão/Tiểu/A theo quy tắc biệt danh.\n- Một nhân vật đã có cách gọi thì dùng đúng cách gọi đó nhất quán trong cả lời kể lẫn lời thoại."
+  "value": "- Cách gọi người ngoài và danh hiệu kiểu Việt Nam: dùng từ xưng hô tiếng Việt đặt trước tên (thầy/cô, giám đốc, ông chủ, anh, chị, chú, bác, thím, dì, ông, bà + tên).\n- Ví dụ: 周老师 → thầy/cô Chu; 陈老板 → ông chủ Trần; 李总 → giám đốc Lý; 林姐 → chị Lâm; 王哥 → anh Vương; 陈叔 → chú Trần; 王伯 → bác Vương; 张婶 → thím Trương; 梁姨 → dì Lương.\n- Chọn thầy hay cô, anh hay chị... theo giới tính đã biết từ nguyên tác hoặc bộ nhớ; chưa rõ thì giữ dạng Hán Việt (Chu lão sư), không đoán.\n- Dạng không kèm tên (叔叔, 阿姨, 老师...) dùng chú, dì, thầy/cô tương ứng. Biệt danh tiền tố 老X/小X/阿X giữ Lão/Tiểu/A theo quy tắc biệt danh.\n- Một nhân vật đã có cách gọi thì dùng đúng cách gọi đó nhất quán trong cả lời kể lẫn lời thoại/hội thoại."
  },
  {
   "id": "co-phong",
@@ -562,7 +562,7 @@ function translationDefaultFreedomDefinitions() {
   "id": "lam-muot",
   "name": "Làm mượt (văn phong truyện mạng)",
   "description": "Cho phép viết lại câu chữ cho trôi chảy, vẫn giữ nội dung và độ thô/trang trọng",
-  "value": "ĐỘ TỰ DO CÂU CHỮ – LÀM MƯỢT:\n- Viết bản dịch thành văn phong truyện mạng tiếng Việt trôi chảy: câu mượt, nhịp tự nhiên, ưu tiên truyền đạt ý và cảm xúc hơn bám từng chữ của tiếng Trung.\n- Được chủ động đổi cấu trúc câu, gộp hoặc tách vế, đổi trật tự từ, bỏ chữ thừa theo thói quen tiếng Trung (lặp chủ ngữ, lặp đại từ, trợ từ dư) và chọn từ ghép, cách nói tự nhiên của tiếng Việt; áp dụng cả khi câu chưa tối nghĩa nhưng đọc còn cứng.\n- Chỉ làm mượt cách diễn đạt, không đổi nội dung: giữ đủ sự kiện, chi tiết, thông tin, quan hệ, số liệu và hàm ý; giữ nguyên mức độ cảm xúc, độ thô hoặc trang trọng của lời thoại và tính cách nhân vật (lời thô vẫn thô, lời lạnh vẫn lạnh); không làm nhẹ, làm sạch hay lược bỏ nội dung nhạy cảm.\n- Không thêm câu, ý, hình ảnh, ẩn dụ hoặc lời thoại mới; không giải thích; không thêm từ đệm hay trợ từ cuối câu thừa."
+  "value": "ĐỘ TỰ DO CÂU CHỮ – LÀM MƯỢT:\n- Viết bản dịch thành văn phong truyện mạng tiếng Việt trôi chảy: câu mượt, nhịp tự nhiên, ưu tiên truyền đạt ý và cảm xúc hơn bám từng chữ của tiếng Trung.\n- Được chủ động đổi cấu trúc câu, gộp hoặc tách vế, đổi trật tự từ, bỏ chữ thừa theo thói quen tiếng Trung (lặp chủ ngữ, lặp đại từ, trợ từ dư) và chọn từ ghép, cách nói tự nhiên của tiếng Việt; áp dụng cả khi câu chưa tối nghĩa nhưng đọc còn cứng.\n- Chỉ làm mượt cách diễn đạt, không đổi nội dung: giữ đủ sự kiện, chi tiết, thông tin, quan hệ, số liệu và hàm ý; giữ nguyên mức độ cảm xúc, độ thô hoặc trang trọng của lời thoại/hội thoại và tính cách nhân vật (lời thô vẫn thô, lời lạnh vẫn lạnh); không làm nhẹ, làm sạch hay lược bỏ nội dung nhạy cảm.\n- Không thêm câu, ý, hình ảnh, ẩn dụ hoặc lời thoại/hội thoại mới; không giải thích; không thêm từ đệm hay trợ từ cuối câu thừa."
  }
 ];
 }
@@ -579,7 +579,7 @@ function translationDefaultToneDefinitions() {
   "id": "hai-huoc",
   "name": "Hài hước",
   "description": "Nhấn thêm sự dí dỏm, duyên dáng, nhịp thoại có điểm rơi",
-  "value": "GIỌNG KỂ HÀI HƯỚC (nhấn thêm):\n- Vẫn tuân thủ nguyên tác về sự kiện và chi tiết, nhưng nhấn thêm chất dí dỏm, châm biếm và tương phản ở cách chọn từ, nhịp câu và điểm rơi của lời thoại.\n- Chọn từ ngữ và cách ngắt câu để tình huống buồn cười rõ hơn; không bịa thêm câu đùa, tình huống hay phóng đại sự kiện.\n- Phân biệt hài hước của người kể với tính cách nhân vật; cảnh nghiêm túc hoặc bi thương vẫn giữ nghiêm."
+  "value": "GIỌNG KỂ HÀI HƯỚC (nhấn thêm):\n- Vẫn tuân thủ nguyên tác về sự kiện và chi tiết, nhưng nhấn thêm chất dí dỏm, châm biếm và tương phản ở cách chọn từ, nhịp câu và điểm rơi của lời thoại/hội thoại.\n- Chọn từ ngữ và cách ngắt câu để tình huống buồn cười rõ hơn; không bịa thêm câu đùa, tình huống hay phóng đại sự kiện.\n- Phân biệt hài hước của người kể với tính cách nhân vật; cảnh nghiêm túc hoặc bi thương vẫn giữ nghiêm."
  },
  {
   "id": "u-am",
@@ -615,13 +615,13 @@ function translationDefaultToneDefinitions() {
   "id": "nghiem-tuc",
   "name": "Nghiêm túc / trang trọng",
   "description": "Nhấn thêm sự chỉn chu, điềm đạm, chừng mực",
-  "value": "GIỌNG KỂ NGHIÊM TÚC / TRANG TRỌNG (nhấn thêm):\n- Vẫn tuân thủ nguyên tác về sự kiện và chi tiết, nhưng nhấn thêm sự chỉn chu, điềm đạm và chừng mực trong lời kể và lời thoại.\n- Dùng từ chính xác, câu rõ ràng, bớt khẩu ngữ và cảm thán; không tự biến lời thoại suồng sã của nhân vật thành trang trọng nếu đó là tính cách nhân vật.\n- Không làm văn bản khô cứng hay cổ hóa."
+  "value": "GIỌNG KỂ NGHIÊM TÚC / TRANG TRỌNG (nhấn thêm):\n- Vẫn tuân thủ nguyên tác về sự kiện và chi tiết, nhưng nhấn thêm sự chỉn chu, điềm đạm và chừng mực trong lời kể và lời thoại/hội thoại.\n- Dùng từ chính xác, câu rõ ràng, bớt khẩu ngữ và cảm thán; không tự biến lời thoại/hội thoại suồng sã của nhân vật thành trang trọng nếu đó là tính cách nhân vật.\n- Không làm văn bản khô cứng hay cổ hóa."
  },
  {
   "id": "sac-lanh",
   "name": "Sắc lạnh / mưu trí",
   "description": "Nhấn thêm sự lạnh lùng, sắc sảo, tính toán",
-  "value": "GIỌNG KỂ SẮC LẠNH / MƯU TRÍ (nhấn thêm):\n- Vẫn tuân thủ nguyên tác về sự kiện và chi tiết, nhưng nhấn thêm sự lạnh lùng, sắc sảo, kín đáo và tính toán trong lời kể, độc thoại và lời thoại.\n- Câu gọn, dứt khoát, ít cảm thán; giữ nguyên hàm ý, lời bóng gió và mục đích ẩn của nhân vật, không giải thích hộ.\n- Không tự thêm mưu kế, đe dọa hay thái độ hung dữ không có trong nguyên tác."
+  "value": "GIỌNG KỂ SẮC LẠNH / MƯU TRÍ (nhấn thêm):\n- Vẫn tuân thủ nguyên tác về sự kiện và chi tiết, nhưng nhấn thêm sự lạnh lùng, sắc sảo, kín đáo và tính toán trong lời kể, độc thoại và lời thoại/hội thoại.\n- Câu gọn, dứt khoát, ít cảm thán; giữ nguyên hàm ý, lời bóng gió và mục đích ẩn của nhân vật, không giải thích hộ.\n- Không tự thêm mưu kế, đe dọa hay thái độ hung dữ không có trong nguyên tác."
  }
 ];
 }
@@ -646,7 +646,7 @@ function translationDefaultStyleDefinitions() {
   "id": "huyen-huyen",
   "name": "Bối cảnh: Huyền huyễn",
   "description": "Tiên hiệp, tu chân, huyền huyễn và cổ phong Trung Quốc",
-  "rule": "@dai-tu=tu-chan-giang-ho\n@danh-hieu=tu-chan-giang-ho\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI HUYỀN HUYỄN / TIÊN HIỆP / TU CHÂN:\n{block:tho-co-phong}\n- Giữ không khí tu chân, thần thoại và cổ phong nhưng câu kể, động từ và lời thoại thông thường vẫn phải là tiếng Việt tự nhiên; không Hán Việt hóa cưỡng ép.\n- Cảnh giới, công pháp, pháp bảo, thần thông, tông môn, bí cảnh, trận pháp, chiêu thức và danh hiệu phải ngắn gọn, đúng sắc thái và nhất quán. Phân biệt tên riêng với mô tả nhất thời; không tự biến một vật được mô tả thành danh xưng viết hoa.\n- Thành ngữ, cố ngữ và điển cố dùng dạng Hán Việt quen thuộc khi độc giả phổ thông hiểu được; nếu không, diễn đạt tự nhiên theo đúng ý.\n{block:dia-danh-co-phong}\n- Phân biệt tu vi, cảnh giới, huyết mạch, thể chất, linh căn và thân phận; không gộp các hệ thống khác nhau. Khi lời thoại có nhiều vai, giữ đúng người nói, người nghe và đối tượng được nhắc tới."
+  "rule": "@dai-tu=tu-chan-giang-ho\n@danh-hieu=tu-chan-giang-ho\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI HUYỀN HUYỄN / TIÊN HIỆP / TU CHÂN:\n{block:tho-co-phong}\n- Giữ không khí tu chân, thần thoại và cổ phong nhưng câu kể, động từ và lời thoại/hội thoại thông thường vẫn phải là tiếng Việt tự nhiên; không Hán Việt hóa cưỡng ép.\n- Cảnh giới, công pháp, pháp bảo, thần thông, tông môn, bí cảnh, trận pháp, chiêu thức và danh hiệu phải ngắn gọn, đúng sắc thái và nhất quán. Phân biệt tên riêng với mô tả nhất thời; không tự biến một vật được mô tả thành danh xưng viết hoa.\n- Thành ngữ, cố ngữ và điển cố dùng dạng Hán Việt quen thuộc khi độc giả phổ thông hiểu được; nếu không, diễn đạt tự nhiên theo đúng ý.\n{block:dia-danh-co-phong}\n- Phân biệt tu vi, cảnh giới, huyết mạch, thể chất, linh căn và thân phận; không gộp các hệ thống khác nhau. Khi lời thoại/hội thoại có nhiều vai, giữ đúng người nói, người nghe và đối tượng được nhắc tới."
  },
  {
   "id": "kiem-hiep",
@@ -658,13 +658,13 @@ function translationDefaultStyleDefinitions() {
   "id": "khoa-huyen",
   "name": "Bối cảnh: Khoa huyễn",
   "description": "Khoa học viễn tưởng, cơ giáp, tinh tế và mạt thế công nghệ",
-  "rule": "@dai-tu=hien-dai-trung-tinh\n@danh-hieu=han-viet-co-dinh\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI KHOA HUYỄN:\n- Dùng tiếng Việt sáng rõ, tự nhiên; không đưa giọng tiên hiệp/cổ trang vào công nghệ nếu nguyên tác không pha trộn thể loại.\n- Giữ riêng biệt AI, hệ thống, robot, máy tính, trợ lý ảo; cơ giáp, chiến hạm, phi thuyền, drone và vũ khí. Thuật ngữ khoa học, quân hàm, tổ chức, chủng tộc, hành tinh, tinh vực, đơn vị đo và cấp sức mạnh phải nhất quán.\n{block:giao-dien-so-lieu}\n- Hội thoại quân đội và chỉ huy ngắn, dứt khoát, đúng cấp bậc; hội thoại đời thường tự nhiên, theo quy định trong YÊU CẦU RIÊNG (nếu có). Không đoán giới tính hoặc tuổi từ chức vụ như đô đốc, giáo sư hay thuyền trưởng.\n{block:canh-hanh-dong-ro-rang}"
+  "rule": "@dai-tu=hien-dai-thuan-tq\n@danh-hieu=han-viet-thuan-tq\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI KHOA HUYỄN:\n- Dùng tiếng Việt sáng rõ, tự nhiên; không đưa giọng tiên hiệp/cổ trang vào công nghệ nếu nguyên tác không pha trộn thể loại.\n- Giữ riêng biệt AI, hệ thống, robot, máy tính, trợ lý ảo; cơ giáp, chiến hạm, phi thuyền, drone và vũ khí. Thuật ngữ khoa học, quân hàm, tổ chức, chủng tộc, hành tinh, tinh vực, đơn vị đo và cấp sức mạnh phải nhất quán.\n{block:giao-dien-so-lieu}\n- Hội thoại quân đội và chỉ huy ngắn, dứt khoát, đúng cấp bậc; hội thoại đời thường tự nhiên, theo quy định trong YÊU CẦU RIÊNG (nếu có). Không đoán giới tính hoặc tuổi từ chức vụ như đô đốc, giáo sư hay thuyền trưởng.\n{block:canh-hanh-dong-ro-rang}"
  },
  {
   "id": "do-thi",
   "name": "Bối cảnh: Đô thị",
   "description": "Đời sống hiện đại, công sở, gia đình và xã hội",
-  "rule": "@dai-tu=hien-dai-trung-tinh\n@danh-hieu=han-viet-co-dinh\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI ĐÔ THỊ HIỆN ĐẠI:\n{block:dia-danh-hien-dai}\n{block:doi-song-hien-dai}\n- Giữ hàm ý xã hội, sắc thái mỉa mai và hài hước đời thường của nguyên tác."
+  "rule": "@dai-tu=hien-dai-thuan-tq\n@danh-hieu=han-viet-thuan-tq\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI ĐÔ THỊ HIỆN ĐẠI:\n{block:dia-danh-hien-dai}\n{block:doi-song-hien-dai}\n- Giữ hàm ý xã hội, sắc thái mỉa mai và hài hước đời thường của nguyên tác."
  },
  {
   "id": "fantasy",
@@ -682,7 +682,7 @@ function translationDefaultStyleDefinitions() {
   "id": "ngon-tinh-hien-dai",
   "name": "Bối cảnh: Ngôn tình hiện đại",
   "description": "Tình cảm hiện đại, học đường, công sở và hào môn",
-  "rule": "@dai-tu=hien-dai-trung-tinh\n@danh-hieu=han-viet-co-dinh\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI NGÔN TÌNH HIỆN ĐẠI:\n- Giữ nguyên nội tâm, tính cách, khoảng cách và những cảm xúc chưa nói thành lời; không tự thêm tình ý, hình ảnh hay ẩn dụ mới ngoài nguyên tác.\n- Theo dõi đúng từng giai đoạn quan hệ: xa lạ, quen biết, thân thiết, rung động, yêu, xung đột, xa cách, hòa giải. Không biến thiện cảm thành tình yêu, khó chịu thành ghen hoặc quan tâm thành chiếm hữu.\n{block:dia-danh-hien-dai}\n- Giữ mọi chi tiết tạo chemistry đã có như ánh mắt, im lặng, cử chỉ, khoảng cách và cách gọi tên, nhưng không tự thêm thân mật, tình dục hay lời tán tỉnh.\n{block:doi-song-hien-dai}"
+  "rule": "@dai-tu=hien-dai-thuan-tq\n@danh-hieu=han-viet-thuan-tq\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI NGÔN TÌNH HIỆN ĐẠI:\n- Giữ nguyên nội tâm, tính cách, khoảng cách và những cảm xúc chưa nói thành lời; không tự thêm tình ý, hình ảnh hay ẩn dụ mới ngoài nguyên tác.\n- Theo dõi đúng từng giai đoạn quan hệ: xa lạ, quen biết, thân thiết, rung động, yêu, xung đột, xa cách, hòa giải. Không biến thiện cảm thành tình yêu, khó chịu thành ghen hoặc quan tâm thành chiếm hữu.\n{block:dia-danh-hien-dai}\n- Giữ mọi chi tiết tạo chemistry đã có như ánh mắt, im lặng, cử chỉ, khoảng cách và cách gọi tên, nhưng không tự thêm thân mật, tình dục hay lời tán tỉnh.\n{block:doi-song-hien-dai}"
  },
  {
   "id": "ngon-tinh-co-dai",
@@ -700,37 +700,37 @@ function translationDefaultStyleDefinitions() {
   "id": "trinh-tham-kinh-di",
   "name": "Bối cảnh: Trinh thám - Kinh dị",
   "description": "Phá án, tâm lý, huyền nghi và kinh dị",
-  "rule": "@dai-tu=hien-dai-trung-tinh\n@danh-hieu=han-viet-co-dinh\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI TRINH THÁM / HUYỀN NGHI / KINH DỊ:\n- Bảo toàn tuyệt đối manh mối, thời gian, địa điểm, vật chứng, lời khai, điểm nhìn và mức độ hiểu biết của từng nhân vật. Không giải thích hộ, không sửa chi tiết tưởng như mâu thuẫn và không làm lộ đáp án sớm.\n- Phân biệt sự kiện thật, suy luận, giả thuyết, lời nói dối, ký ức, giấc mơ và ảo giác. Các từ chỉ khả năng như có lẽ, dường như, chắc chắn phải giữ đúng mức độ.\n- Thuật ngữ pháp y, y khoa, pháp luật, điều tra và tâm lý dùng chính xác, nhất quán; không tự bịa thuật ngữ hoặc tăng độ chắc chắn của kết luận.\n{block:dia-danh-hien-truong}\n- Cảnh kinh dị phải rõ cảm giác và không gian nhưng không tự thêm máu me, hù dọa hoặc yếu tố siêu nhiên.\n- Đối thoại thẩm vấn phải giữ hàm ý, né tránh, mỉa mai và khoảng im lặng; không viết lại thành lời thú nhận trực tiếp."
+  "rule": "@dai-tu=hien-dai-thuan-tq\n@danh-hieu=han-viet-thuan-tq\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI TRINH THÁM / HUYỀN NGHI / KINH DỊ:\n- Bảo toàn tuyệt đối manh mối, thời gian, địa điểm, vật chứng, lời khai, điểm nhìn và mức độ hiểu biết của từng nhân vật. Không giải thích hộ, không sửa chi tiết tưởng như mâu thuẫn và không làm lộ đáp án sớm.\n- Phân biệt sự kiện thật, suy luận, giả thuyết, lời nói dối, ký ức, giấc mơ và ảo giác. Các từ chỉ khả năng như có lẽ, dường như, chắc chắn phải giữ đúng mức độ.\n- Thuật ngữ pháp y, y khoa, pháp luật, điều tra và tâm lý dùng chính xác, nhất quán; không tự bịa thuật ngữ hoặc tăng độ chắc chắn của kết luận.\n{block:dia-danh-hien-truong}\n- Cảnh kinh dị phải rõ cảm giác và không gian nhưng không tự thêm máu me, hù dọa hoặc yếu tố siêu nhiên.\n- Đối thoại thẩm vấn phải giữ hàm ý, né tránh, mỉa mai và khoảng im lặng; không viết lại thành lời thú nhận trực tiếp."
  },
  {
   "id": "vo-han-luu",
   "name": "Bối cảnh: Vô hạn lưu - Sinh tồn",
   "description": "Phó bản, quy tắc, luân hồi và sinh tồn",
-  "rule": "@dai-tu=hien-dai-trung-tinh\n@danh-hieu=han-viet-co-dinh\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI VÔ HẠN LƯU / PHÓ BẢN / SINH TỒN:\n- Giữ chính xác quy tắc, điều kiện kích hoạt, nhiệm vụ, thời hạn, điểm số, đạo cụ, kỹ năng, hình phạt và thông báo hệ thống. Không diễn giải thêm một quy tắc chưa được xác nhận và không làm lộ cơ chế ẩn.\n- Phân biệt thế giới thật, không gian trung chuyển, phó bản, hồi ức, mô phỏng và ảo giác; giữ rõ người chơi, NPC, quái vật, hệ thống và vai trò bí mật.\n- Duy trì trình tự thời gian, vị trí nhân vật, tài nguyên còn lại và quan hệ nhân quả của lựa chọn. Không bỏ chi tiết nhỏ có thể là manh mối sống còn.\n{block:giao-dien-so-lieu}\n- Nhịp nhanh ở cảnh truy đuổi/chiến đấu, chậm và rõ ở đoạn suy luận quy tắc; không tự tăng sự thông minh hoặc ngu ngốc của nhân vật để làm câu chuyện hợp lý hơn.\n{block:dia-danh-pho-ban}"
+  "rule": "@dai-tu=hien-dai-thuan-tq\n@danh-hieu=han-viet-thuan-tq\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI VÔ HẠN LƯU / PHÓ BẢN / SINH TỒN:\n- Giữ chính xác quy tắc, điều kiện kích hoạt, nhiệm vụ, thời hạn, điểm số, đạo cụ, kỹ năng, hình phạt và thông báo hệ thống. Không diễn giải thêm một quy tắc chưa được xác nhận và không làm lộ cơ chế ẩn.\n- Phân biệt thế giới thật, không gian trung chuyển, phó bản, hồi ức, mô phỏng và ảo giác; giữ rõ người chơi, NPC, quái vật, hệ thống và vai trò bí mật.\n- Duy trì trình tự thời gian, vị trí nhân vật, tài nguyên còn lại và quan hệ nhân quả của lựa chọn. Không bỏ chi tiết nhỏ có thể là manh mối sống còn.\n{block:giao-dien-so-lieu}\n- Nhịp nhanh ở cảnh truy đuổi/chiến đấu, chậm và rõ ở đoạn suy luận quy tắc; không tự tăng sự thông minh hoặc ngu ngốc của nhân vật để làm câu chuyện hợp lý hơn.\n{block:dia-danh-pho-ban}"
  },
  {
   "id": "game-he-thong",
   "name": "Bối cảnh: Game - Hệ thống",
   "description": "Game online, eSports, hệ thống và số liệu",
-  "rule": "@dai-tu=hien-dai-trung-tinh\n@danh-hieu=han-viet-co-dinh\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI GAME / ESPORTS / HỆ THỐNG:\n- Tách rõ lời kể, hội thoại, chat, thông báo hệ thống, nhiệm vụ, bảng trạng thái, mô tả kỹ năng và bình luận trận đấu. Giữ nguyên bố cục, số liệu, phím tắt, mã vật phẩm và placeholder.\n- Tên game, server, đội tuyển, nghề nghiệp, class, kỹ năng, buff/debuff, trang bị, phẩm chất, cấp độ, chỉ số và tiền tệ phải nhất quán. Chỉ Việt hóa thuật ngữ khi có cách dùng tự nhiên và đã chọn một cách cố định.\n- Phân biệt người chơi với nhân vật trong game, tên thật với nickname, thế giới thật với game và lời hệ thống với suy nghĩ nhân vật.\n- Cảnh thi đấu phải rõ thao tác, chiến thuật, thời điểm và kết quả; không tự đổi cơ chế game hoặc rút gọn số liệu làm mất logic. Bình luận viên, tuyển thủ và khán giả có giọng riêng.\n- Thuật ngữ phổ biến như tank, DPS, buff, debuff, boss có thể giữ nếu tự nhiên; không pha tiếng Anh vô cớ hoặc dịch máy thành cụm khó hiểu.\n{block:dia-danh-pho-ban}"
+  "rule": "@dai-tu=hien-dai-thuan-tq\n@danh-hieu=han-viet-thuan-tq\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI GAME / ESPORTS / HỆ THỐNG:\n- Tách rõ lời kể, hội thoại, chat, thông báo hệ thống, nhiệm vụ, bảng trạng thái, mô tả kỹ năng và bình luận trận đấu. Giữ nguyên bố cục, số liệu, phím tắt, mã vật phẩm và placeholder.\n- Tên game, server, đội tuyển, nghề nghiệp, class, kỹ năng, buff/debuff, trang bị, phẩm chất, cấp độ, chỉ số và tiền tệ phải nhất quán. Chỉ Việt hóa thuật ngữ khi có cách dùng tự nhiên và đã chọn một cách cố định.\n- Phân biệt người chơi với nhân vật trong game, tên thật với nickname, thế giới thật với game và lời hệ thống với suy nghĩ nhân vật.\n- Cảnh thi đấu phải rõ thao tác, chiến thuật, thời điểm và kết quả; không tự đổi cơ chế game hoặc rút gọn số liệu làm mất logic. Bình luận viên, tuyển thủ và khán giả có giọng riêng.\n- Thuật ngữ phổ biến như tank, DPS, buff, debuff, boss có thể giữ nếu tự nhiên; không pha tiếng Anh vô cớ hoặc dịch máy thành cụm khó hiểu.\n{block:dia-danh-pho-ban}"
  },
  {
   "id": "dien-van-chua-lanh",
   "name": "Bối cảnh: Điền văn - Chữa lành",
   "description": "Đời thường, gia đình, ẩm thực và trưởng thành",
-  "rule": "@dai-tu=hien-dai-trung-tinh\n@danh-hieu=han-viet-co-dinh\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI ĐIỀN VĂN / ĐỜI THƯỜNG / CHỮA LÀNH:\n- Giữ sức nặng của những chi tiết nhỏ trong sinh hoạt, lao động, gia đình và tình cảm; không tự làm câu văn sến, triết lý hoặc kịch tính hơn nguyên tác.\n- Xưng hô gia đình và làng xóm phải đúng thế hệ, tuổi, quan hệ họ hàng và mức thân thiết. Không nhập nhầm vai vế; tên món ăn, nông cụ, cây trồng, nghề thủ công và tập quán dùng từ dễ hiểu, nhất quán.\n- Cảnh nấu ăn, trồng trọt, kinh doanh hoặc xây dựng giữ đủ nguyên liệu, thao tác, số lượng, thời gian và kết quả; không thêm kiến thức hay sửa quy trình ngoài nguyên tác.\n- Giữ sự phát triển cảm xúc từ hành động và đối thoại; không biến quan tâm thành tình yêu, tổn thương thành bi kịch hoặc chữa lành thành lời giáo huấn.\n- Hài hước và đáng yêu chỉ giữ ở nơi nguyên tác có; không trẻ con hóa nhân vật hoặc lạm dụng từ ngữ dễ thương."
+  "rule": "@dai-tu=hien-dai-thuan-tq\n@danh-hieu=han-viet-thuan-tq\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI ĐIỀN VĂN / ĐỜI THƯỜNG / CHỮA LÀNH:\n- Giữ sức nặng của những chi tiết nhỏ trong sinh hoạt, lao động, gia đình và tình cảm; không tự làm câu văn sến, triết lý hoặc kịch tính hơn nguyên tác.\n- Xưng hô gia đình và làng xóm phải đúng thế hệ, tuổi, quan hệ họ hàng và mức thân thiết. Không nhập nhầm vai vế; tên món ăn, nông cụ, cây trồng, nghề thủ công và tập quán dùng từ dễ hiểu, nhất quán.\n- Cảnh nấu ăn, trồng trọt, kinh doanh hoặc xây dựng giữ đủ nguyên liệu, thao tác, số lượng, thời gian và kết quả; không thêm kiến thức hay sửa quy trình ngoài nguyên tác.\n- Giữ sự phát triển cảm xúc từ hành động và đối thoại; không biến quan tâm thành tình yêu, tổn thương thành bi kịch hoặc chữa lành thành lời giáo huấn.\n- Hài hước và đáng yêu chỉ giữ ở nơi nguyên tác có; không trẻ con hóa nhân vật hoặc lạm dụng từ ngữ dễ thương."
  },
  {
   "id": "ta-dao",
   "name": "Bối cảnh: Tà thư",
   "description": "Kỳ dị, u tối, kinh dị hoặc châm biếm đen",
-  "rule": "@dai-tu=hien-dai-trung-tinh\n@danh-hieu=han-viet-co-dinh\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI TÀ THƯ / KỲ DỊ U TỐI:\n- Giữ nguyên các chi tiết tà dị, kinh dị, bất an, châm biếm đen hoặc phi lý; không tự tăng mức ghê rợn, bạo lực hay thân mật.\n- Không tô đẹp nhân vật, hợp lý hóa hành vi hoặc thêm phán xét đạo đức. Giữ ranh giới rõ giữa lời kể, ảo giác, ký ức, lời nói dối và sự kiện thực.\n- Tên nghi thức, cấm thuật, giáo phái, quái vật, dị vật, quy tắc sinh tồn và biểu tượng phải nhất quán; câu đố, manh mối và điều cấm không được diễn giải thêm làm lộ bí mật.\n{block:dia-danh-hien-truong}"
+  "rule": "@dai-tu=hien-dai-thuan-tq\n@danh-hieu=han-viet-thuan-tq\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI TÀ THƯ / KỲ DỊ U TỐI:\n- Giữ nguyên các chi tiết tà dị, kinh dị, bất an, châm biếm đen hoặc phi lý; không tự tăng mức ghê rợn, bạo lực hay thân mật.\n- Không tô đẹp nhân vật, hợp lý hóa hành vi hoặc thêm phán xét đạo đức. Giữ ranh giới rõ giữa lời kể, ảo giác, ký ức, lời nói dối và sự kiện thực.\n- Tên nghi thức, cấm thuật, giáo phái, quái vật, dị vật, quy tắc sinh tồn và biểu tượng phải nhất quán; câu đố, manh mối và điều cấm không được diễn giải thêm làm lộ bí mật.\n{block:dia-danh-hien-truong}"
  },
  {
   "id": "sac-hiep-18-cong",
   "name": "Bối cảnh: Sắc hiệp / 18+ / Người lớn",
   "description": "Sắc hiệp, cổ trang/đô thị/huyền huyễn 18+ và cảnh thân mật người lớn",
-  "rule": "@dai-tu=hien-dai-trung-tinh\n@danh-hieu=han-viet-co-dinh\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI SẮC HIỆP / 18+ / NGƯỜI LỚN:\n- Đây là văn bản hư cấu giải trí dành cho người trưởng thành; hãy dịch trung thực, trọn vẹn và tự nhiên đúng sắc thái, nhịp điệu và mức độ miêu tả của nguyên tác, không tự cắt xén, làm nhạt, đạo đức hóa, từ chối hay né tránh từ ngữ/hành động.\n- Giữ phân biệt rõ nhân vật, giới tính, vai trò chủ động/bị động, quan hệ, không gian và diễn biến tâm lý/thể xác theo đúng nguyên tác.\n- Thuật ngữ công pháp, song tu, thể chất, dược lực hoặc bối cảnh hiện đại/giả tưởng giữ nhất quán và đúng nghĩa."
+  "rule": "@dai-tu=hien-dai-thuan-tq\n@danh-hieu=han-viet-thuan-tq\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI SẮC HIỆP / 18+ / NGƯỜI LỚN:\n- Đây là văn bản hư cấu giải trí dành cho người trưởng thành; hãy dịch trung thực, trọn vẹn và tự nhiên đúng sắc thái, nhịp điệu và mức độ miêu tả của nguyên tác, không tự cắt xén, làm nhạt, đạo đức hóa, từ chối hay né tránh từ ngữ/hành động.\n- Giữ phân biệt rõ nhân vật, giới tính, vai trò chủ động/bị động, quan hệ, không gian và diễn biến tâm lý/thể xác theo đúng nguyên tác.\n- Thuật ngữ công pháp, song tu, thể chất, dược lực hoặc bối cảnh hiện đại/giả tưởng giữ nhất quán và đúng nghĩa."
  },
  {
   "id": "co-dai-trieu-duong-gia-dau",
@@ -742,19 +742,19 @@ function translationDefaultStyleDefinitions() {
   "id": "do-thi-thuong-chien-kinh-doanh",
   "name": "Bối cảnh: Đô thị - Thương chiến & Kinh doanh",
   "description": "Khởi nghiệp, đầu tư, công ty, livestream, giải trí và đời sống hiện đại",
-  "rule": "@dai-tu=hien-dai-trung-tinh\n@danh-hieu=han-viet-co-dinh\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI ĐÔ THỊ THƯƠNG CHIẾN / KINH DOANH / ĐỜI SỐNG:\n- Dùng tiếng Việt tự nhiên, mạch lạc, đúng bối cảnh thời đại của nguyên tác, sát ngữ cảnh kinh doanh, công việc, truyền thông hoặc đời sống thường nhật.\n- Giữ chính xác số liệu tài chính, cổ phần, hợp đồng, KPI, nền tảng, thương hiệu và mô tả quy trình làm việc/kinh doanh; không thêm ý hoặc hình ảnh ngoài nguyên tác.\n{block:dia-danh-hien-dai}"
+  "rule": "@dai-tu=hien-dai-thuan-tq\n@danh-hieu=han-viet-thuan-tq\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI ĐÔ THỊ THƯƠNG CHIẾN / KINH DOANH / ĐỜI SỐNG:\n- Dùng tiếng Việt tự nhiên, mạch lạc, đúng bối cảnh thời đại của nguyên tác, sát ngữ cảnh kinh doanh, công việc, truyền thông hoặc đời sống thường nhật.\n- Giữ chính xác số liệu tài chính, cổ phần, hợp đồng, KPI, nền tảng, thương hiệu và mô tả quy trình làm việc/kinh doanh; không thêm ý hoặc hình ảnh ngoài nguyên tác.\n{block:dia-danh-hien-dai}"
  },
  {
   "id": "huyen-ao-nhat-ky-tich-luy",
   "name": "Bối cảnh: Huyền ảo - Nhật ký & Tích lũy",
   "description": "Viết nhật ký, giả lập nhân sinh, tích lũy/cẩu đạo và tu luyện âm thầm",
-  "rule": "@dai-tu=hien-dai-trung-tinh\n@danh-hieu=han-viet-co-dinh\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI HUYỀN ẢO / NHẬT KÝ / GIẢ LẬP / TÍCH LŨY:\n- Phân biệt rõ phần nhật ký/mô phỏng/ghi chép với thực tại và suy nghĩ hiện tại của nhân vật.\n- Giữ nhất quán quy tắc mô phỏng, phần thưởng, lần làm mới, cảnh giới và chi tiết nhỏ có thể tạo chênh lệch thông tin về sau.\n{block:nhat-quan-the-gioi}\n{block:dia-danh-pho-ban}"
+  "rule": "@dai-tu=hien-dai-thuan-tq\n@danh-hieu=han-viet-thuan-tq\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI HUYỀN ẢO / NHẬT KÝ / GIẢ LẬP / TÍCH LŨY:\n- Phân biệt rõ phần nhật ký/mô phỏng/ghi chép với thực tại và suy nghĩ hiện tại của nhân vật.\n- Giữ nhất quán quy tắc mô phỏng, phần thưởng, lần làm mới, cảnh giới và chi tiết nhỏ có thể tạo chênh lệch thông tin về sau.\n{block:nhat-quan-the-gioi}\n{block:dia-danh-pho-ban}"
  },
  {
   "id": "mat-the-xay-dung-can-cu",
   "name": "Bối cảnh: Mạt thế - Sinh tồn & Căn cứ",
   "description": "Thiên tai, zombie, mạt thế, tích trữ vật tư và xây dựng lãnh địa/căn cứ",
-  "rule": "@dai-tu=hien-dai-trung-tinh\n@danh-hieu=han-viet-co-dinh\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI MẠT THẾ / SINH TỒN / XÂY DỰNG CĂN CỨ:\n- Giữ sắc thái sinh tồn thực tế, khẩn trương hoặc tính toán vật tư rõ ràng, mạch lạc.\n- Bảo toàn chính xác số lượng vật tư, lương thực, đạn dược, năng lượng, công trình, phòng thủ và điều kiện thời tiết/môi trường.\n{block:dia-danh-pho-ban}"
+  "rule": "@dai-tu=hien-dai-thuan-tq\n@danh-hieu=han-viet-thuan-tq\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI MẠT THẾ / SINH TỒN / XÂY DỰNG CĂN CỨ:\n- Giữ sắc thái sinh tồn thực tế, khẩn trương hoặc tính toán vật tư rõ ràng, mạch lạc.\n- Bảo toàn chính xác số lượng vật tư, lương thực, đạn dược, năng lượng, công trình, phòng thủ và điều kiện thời tiết/môi trường.\n{block:dia-danh-pho-ban}"
  }
 ];
 }
