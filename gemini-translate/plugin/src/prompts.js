@@ -755,6 +755,12 @@ function translationDefaultStyleDefinitions() {
   "name": "Bối cảnh: Mạt thế - Sinh tồn & Căn cứ",
   "description": "Thiên tai, zombie, mạt thế, tích trữ vật tư và xây dựng lãnh địa/căn cứ",
   "rule": "@dai-tu=hien-dai-thuan-tq\n@danh-hieu=han-viet-thuan-tq\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI MẠT THẾ / SINH TỒN / XÂY DỰNG CĂN CỨ:\n- Giữ sắc thái sinh tồn thực tế, khẩn trương hoặc tính toán vật tư rõ ràng, mạch lạc.\n- Bảo toàn chính xác số lượng vật tư, lương thực, đạn dược, năng lượng, công trình, phòng thủ và điều kiện thời tiết/môi trường.\n{block:dia-danh-pho-ban}"
+ },
+ {
+  "id": "science-fantasy",
+  "name": "Bối cảnh: Huyền Ảo Khoa Huyễn",
+  "description": "Pha trộn khoa học viễn tưởng, công nghệ, hệ thống/nhật ký với thần linh, ma pháp hoặc võ đạo",
+  "rule": "@dai-tu=hien-dai-thuan-tq\n@danh-hieu=han-viet-thuan-tq\n@tu-do=lam-muot\n@giong=mac-dinh\nTHỂ LOẠI SCIENCE FANTASY:\n- Giữ ranh giới rõ giữa hai lớp thiết lập: thuật ngữ khoa học, công nghệ, AI, máy móc, số liệu và giao diện không tự tiên hiệp hóa hay cổ trang hóa; yếu tố thần linh, ma pháp, võ đạo hoặc kỳ ảo vẫn giữ đúng sắc thái nguyên tác.\n- Không tự gộp hoặc đồng nhất hai hệ thống sức mạnh/cảnh giới nếu nguyên tác tách riêng; ưu tiên nhất quán danh xưng, thuật ngữ và mốc ghi chép/nhật ký nếu có.\n{block:nhat-quan-the-gioi}\n{block:giao-dien-so-lieu}\n{block:canh-hanh-dong-ro-rang}"
  }
 ];
 }
@@ -1196,7 +1202,8 @@ function translationDefaultGenreTemperatureMap() {
         "co-dai-trieu-duong-gia-dau": 0.25,
         "do-thi-thuong-chien-kinh-doanh": 0.25,
         "huyen-ao-nhat-ky-tich-luy": 0.3,
-        "mat-the-xay-dung-can-cu": 0.25
+        "mat-the-xay-dung-can-cu": 0.25,
+        "science-fantasy": 0.25
     };
 }
 
